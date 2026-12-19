@@ -3,6 +3,7 @@ package dev.nightfall.module;
 import dev.nightfall.Nightfall;
 import dev.nightfall.config.Config;
 import dev.nightfall.modules.AdvancedWorldOverlay;
+import dev.nightfall.modules.AncientDepri;
 import dev.nightfall.modules.AntiCheatMonitor;
 import dev.nightfall.modules.AntiVanishHints;
 import dev.nightfall.modules.ArmorHud;
@@ -171,6 +172,7 @@ public final class ModuleManager {
       MODULES.add(new SpawnerEsp());
       MODULES.add(new ChunkEsp());
       MODULES.add(new BlockESP());
+      MODULES.add(new AncientDepri());
       MODULES.add(new StructureESP());
       MODULES.add(new Waypoints());
       MODULES.add(new FakeBases());
