@@ -24,7 +24,7 @@ import net.minecraft.class_332;
  */
 public final class AncientDepri extends Module {
    private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 64.0, 4.0));
-   private final NumberSetting fakeLayerThreshold = this.add(new NumberSetting("Fake-Layer ab", 8.0, 6.0, 64.0, 1.0));
+   private final NumberSetting fakeLayerThreshold = this.add(new NumberSetting("Fake-Layer ab", 12.0, 8.0, 64.0, 1.0));
    private final List<class_238> found = new ArrayList<>();
    private int timer;
 
