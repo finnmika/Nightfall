@@ -1,69 +1,104 @@
 package dev.nightfall.modules;
 
-import dev.nightfall.module.Category;
-import dev.nightfall.module.Module;
+import dev.nightfall.gui.HudEditorScreen;
+import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
-import dev.nightfall.util.Theme;
-import java.util.HashSet;
-import java.util.Locale;
+import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.module.setting.NumberSetting;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.class_332;
-import net.minecraft.class_640;
 
-public final class AntiVanishHints extends Module {
+public final class AntiVanishHints extends HudModule {
+   private static final int COLOR_UNKNOWN = 0xFF9BA3AE;
+
+   private final NumberSetting maxRows = this.add(new NumberSetting("Max. HUD-Zeilen", 5.0, 3.0, 10.0, 1.0));
+   private final BoolSetting compactMode = this.add(new BoolSetting("Kompaktes HUD", false));
+   private final BoolSetting showLegend = this.add(new BoolSetting("Legende anzeigen", true));
+   private final BoolSetting showSubtitle = this.add(new BoolSetting("Untertitel anzeigen", true));
+
    public AntiVanishHints() {
-      super("AntiVanishHints", "Unverbindliche Client-Hinweise; Abwesenheit beweist keinen Vanish.", Category.MISC);
+      super("AntiVanishHints", "Modernes HUD mit clientseitigen Präsenzhinweisen; Abwesenheit beweist keinen Vanish.");
    }
 
    @Override
-   public void renderHud(class_332 ctx) {
-      if (mc.field_1724 != null && mc.field_1687 != null && mc.method_1562() != null) {
-         Set<String> tab = new HashSet<>();
+   protected int[] defaultPos(int sw, int sh) {
+      return new int[]{8, 90};
+   }
 
-         for (class_640 entry : mc.method_1562().method_2880()) {
-            if (entry.method_2966() != null && entry.method_2966().name() != null) {
-               tab.add(entry.method_2966().name().toLowerCase(Locale.ROOT));
-            }
-         }
+   @Override
+   public void onWorldLeave() {
+      StaffPresence.reset();
+   }
 
-         Set<String> loaded = new HashSet<>();
-         mc.field_1687.method_18456().forEach(p -> loaded.add(p.method_7334().name().toLowerCase(Locale.ROOT)));
-         StaffWatch staff = ModuleManager.get(StaffWatch.class);
-         if (!staff.staffNames.get().isEmpty()) {
-            int x = 8;
-            int y = 90;
-            ctx.method_51433(mc.field_1772, "AntiVanish · Beobachtbare Hinweise", x, y, Theme.ACCENT, true);
-            y += 12;
-            ctx.method_51433(mc.field_1772, "Abwesenheit ist kein Vanish-Beweis", x, y, -14249, true);
-            y += 12;
-            int shown = 0;
+   @Override
+   public void onTick() {
+      // StaffPresence wird zentral einmal pro Client-Tick aktualisiert.
+   }
 
-            for (String name : staff.staffNames.get()) {
-               boolean inTab = tab.contains(name);
-               boolean inWorld = loaded.contains(name);
-               String signal;
-               int color;
-               if (inTab && inWorld) {
-                  signal = "Tab + Entity sichtbar";
-                  color = -9508952;
-               } else if (inTab) {
-                  signal = "Tab da, Entity nicht geladen";
-                  color = -14249;
-               } else if (inWorld) {
-                  signal = "Entity da, Tab-Eintrag fehlt";
-                  color = -14249;
-               } else {
-                  signal = "keine sichtbaren Daten · unklar";
-                  color = -4737080;
-               }
+   @Override
+   protected void draw(class_332 ctx) {
+      boolean preview = mc.field_1755 instanceof HudEditorScreen;
+      StaffWatch staff = ModuleManager.get(StaffWatch.class);
+      if (staff.isEnabled() && !preview) {
+         this.w = 0;
+         this.h = 0;
+         return;
+      }
 
-               ctx.method_51433(mc.field_1772, name + " · " + signal, x, y, color, false);
-               y += 11;
-               if (++shown >= 5) {
-                  break;
-               }
-            }
+      boolean hasWorld = mc.field_1724 != null && mc.field_1687 != null;
+      Set<String> names = staff.staffNames.get();
+      List<String> hints = new ArrayList<>();
+      for (String name : names) {
+         if (name != null && !name.isBlank() && (StaffPresence.inTab(name) || StaffPresence.loadedInWorld(name))) {
+            hints.add(name);
          }
       }
+      hints.sort(Comparator.comparingInt(StaffPresence::rank).thenComparing(String.CASE_INSENSITIVE_ORDER));
+
+      List<StaffHudPanel.Row> rows = new ArrayList<>();
+      String empty = null;
+      if (!hasWorld && !preview) {
+         empty = "Keine Welt geladen";
+      } else if (names.isEmpty()) {
+         if (preview) {
+            rows.add(new StaffHudPanel.Row("Beispiel_Admin", "WELT · TAB", 0xFF4ADE80));
+            rows.add(new StaffHudPanel.Row("ModMaus", "TAB/NETZ", 0xFFFBBF24));
+         } else {
+            empty = "Keine Namen eingetragen";
+         }
+      } else if (hints.isEmpty()) {
+         empty = "Keine sichtbaren Hinweise";
+      } else {
+         int limit = this.maxRows.getInt();
+         for (String name : hints) {
+            if (rows.size() >= limit) break;
+            rows.add(StaffHudPanel.fromPresence(name));
+         }
+         if (hints.size() > limit) {
+            rows.add(new StaffHudPanel.Row("+" + (hints.size() - limit) + " weitere", "MEHR", COLOR_UNKNOWN));
+         }
+      }
+
+      String badge = preview && names.isEmpty() ? "VORSCHAU" : hints.size() + " Hinweise";
+      String subtitle = this.showSubtitle.get() ? "Nur clientseitig sichtbare Datenquellen" : null;
+      int[] size = StaffHudPanel.render(
+         ctx,
+         "ANTIVANISH · HINWEISE",
+         badge,
+         hints.isEmpty() ? COLOR_UNKNOWN : 0xFFFBBF24,
+         subtitle,
+         rows,
+         empty,
+         "TAB/NETZ ist kein Unterservernachweis",
+         "Abwesenheit ist kein Vanish-Beweis",
+         this.compactMode.get(),
+         this.showLegend.get(),
+         this.scale()
+      );
+      this.w = size[0];
+      this.h = size[1];
    }
 }

@@ -12,6 +12,7 @@ public final class Draw {
    private static final double[][] C = new double[8][2];
    private static final boolean[] OK = new boolean[8];
    private static final float[] CLIPPED_LINE = new float[4];
+   private static final float[] PROJECTED_LINE = new float[4];
 
    private Draw() {
    }
@@ -32,17 +33,20 @@ public final class Draw {
          if (!(len < 0.5F) && !(len > 20000.0F) && th >= 1) {
             Matrix3x2fStack m = ctx.method_51448();
             m.pushMatrix();
-            m.translate(x1, y1);
-            m.rotate((float)Math.atan2(dy, dx));
-            int half = th / 2;
-            if (smooth) {
-               int alpha = argb >>> 24 & 0xFF;
-               int fringe = argb & 16777215 | alpha * 58 / 255 << 24;
-               ctx.method_25294(-1, -half - 1, (int)Math.ceil(len) + 1, th - half + 1, fringe);
-            }
+            try {
+               m.translate(x1, y1);
+               m.rotate((float)Math.atan2(dy, dx));
+               int half = th / 2;
+               if (smooth) {
+                  int alpha = argb >>> 24 & 0xFF;
+                  int fringe = argb & 16777215 | alpha * 58 / 255 << 24;
+                  ctx.method_25294(-1, -half - 1, (int)Math.ceil(len) + 1, th - half + 1, fringe);
+               }
 
-            ctx.method_25294(0, -half, (int)Math.ceil(len), th - half, argb);
-            m.popMatrix();
+               ctx.method_25294(0, -half, (int)Math.ceil(len), th - half, argb);
+            } finally {
+               m.popMatrix();
+            }
          }
       }
    }
@@ -81,44 +85,78 @@ public final class Draw {
 
       if (any == 0) {
          return false;
-      } else if (!(maxX < 0.0F) && !(maxY < 0.0F) && !(minX > Projection.width()) && !(minY > Projection.height())) {
-         topX = Math.max(0.0F, Math.min((float)Projection.width(), (minX + maxX) / 2.0F));
-         topY = Math.max(0.0F, Math.min((float)Projection.height(), minY));
-         botY = Math.max(0.0F, Math.min((float)Projection.height(), maxY));
-         if (!threeD) {
-            if (!all) {
-               return false;
-            } else {
-               int x0 = Math.max(0, Math.min(Projection.width(), Math.round(minX)));
-               int y0 = Math.max(0, Math.min(Projection.height(), Math.round(minY)));
-               int x1 = Math.max(0, Math.min(Projection.width(), Math.round(maxX)));
-               int y1 = Math.max(0, Math.min(Projection.height(), Math.round(maxY)));
-               if (x1 > x0 && y1 > y0) {
-                  roundedOutline(ctx, x0, y0, x1, y1, argb, th, smooth);
-                  return true;
-               } else {
-                  return false;
-               }
-            }
-         } else {
-            for (int ix = 0; ix < 8; ix++) {
-               if (OK[ix]) {
-                  for (int bit = 1; bit <= 4; bit <<= 1) {
-                     if ((ix & bit) == 0) {
-                        int j = ix | bit;
-                        if (OK[j]) {
-                           line(ctx, (float)C[ix][0], (float)C[ix][1], (float)C[j][0], (float)C[j][1], argb, th, smooth);
-                        }
-                     }
+      }
+
+      // A 2D outline must include intersections where an edge crosses the near plane.
+      if (!threeD && !all) {
+         minX = Float.MAX_VALUE;
+         minY = Float.MAX_VALUE;
+         maxX = -Float.MAX_VALUE;
+         maxY = -Float.MAX_VALUE;
+         for (int ix = 0; ix < 8; ix++) {
+            for (int bit = 1; bit <= 4; bit <<= 1) {
+               if ((ix & bit) == 0) {
+                  int j = ix | bit;
+                  double ax = (ix & 1) == 0 ? worldMinX : worldMaxX;
+                  double ay = (ix & 2) == 0 ? worldMinY : worldMaxY;
+                  double az = (ix & 4) == 0 ? worldMinZ : worldMaxZ;
+                  double bx = (j & 1) == 0 ? worldMinX : worldMaxX;
+                  double by = (j & 2) == 0 ? worldMinY : worldMaxY;
+                  double bz = (j & 4) == 0 ? worldMinZ : worldMaxZ;
+                  if (Projection.projectSegment(ax, ay, az, bx, by, bz, PROJECTED_LINE)) {
+                     minX = Math.min(minX, Math.min(PROJECTED_LINE[0], PROJECTED_LINE[2]));
+                     maxX = Math.max(maxX, Math.max(PROJECTED_LINE[0], PROJECTED_LINE[2]));
+                     minY = Math.min(minY, Math.min(PROJECTED_LINE[1], PROJECTED_LINE[3]));
+                     maxY = Math.max(maxY, Math.max(PROJECTED_LINE[1], PROJECTED_LINE[3]));
                   }
                }
             }
+         }
+         if (minX == Float.MAX_VALUE) {
+            return false;
+         }
+      }
 
+      boolean intersectsScreen = !(maxX < 0.0F) && !(maxY < 0.0F)
+         && !(minX > Projection.width()) && !(minY > Projection.height());
+      topX = Math.max(0.0F, Math.min((float)Projection.width(), (minX + maxX) / 2.0F));
+      topY = Math.max(0.0F, Math.min((float)Projection.height(), minY));
+      botY = Math.max(0.0F, Math.min((float)Projection.height(), maxY));
+
+      if (!threeD) {
+         if (!all || !intersectsScreen) {
+            return false;
+         }
+         int x0 = Math.max(0, Math.min(Projection.width(), Math.round(minX)));
+         int y0 = Math.max(0, Math.min(Projection.height(), Math.round(minY)));
+         int x1 = Math.max(0, Math.min(Projection.width(), Math.round(maxX)));
+         int y1 = Math.max(0, Math.min(Projection.height(), Math.round(maxY)));
+         if (x1 > x0 && y1 > y0) {
+            roundedOutline(ctx, x0, y0, x1, y1, argb, th, smooth);
             return true;
          }
-      } else {
          return false;
       }
+
+      boolean rendered = false;
+      for (int ix = 0; ix < 8; ix++) {
+         for (int bit = 1; bit <= 4; bit <<= 1) {
+            if ((ix & bit) == 0) {
+               int j = ix | bit;
+               double ax = (ix & 1) == 0 ? worldMinX : worldMaxX;
+               double ay = (ix & 2) == 0 ? worldMinY : worldMaxY;
+               double az = (ix & 4) == 0 ? worldMinZ : worldMaxZ;
+               double bx = (j & 1) == 0 ? worldMinX : worldMaxX;
+               double by = (j & 2) == 0 ? worldMinY : worldMaxY;
+               double bz = (j & 4) == 0 ? worldMinZ : worldMaxZ;
+               if (Projection.projectSegment(ax, ay, az, bx, by, bz, PROJECTED_LINE)) {
+                  line(ctx, PROJECTED_LINE[0], PROJECTED_LINE[1], PROJECTED_LINE[2], PROJECTED_LINE[3], argb, th, smooth);
+                  rendered = true;
+               }
+            }
+         }
+      }
+      return rendered;
    }
 
    private static void roundedOutline(class_332 ctx, int x0, int y0, int x1, int y1, int argb, int thickness, boolean smooth) {

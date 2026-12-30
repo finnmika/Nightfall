@@ -3,6 +3,7 @@
   "package": "dev.nightfall.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "PrivatSkinMixin",
     "HeldItemRendererMixin",
     "CameraMixin",
     "GameRendererAccessor",
@@ -12,8 +13,23 @@
     "SeedCrackerProgressMixin",
     "SeedCrackerDataIntegrityMixin",
     "AutoShieldNetworkMixin",
-    "ItemStackGlintMixin",
-    "ItemRendererGlintColorMixin"
+    "FakeLagNetworkMixin",
+    "FakeLagAttackMixin",
+    "HandledScreenAccessor",
+    "ItemGlowMeshMixin",
+    "GameRendererMixin",
+    "HitboxGameRendererMixin",
+    "FogRendererMixin",
+    "ScreenBackgroundMixin",
+    "PrivatChatMixin",
+    "PrivatPlayerListMixin",
+    "PrivatPlayerRendererMixin",
+    "PlayerEspNameplateMixin",
+    "PlayerEspGlowMixin",
+    "FreeLookMouseMixin",
+    "FreecamInputMixin",
+    "PrivatScoreboardMixin",
+    "KeyBindingAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

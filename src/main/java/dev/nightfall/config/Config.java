@@ -10,6 +10,7 @@ import dev.nightfall.Nightfall;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.Setting;
+import dev.nightfall.modules.SafeMode;
 import dev.nightfall.util.Storage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -56,7 +57,7 @@ public final class Config {
    public static void save() {
       try {
          JsonObject root = new JsonObject();
-         root.addProperty("version", "0.5.15");
+         root.addProperty("version", Nightfall.VERSION);
          root.addProperty("guiKey", guiKey);
          root.addProperty("hudKey", hudKey);
          root.addProperty("mapKey", mapKey);
@@ -79,9 +80,13 @@ public final class Config {
          root.addProperty("guiAnimationDuration", guiAnimationDuration);
          JsonObject mods = new JsonObject();
 
+         SafeMode safeMode = ModuleManager.get(SafeMode.class);
          for (Module m : ModuleManager.all()) {
             JsonObject o = new JsonObject();
-            o.addProperty("enabled", m.isEnabled());
+            boolean savedEnabled = safeMode.isEnabled() && safeMode.hasPreviousState(m)
+               ? safeMode.getPreviousState(m)
+               : m.isEnabled();
+            o.addProperty("enabled", savedEnabled);
             o.addProperty("favorite", m.isFavorite());
             o.addProperty("key", m.getKey());
             JsonObject s = new JsonObject();
@@ -135,6 +140,38 @@ public final class Config {
 
             map.put(e.getKey(), v);
          }
+      }
+   }
+
+   private static void loadModule(JsonObject mods, Module m) {
+      if (!mods.has(m.getName())) {
+         return;
+      }
+      try {
+         JsonObject o = mods.getAsJsonObject(m.getName());
+         if (o.has("settings")) {
+            JsonObject s = o.getAsJsonObject("settings");
+            for (Setting<?> st : m.getSettings()) {
+               if (s.has(st.getName())) {
+                  try {
+                     st.load(s.get(st.getName()));
+                  } catch (RuntimeException error) {
+                     Nightfall.LOGGER.warn("Einstellung {} / {} ist ungueltig und wird uebersprungen", m.getName(), st.getName());
+                  }
+               }
+            }
+         }
+         if (o.has("key")) {
+            m.setKey(o.get("key").getAsInt());
+         }
+         if (o.has("favorite")) {
+            m.setFavorite(o.get("favorite").getAsBoolean());
+         }
+         if (o.has("enabled")) {
+            m.setEnabled(o.get("enabled").getAsBoolean());
+         }
+      } catch (RuntimeException error) {
+         Nightfall.LOGGER.error("Einstellungen von {} konnten nicht geladen werden", m.getName(), error);
       }
    }
 
@@ -219,32 +256,14 @@ public final class Config {
 
             JsonObject mods = root.has("modules") ? root.getAsJsonObject("modules") : new JsonObject();
 
+            // Ein fehlerhafter Eintrag darf nicht die Einstellungen aller anderen Module kosten.
+            SafeMode safeMode = ModuleManager.get(SafeMode.class);
             for (Module m : ModuleManager.all()) {
-               if (mods.has(m.getName())) {
-                  JsonObject o = mods.getAsJsonObject(m.getName());
-                  if (o.has("settings")) {
-                     JsonObject s = o.getAsJsonObject("settings");
-
-                     for (Setting<?> st : m.getSettings()) {
-                        if (s.has(st.getName())) {
-                           st.load(s.get(st.getName()));
-                        }
-                     }
-                  }
-
-                  if (o.has("key")) {
-                     m.setKey(o.get("key").getAsInt());
-                  }
-
-                  if (o.has("favorite")) {
-                     m.setFavorite(o.get("favorite").getAsBoolean());
-                  }
-
-                  if (o.has("enabled")) {
-                     m.setEnabled(o.get("enabled").getAsBoolean());
-                  }
+               if (m != safeMode) {
+                  loadModule(mods, m);
                }
             }
+            loadModule(mods, safeMode);
 
             if (root.has("panels")) {
                jsonToMap(root.getAsJsonObject("panels"), panels, 3);
@@ -255,6 +274,11 @@ public final class Config {
             }
          } catch (Exception var8) {
             Nightfall.LOGGER.error("Config ist defekt und wird ignoriert: {}", FILE, var8);
+            try {
+               Files.copy(FILE, FILE.resolveSibling("nightfall.json.defekt"), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException copyError) {
+               Nightfall.LOGGER.error("Sicherung der defekten Config fehlgeschlagen", copyError);
+            }
          }
       }
    }

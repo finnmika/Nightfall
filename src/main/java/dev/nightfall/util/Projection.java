@@ -1,7 +1,6 @@
 package dev.nightfall.util;
 
 import dev.nightfall.mixin.GameRendererAccessor;
-import dev.nightfall.mixin.CameraProjectionAccessor;
 import net.minecraft.class_1297;
 import net.minecraft.class_238;
 import net.minecraft.class_243;
@@ -66,19 +65,12 @@ public final class Projection {
             ey = cameraPos.field_1351;
             ez = cameraPos.field_1350;
             GameRendererAccessor renderer = (GameRendererAccessor)mc.field_1773;
-            // Read the camera's effective projection instead of GameRenderer#getFov.
-            // Zoomify changes Camera's projection while its zoom key is held, so the
-            // renderer FOV alone can be stale and make ESP boxes drift away from entities.
-            CameraProjectionAccessor cameraProjection = (CameraProjectionAccessor) camera.method_36425();
-            class_243 halfHeight = cameraProjection.nightfall$getHalfHeight();
-            double halfHeightLength = Math.sqrt(
-               halfHeight.field_1352 * halfHeight.field_1352
-                  + halfHeight.field_1351 * halfHeight.field_1351
-                  + halfHeight.field_1350 * halfHeight.field_1350
-            );
-            float fov = (float) Math.toDegrees(2.0 * Math.atan(halfHeightLength));
-            if (Float.isFinite(fov) && fov > 0.0F) {
-               Matrix4f projection = renderer.nightfall$invokeGetProjectionMatrix(fov);
+            // Use Minecraft's exact render-time FOV for this camera/tickDelta. Rebuilding
+            // the FOV from the camera projection plane can introduce tiny scale changes
+            // while the camera is rotating, which become visible as ESP jitter.
+            float renderFov = renderer.nightfall$invokeGetFov(camera, tickDelta, false);
+            if (Float.isFinite(renderFov) && renderFov > 0.0F) {
+               Matrix4f projection = renderer.nightfall$invokeGetProjectionMatrix(renderFov);
                Quaternionf inverseCameraRotation = camera.method_23767().conjugate(new Quaternionf());
                Matrix4f view = new Matrix4f().rotation(inverseCameraRotation);
                viewProjection = projection.mul(view);
@@ -92,12 +84,17 @@ public final class Projection {
    }
 
    public static boolean canSeeFromCamera(class_310 mc, class_1297 target) {
-      if (mc != null && mc.field_1687 != null && mc.field_1724 != null && target != null) {
+      return mc != null && target != null ? canSeeFromCamera(mc, target, target.method_5829()) : false;
+   }
+
+   public static boolean canSeeFromCamera(class_310 mc, class_1297 target, class_238 interpolatedBox) {
+      if (mc != null && mc.field_1687 != null && mc.field_1724 != null && target != null && interpolatedBox != null) {
          class_4184 camera = mc.field_1773.method_19418();
          class_243 start = camera != null && camera.method_19332() ? camera.method_71156() : mc.field_1724.method_33571();
-         class_238 box = target.method_5829();
          class_243 end = new class_243(
-            (box.field_1323 + box.field_1320) * 0.5, (box.field_1322 + box.field_1325) * 0.5, (box.field_1321 + box.field_1324) * 0.5
+            (interpolatedBox.field_1323 + interpolatedBox.field_1320) * 0.5,
+            (interpolatedBox.field_1322 + interpolatedBox.field_1325) * 0.5,
+            (interpolatedBox.field_1321 + interpolatedBox.field_1324) * 0.5
          );
          return start.method_1025(end) < 1.0E-8
             ? true
@@ -149,6 +146,55 @@ public final class Projection {
       } else {
          return false;
       }
+   }
+
+   public static boolean projectSegment(double x0, double y0, double z0, double x1, double y1, double z1, float[] out) {
+      if (!valid || viewProjection == null || out == null || out.length < 4
+         || !Double.isFinite(x0) || !Double.isFinite(y0) || !Double.isFinite(z0)
+         || !Double.isFinite(x1) || !Double.isFinite(y1) || !Double.isFinite(z1)) {
+         return false;
+      }
+
+      float ax = (float)(x0 - ex);
+      float ay = (float)(y0 - ey);
+      float az = (float)(z0 - ez);
+      float bx = (float)(x1 - ex);
+      float by = (float)(y1 - ey);
+      float bz = (float)(z1 - ez);
+      float aX = viewProjection.m00() * ax + viewProjection.m10() * ay + viewProjection.m20() * az + viewProjection.m30();
+      float aY = viewProjection.m01() * ax + viewProjection.m11() * ay + viewProjection.m21() * az + viewProjection.m31();
+      float aW = viewProjection.m03() * ax + viewProjection.m13() * ay + viewProjection.m23() * az + viewProjection.m33();
+      float bX = viewProjection.m00() * bx + viewProjection.m10() * by + viewProjection.m20() * bz + viewProjection.m30();
+      float bY = viewProjection.m01() * bx + viewProjection.m11() * by + viewProjection.m21() * bz + viewProjection.m31();
+      float bW = viewProjection.m03() * bx + viewProjection.m13() * by + viewProjection.m23() * bz + viewProjection.m33();
+      final float near = 1.0E-4F;
+
+      if (!Float.isFinite(aX) || !Float.isFinite(aY) || !Float.isFinite(aW)
+         || !Float.isFinite(bX) || !Float.isFinite(bY) || !Float.isFinite(bW)
+         || (aW <= near && bW <= near)) {
+         return false;
+      }
+
+      if (aW <= near || bW <= near) {
+         float t = (near - aW) / (bW - aW);
+         float clippedX = aX + (bX - aX) * t;
+         float clippedY = aY + (bY - aY) * t;
+         if (aW <= near) {
+            aX = clippedX;
+            aY = clippedY;
+            aW = near;
+         } else {
+            bX = clippedX;
+            bY = clippedY;
+            bW = near;
+         }
+      }
+
+      out[0] = (aX / aW * 0.5F + 0.5F) * sw;
+      out[1] = (0.5F - aY / aW * 0.5F) * sh;
+      out[2] = (bX / bW * 0.5F + 0.5F) * sw;
+      out[3] = (0.5F - bY / bW * 0.5F) * sh;
+      return Float.isFinite(out[0]) && Float.isFinite(out[1]) && Float.isFinite(out[2]) && Float.isFinite(out[3]);
    }
 
    public static boolean project(double x, double y, double z, double[] out) {

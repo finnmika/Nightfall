@@ -18,6 +18,7 @@ public final class AutoReconnect extends Module {
    private int ticksRemaining;
    private int screenGrace;
    private boolean pending;
+   private boolean connecting;
 
    public AutoReconnect() {
       super("AutoReconnect", "Verbindet nach einem unerwarteten Disconnect begrenzt erneut.", Category.MISC);
@@ -33,6 +34,7 @@ public final class AutoReconnect extends Module {
    @Override
    protected void onDisable() {
       this.pending = false;
+      this.connecting = false;
       this.lastServer = null;
       this.attempts = 0;
    }
@@ -56,11 +58,26 @@ public final class AutoReconnect extends Module {
 
    public void onJoined() {
       this.pending = false;
+      this.connecting = false;
       this.attempts = 0;
       this.lastServer = null;
    }
 
    public void tickDisconnected(class_310 client) {
+      // Scheitert der Verbindungsaufbau selbst, meldet Fabric keinen Disconnect; das erkennen wir am Bildschirm.
+      if (this.isEnabled() && this.connecting && !this.pending && client.method_1562() == null) {
+         if (client.field_1755 instanceof class_419) {
+            this.connecting = false;
+            if (this.attempts < this.maxAttempts.getInt()) {
+               this.pending = true;
+               this.ticksRemaining = this.delaySeconds.getInt() * 20;
+               this.screenGrace = 0;
+            }
+         } else if (!(client.field_1755 instanceof class_412)) {
+            this.connecting = false;
+         }
+      }
+
       if (this.isEnabled() && this.pending && this.lastServer != null && client.method_1562() == null) {
          if (!(client.field_1755 instanceof class_419)) {
             if (++this.screenGrace > 40) {
@@ -75,6 +92,7 @@ public final class AutoReconnect extends Module {
             this.attempts++;
             this.pending = false;
             NotificationCenter.push("AutoReconnect", "Verbindungsversuch " + this.attempts + "/" + this.maxAttempts.getInt());
+            this.connecting = true;
             class_412.method_36877(client.field_1755, client, class_639.method_2950(this.lastServer.field_3761), this.lastServer, false, null);
          }
       }

@@ -1,5 +1,6 @@
 package dev.nightfall;
 
+import dev.nightfall.modules.CustomCrosshair;
 import dev.nightfall.config.Config;
 import dev.nightfall.gui.HudEditorScreen;
 import dev.nightfall.gui.MapScreen;
@@ -9,22 +10,27 @@ import dev.nightfall.modules.AntiCheatMonitor;
 import dev.nightfall.modules.AutoReconnect;
 import dev.nightfall.modules.AutoTpa;
 import dev.nightfall.modules.BaseFinder;
+import dev.nightfall.modules.Atmosphere;
 import dev.nightfall.modules.SeedCracker;
-import dev.nightfall.render.HatsRenderer;
+import dev.nightfall.modules.FreecamController;
+import dev.nightfall.render.KillEffectRenderer;
+import dev.nightfall.render.ChinaHatRenderer;
+import dev.nightfall.render.PlayerAuraRenderer;
+import dev.nightfall.render.GhostSkinFeatureRenderer;
+import dev.nightfall.render.GlassChamsFeatureRenderer;
+import dev.nightfall.render.GlassChamsItemRenderer;
+import dev.nightfall.render.ItemGlowRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import dev.nightfall.render.SkyVisualRenderer;
 import dev.nightfall.scanner.WaypointManager;
 import dev.nightfall.seed.SeedResultListener;
+import dev.nightfall.util.ModuleUsageStats;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStarted;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Disconnect;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.Join;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.class_2960;
@@ -38,18 +44,36 @@ import org.slf4j.LoggerFactory;
 
 public class Nightfall implements ClientModInitializer {
    public static final String NAME = "Nightfall";
-   public static final String VERSION = "0.5.15";
+   public static final String VERSION = "0.5.19";
    public static final Logger LOGGER = LoggerFactory.getLogger("nightfall");
    private boolean prevGui;
    private boolean prevHud;
    private boolean prevMap;
 
    public void onInitializeClient() {
+      ModuleUsageStats.load();
       ModuleManager.init();
       Config.load();
+      ModuleUsageStats.startTracking(ModuleManager.all());
+      ItemGlowRenderer.init();
+      GhostSkinFeatureRenderer.register();
+      GlassChamsFeatureRenderer.register();
+      GlassChamsItemRenderer.register();
+      HudElementRegistry.attachElementBefore(VanillaHudElements.HOTBAR, class_2960.method_60655("nightfall", "atmosphere"), (ctx, tickCounter) -> {
+         ModuleManager.get(Atmosphere.class).renderAtmosphere(ctx);
+      });
+      // Das normale Fadenkreuz ausblenden, solange CustomCrosshair aktiv ist.
+      HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (ctx, tickCounter) -> {
+         if (!ModuleManager.get(CustomCrosshair.class).isEnabled()) {
+            original.render(ctx, tickCounter);
+         }
+      });
       SkyVisualRenderer.register();
-      HatsRenderer.register();
-      ClientLifecycleEvents.CLIENT_STARTED.register((ClientStarted)client -> SeedCracker.syncState());
+      ChinaHatRenderer.register();
+      PlayerAuraRenderer.register();
+      KillEffectRenderer.register();
+      WorldRenderEvents.AFTER_ENTITIES.register(ModuleManager::renderWorld);
+      ClientLifecycleEvents.CLIENT_STARTED.register((client) -> SeedCracker.syncState());
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
       HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, class_2960.method_60655("nightfall", "hud"), (ctx, tickCounter) -> {
          class_310 mc = class_310.method_1551();
@@ -57,42 +81,46 @@ public class Nightfall implements ClientModInitializer {
             ModuleManager.renderHud(ctx, tickCounter.method_60637(false));
          }
       });
-      ClientPlayConnectionEvents.JOIN.register((Join)(handler, sender, client) -> {
+      ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
          SeedResultListener.resetForNewWorld();
          ModuleManager.get(AutoReconnect.class).onJoined();
       });
-      ClientPlayConnectionEvents.DISCONNECT.register((Disconnect)(handler, client) -> {
+      ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
          ModuleManager.get(AutoReconnect.class).onDisconnected(client.method_1558());
          ModuleManager.onWorldLeave();
          SeedResultListener.resetForNewWorld();
          Config.save();
+         ModuleUsageStats.save();
       });
-      ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
+      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
          if (!overlay) {
             String raw = message.getString();
             ModuleManager.get(AutoTpa.class).onMessage(raw);
             ModuleManager.get(AntiCheatMonitor.class).onServerMessage(raw);
          }
       });
-      ClientCommandRegistrationCallback.EVENT.register((ClientCommandRegistrationCallback)(dispatcher, registryAccess) -> Commands.register(dispatcher));
-      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)c -> {
+      ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> Commands.register(dispatcher));
+      ClientLifecycleEvents.CLIENT_STOPPING.register((client) -> {
          ModuleManager.get(BaseFinder.class).saveMarks();
          WaypointManager.save();
          Config.save();
+         ModuleUsageStats.save();
       });
-      LOGGER.info("{} {} geladen", "Nightfall", "0.5.15");
+      LOGGER.info("{} {} geladen", NAME, VERSION);
    }
 
    private void onTick(class_310 mc) {
+      ModuleUsageStats.tick();
       ModuleManager.get(AutoReconnect.class).tickDisconnected(mc);
       Nightfall.KeySound.tick(
          mc, mc.field_1724 != null && mc.field_1687 != null && (mc.field_1755 instanceof NightfallGuiScreen || mc.field_1755 instanceof HudEditorScreen)
       );
       if (mc.method_22683() != null) {
          long h = mc.method_22683().method_4490();
-         boolean g = GLFW.glfwGetKey(h, Config.guiKey) == 1;
-         boolean hu = GLFW.glfwGetKey(h, Config.hudKey) == 1;
-         boolean m = GLFW.glfwGetKey(h, Config.mapKey) == 1;
+         boolean freecam = FreecamController.isActive();
+         boolean g = !freecam && GLFW.glfwGetKey(h, Config.guiKey) == 1;
+         boolean hu = !freecam && GLFW.glfwGetKey(h, Config.hudKey) == 1;
+         boolean m = !freecam && GLFW.glfwGetKey(h, Config.mapKey) == 1;
          if (mc.field_1755 == null && mc.field_1724 != null) {
             if (g && !this.prevGui) {
                open(mc, new NightfallGuiScreen());

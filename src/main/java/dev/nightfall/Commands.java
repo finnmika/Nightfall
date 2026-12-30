@@ -12,9 +12,7 @@ import dev.nightfall.modules.AutoText;
 import dev.nightfall.modules.AutoTpa;
 import dev.nightfall.modules.BaseFinder;
 import dev.nightfall.modules.FriendManager;
-import dev.nightfall.modules.KillAura;
 import dev.nightfall.modules.StaffWatch;
-import dev.nightfall.modules.TrapperBot;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
 import dev.nightfall.util.Storage;
@@ -112,17 +110,12 @@ public final class Commands {
                   .then(ClientCommandManager.literal("add").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
                      String name = str(c, "name");
                      boolean added = ModuleManager.get(FriendManager.class).addFriend(name);
-                     if (added) {
-                        ModuleManager.get(KillAura.class).friends.add(name);
-                     }
-
                      Config.save();
                      return say(c, added ? "Freund hinzugefuegt: " + name : "Ungueltiger Name oder bereits vorhanden");
                   }))))
                .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
                   String name = str(c, "name");
                   boolean removed = ModuleManager.get(FriendManager.class).removeFriend(name);
-                  ModuleManager.get(KillAura.class).friends.remove(name);
                   Config.save();
                   return say(c, removed ? "Freund entfernt: " + name : "Freund nicht gefunden");
                }))))
@@ -135,15 +128,6 @@ public final class Commands {
 
                return say(c, friends.size() + " Freund(e)");
             }))
-      );
-      TrapperBot trapper = ModuleManager.get(TrapperBot.class);
-      root.then(
-         ((LiteralArgumentBuilder)ClientCommandManager.literal("trapper")
-               .then(
-                  ClientCommandManager.literal("status")
-                     .executes(c -> say(c, "TrapperBot: " + (trapper.isEnabled() ? "AN" : "AUS") + " | " + trapper.status()))
-               ))
-            .then(ClientCommandManager.literal("bl").then(listCmd("x", trapper.blacklist, "Trapper-Blacklist")))
       );
       AutoText autoText = ModuleManager.get(AutoText.class);
       root.then(
@@ -227,50 +211,6 @@ public final class Commands {
                   )
             )
       );
-      root.then(
-         ((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("fake")
-                  .then(ClientCommandManager.literal("add").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                     class_310 mc = class_310.method_1551();
-                     if (mc.field_1724 == null) {
-                        return 0;
-                     } else {
-                        WaypointManager.add(
-                           str(c, "name"), "FakeBase", mc.field_1724.method_31477(), mc.field_1724.method_31478(), mc.field_1724.method_31479()
-                        );
-                        return say(c, "Lokale TEST/DECOY-Markierung gesetzt: " + str(c, "name"));
-                     }
-                  }))))
-               .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                  String name = str(c, "name");
-                  Waypoint found = null;
-
-                  for (Waypoint w : WaypointManager.all()) {
-                     if ("FakeBase".equalsIgnoreCase(w.category) && w.name.equalsIgnoreCase(name)) {
-                        found = w;
-                        break;
-                     }
-                  }
-
-                  if (found == null) {
-                     return say(c, "Fake-Markierung nicht gefunden");
-                  } else {
-                     WaypointManager.remove(found);
-                     return say(c, "Fake-Markierung entfernt: " + name);
-                  }
-               }))))
-            .then(ClientCommandManager.literal("list").executes(c -> {
-               int n = 0;
-
-               for (Waypoint w : WaypointManager.all()) {
-                  if ("FakeBase".equalsIgnoreCase(w.category)) {
-                     say(c, "[TEST/DECOY] " + w.name + " " + w.x + " " + w.y + " " + w.z);
-                     n++;
-                  }
-               }
-
-               return say(c, n + " lokale Fake-Markierung(en)");
-            }))
-      );
       StaffWatch staff = ModuleManager.get(StaffWatch.class);
       root.then(
          ((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("staff")
@@ -278,14 +218,28 @@ public final class Commands {
                      ClientCommandManager.literal("add")
                         .then(
                            ClientCommandManager.argument("name", StringArgumentType.word())
-                              .executes(c -> say(c, staff.staffNames.add(str(c, "name")) ? "StaffWatch-Name hinzugefügt" : "Name bereits eingetragen"))
+                              .executes(c -> {
+                                 String name = str(c, "name");
+                                 boolean added = staff.staffNames.add(name);
+                                 if (added) {
+                                    Config.save();
+                                 }
+                                 return say(c, added ? "StaffWatch-Name hinzugefügt und gespeichert" : "Name bereits eingetragen");
+                              })
                         )
                   ))
                .then(
                   ClientCommandManager.literal("del")
                      .then(
                         ClientCommandManager.argument("name", StringArgumentType.word())
-                           .executes(c -> say(c, staff.staffNames.remove(str(c, "name")) ? "StaffWatch-Name entfernt" : "Name nicht gefunden"))
+                           .executes(c -> {
+                              String name = str(c, "name");
+                              boolean removed = staff.staffNames.remove(name);
+                              if (removed) {
+                                 Config.save();
+                              }
+                              return say(c, removed ? "StaffWatch-Name entfernt und gespeichert" : "Name nicht gefunden");
+                           })
                      )
                ))
             .then(ClientCommandManager.literal("list").executes(c -> say(c, "Beobachtete Namen: " + String.join(", ", staff.staffNames.get()))))

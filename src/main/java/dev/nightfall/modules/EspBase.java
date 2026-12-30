@@ -1,5 +1,7 @@
 package dev.nightfall.modules;
 
+import org.joml.Matrix3x2fStack;
+
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
@@ -8,6 +10,7 @@ import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Draw;
+import dev.nightfall.util.Esp2DRenderer;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_238;
@@ -16,6 +19,7 @@ import net.minecraft.class_332;
 
 public abstract class EspBase extends Module {
    public static int drawn;
+   private static final double[] TRACER_SCREEN = new double[2];
    protected final NumberSetting range;
    protected final NumberSetting maxObjects = this.add(new NumberSetting("Max Objekte", 512.0, 4.0, 512.0, 4.0));
    protected final NumberSetting thickness = this.add(new NumberSetting("Linienstaerke", 4.0, 1.0, 4.0, 1.0));
@@ -32,8 +36,13 @@ public abstract class EspBase extends Module {
    private final double[] pt = new double[2];
 
    protected EspBase(String name, String desc, int defRange, int maxRange, int rgb) {
+      this(name, desc, defRange, maxRange, rgb, 4);
+   }
+
+   protected EspBase(String name, String desc, int defRange, int maxRange, int rgb, int defaultThickness) {
       super(name, desc, Category.VISUALS);
-      this.range = this.add(new NumberSetting("Reichweite", maxRange, 8.0, maxRange, 8.0));
+      this.range = this.add(new NumberSetting("Reichweite", defRange, 8.0, maxRange, 8.0));
+      this.thickness.set(defaultThickness);
       this.color = this.add(new ColorSetting("Farbe", rgb));
    }
 
@@ -46,8 +55,58 @@ public abstract class EspBase extends Module {
       return Theme.withAlpha(rgb, alpha);
    }
 
+   /** Optional translucent fill rendered inside the projected ESP bounds. */
+   protected int innerFillColor() { return 0; }
+
+   protected int effectiveThickness() {
+      return this.thickness.getInt();
+   }
+
    protected boolean capReached() {
       return drawn >= 2048;
+   }
+
+
+   /**
+    * Draws a tracer that follows world height: targets above the camera always
+    * point to the top edge, targets below it to the bottom edge.
+    */
+   public static void drawHeightAwareTracer(class_332 ctx, double x, double y, double z,
+         int color, int lineWidth, boolean antialias, float startY) {
+      if (!Projection.valid()) return;
+      double heightDelta = y - Projection.eyeY();
+      double[] screen = TRACER_SCREEN;
+      boolean projected = Projection.project(x, y, z, screen);
+      boolean onScreen = projected
+         && screen[0] >= 0.0 && screen[0] <= Projection.width()
+         && screen[1] >= 0.0 && screen[1] <= Projection.height();
+
+      // As soon as the target is inside the visible screen area, connect the
+      // tracer directly to its actual projected position again.
+      if (onScreen) {
+         Draw.line(ctx, Projection.width() / 2.0F, startY, (float)screen[0], (float)screen[1],
+            color, lineWidth, antialias);
+         return;
+      }
+
+      // Outside the screen, keep an edge direction marker. Use the projected
+      // edge X coordinate where possible, while preserving the height-aware
+      // top/bottom behavior for targets above or below the camera.
+      boolean edgeProjected = Projection.projectToEdge(x, y, z, screen);
+      if (!edgeProjected && !projected) return;
+      float endX = edgeProjected ? (float)screen[0] : Projection.width() / 2.0F;
+      float endY;
+      if (heightDelta > 0.25) {
+         endY = 6.0F;
+      } else if (heightDelta < -0.25) {
+         endY = Projection.height() - 6.0F;
+      } else if (edgeProjected) {
+         endY = (float)screen[1];
+      } else {
+         return;
+      }
+      endX = Math.max(6.0F, Math.min(Projection.width() - 6.0F, endX));
+      Draw.line(ctx, Projection.width() / 2.0F, startY, endX, endY, color, lineWidth, antialias);
    }
 
    protected void drawTarget(class_332 ctx, class_238 box, String label, int rgb) {
@@ -79,10 +138,20 @@ public abstract class EspBase extends Module {
             int col = this.argb(rgb, fade);
             boolean shown = false;
             if (!this.style.is("Aus") && fade > 0.005) {
-               shown = Draw.box(ctx,
-                  box.field_1323 + offsetX, box.field_1322 + offsetY, box.field_1321 + offsetZ,
-                  box.field_1320 + offsetX, box.field_1325 + offsetY, box.field_1324 + offsetZ,
-                  col, this.thickness.getInt(), this.style.is("3D"), this.smoothing.get());
+               class_238 renderBox = offsetX == 0.0 && offsetY == 0.0 && offsetZ == 0.0
+                  ? box
+                  : new class_238(
+                     box.field_1323 + offsetX, box.field_1322 + offsetY, box.field_1321 + offsetZ,
+                     box.field_1320 + offsetX, box.field_1325 + offsetY, box.field_1324 + offsetZ
+                  );
+               int inner = this.innerFillColor();
+               if (inner != 0) Draw.fillProjectedBounds(ctx, renderBox, inner);
+               if (this.style.is("2D")) {
+                  // Match the rounded, filled and softly glowing EntityESP 2D look.
+                  shown = Esp2DRenderer.draw(ctx, renderBox, col, this.effectiveThickness(), 35, true);
+               } else if (this.style.is("3D")) {
+                  shown = Draw.box(ctx, renderBox, col, this.effectiveThickness(), true, this.smoothing.get());
+               }
             }
 
             boolean centerOk = Projection.project(cx, cy, cz, this.pt);
@@ -93,15 +162,9 @@ public abstract class EspBase extends Module {
             }
 
             if (this.tracers.get()) {
-               float sx = Projection.width() / 2.0F;
                float sy = this.origin.is("Mitte") ? Projection.height() / 2.0F : Projection.height();
-               if (centerOk) {
-                  Draw.line(ctx, sx, sy, (float)this.pt[0], (float)this.pt[1], col, this.thickness.getInt(), this.smoothing.get());
-                  shown = true;
-               } else if (Projection.projectToEdge(cx, cy, cz, this.pt)) {
-                  Draw.line(ctx, sx, sy, (float)this.pt[0], (float)this.pt[1], col, this.thickness.getInt());
-                  shown = true;
-               }
+               drawHeightAwareTracer(ctx, cx, cy, cz, col, this.effectiveThickness(), this.smoothing.get(), sy);
+               shown = true;
             }
 
             if (shown) {
@@ -111,12 +174,40 @@ public abstract class EspBase extends Module {
       }
    }
 
-   private void drawCleanLabel(class_332 ctx, String label, float centerX, float topY) {
-      int w = mc.field_1772.method_1727(label);
+   protected void drawCleanLabel(class_332 ctx, String label, float centerX, float topY) {
+      this.drawCleanLabel(ctx, label, centerX, topY, 1.0F);
+   }
+
+   protected void drawCleanLabel(class_332 ctx, String label, float centerX, float topY, float scale) {
+      String styledLabel = "§f§l" + label;
+      int w = mc.field_1772.method_1727(styledLabel);
       int x = Math.round(centerX - w / 2.0F);
       int y = Math.round(topY);
-      ctx.method_25294(x - 3, y - 2, x + w + 3, y + 10, -1190129125);
-      ctx.method_51433(mc.field_1772, label, x, y, -854790, true);
+      if (Math.abs(scale - 1.0F) < 0.001F) {
+         ctx.method_51433(mc.field_1772, styledLabel, x, y, 0xFFFFFFFF, true);
+         return;
+      }
+      Matrix3x2fStack matrices = ctx.method_51448();
+      matrices.pushMatrix();
+      try {
+         matrices.translate(centerX, topY);
+         matrices.scale(scale, scale);
+         ctx.method_51433(mc.field_1772, styledLabel, -w / 2, 0, 0xFFFFFFFF, true);
+      } finally {
+         matrices.popMatrix();
+      }
+   }
+
+   protected void drawLabelOnly(class_332 ctx, class_238 box, String label) {
+      if (label == null || label.isEmpty() || !Projection.valid()) {
+         return;
+      }
+      double cx = (box.field_1323 + box.field_1320) * 0.5;
+      double cy = (box.field_1322 + box.field_1325) * 0.5;
+      double cz = (box.field_1321 + box.field_1324) * 0.5;
+      if (Projection.project(cx, cy, cz, this.pt)) {
+         this.drawCleanLabel(ctx, label, (float)this.pt[0], (float)this.pt[1] - 5.0F);
+      }
    }
 
    protected String label(String name, double dist) {

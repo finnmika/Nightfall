@@ -5,10 +5,12 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
+import dev.nightfall.module.setting.EntityTypeSetting;
 import dev.nightfall.module.setting.ListSetting;
 import dev.nightfall.module.setting.MessageListSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.module.setting.KeySetting;
 import dev.nightfall.module.setting.Setting;
 import dev.nightfall.module.setting.StringSetting;
 import dev.nightfall.modules.GUITheme;
@@ -63,6 +65,7 @@ public final class NightfallGuiScreen extends class_437 {
    private boolean searchFocused;
    private boolean favoritesOnly;
    private Module bindingModule;
+   private KeySetting bindingSetting;
    private NumberSetting numberSlider;
    private int numberSliderX;
    private int numberSliderW;
@@ -71,6 +74,10 @@ public final class NightfallGuiScreen extends class_437 {
    private StringSetting editingString;
    private MessageListSetting editingMessages;
    private ListSetting editingList;
+   private EntityTypeSetting editingEntities;
+   private String entitySearchQuery = "";
+   private boolean entitySearchFocused;
+   private int entityScroll;
    private String messageDraft = "";
    private String feedback = "";
    private long feedbackUntil;
@@ -100,7 +107,9 @@ public final class NightfallGuiScreen extends class_437 {
    public boolean method_25401(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
       int mx = (int)mouseX;
       int my = (int)mouseY;
-      if (this.activeTab.equals("Config")
+      if (this.editingEntities != null) {
+         this.entityScroll = Math.max(0, this.entityScroll - (int)Math.round(verticalAmount * 24.0));
+      } else if (this.activeTab.equals("Config")
          && inside(mx, my, this.configPanelX, this.configPanelY + 25, this.configPanelW, this.configPanelH)) {
          this.configScroll = Math.max(0, Math.min(this.configScrollMax, this.configScroll - (int)Math.round(verticalAmount * 28.0)));
       } else {
@@ -111,7 +120,24 @@ public final class NightfallGuiScreen extends class_437 {
 
    public boolean method_25404(class_11908 input) {
       int key = input.comp_4795();
-      if (this.bindingModule != null) {
+      if (this.bindingSetting != null) {
+         if (key == 256) {
+            this.bindingSetting = null;
+            return true;
+         } else if (key == 259 || key == 261) {
+            this.bindingSetting.set(-1);
+            this.bindingSetting = null;
+            Config.save();
+            this.showFeedback("Taste entfernt");
+            return true;
+         } else {
+            this.bindingSetting.set(key);
+            this.showFeedback(this.bindingSetting.getName() + " · " + keyLabel(key));
+            this.bindingSetting = null;
+            Config.save();
+            return true;
+         }
+      } else if (this.bindingModule != null) {
          if (key == 256) {
             this.bindingModule = null;
             return true;
@@ -133,7 +159,7 @@ public final class NightfallGuiScreen extends class_437 {
             this.showFeedback("Keybind entfernt");
             return true;
          }
-      } else if (this.editingColor == null && this.editingString == null && this.editingMessages == null && this.editingList == null) {
+      } else if (this.editingColor == null && this.editingString == null && this.editingMessages == null && this.editingList == null && this.editingEntities == null) {
          if (this.searchFocused) {
             if (key == 256 || key == 257 || key == 335) {
                this.searchFocused = false;
@@ -158,6 +184,24 @@ public final class NightfallGuiScreen extends class_437 {
             return super.method_25404(input);
          } else {
             this.method_25419();
+            return true;
+         }
+      } else if (this.editingEntities != null) {
+         if (key == 256) {
+            this.closeEditor();
+            return true;
+         } else if (key == 259) {
+            if (!this.entitySearchQuery.isEmpty()) {
+               this.entitySearchQuery = this.entitySearchQuery.substring(0, this.entitySearchQuery.length() - 1);
+            }
+            this.entityScroll = 0;
+            return true;
+         } else {
+            String typed = keyText(key);
+            if (typed != null && this.entitySearchQuery.length() < 40) {
+               this.entitySearchQuery = this.entitySearchQuery + typed;
+               this.entityScroll = 0;
+            }
             return true;
          }
       } else if (key == 256) {
@@ -221,17 +265,47 @@ public final class NightfallGuiScreen extends class_437 {
    }
 
    private static String keyText(int key) {
-      if (key >= 65 && key <= 90) {
-         return String.valueOf((char)(97 + key - 65));
-      } else if (key >= 48 && key <= 57) {
-         return String.valueOf((char)(48 + key - 48));
-      } else if (key == 32) {
-         return " ";
-      } else if (key == 45) {
-         return "-";
-      } else {
-         return key == 46 ? "." : null;
+      // GLFW meldet Tastenpositionen (US-Namen); hier auf deutsches QWERTZ uebersetzt.
+      long window = class_310.method_1551().method_22683().method_4490();
+      boolean shift = GLFW.glfwGetKey(window, 340) == 1 || GLFW.glfwGetKey(window, 344) == 1;
+      boolean altGr = GLFW.glfwGetKey(window, 346) == 1;
+      if (altGr) {
+         return switch (key) {
+            case 81 -> "@";
+            case 55 -> "{";
+            case 56 -> "[";
+            case 57 -> "]";
+            case 48 -> "}";
+            case 45 -> "\\";
+            case 93 -> "~";
+            case 162 -> "|";
+            default -> null;
+         };
       }
+      if (key == 89) return shift ? "Z" : "z";
+      if (key == 90) return shift ? "Y" : "y";
+      if (key >= 65 && key <= 90) return String.valueOf((char)((shift ? 65 : 97) + key - 65));
+      if (key >= 48 && key <= 57) return shift ? String.valueOf("=!\"\u00a7$%&/()".charAt(key - 48)) : String.valueOf((char)key);
+      if (key >= 320 && key <= 329) return String.valueOf((char)(48 + key - 320));
+      return switch (key) {
+         case 32 -> " ";
+         case 39 -> shift ? "\u00c4" : "\u00e4";
+         case 59 -> shift ? "\u00d6" : "\u00f6";
+         case 91 -> shift ? "\u00dc" : "\u00fc";
+         case 45 -> shift ? "?" : "\u00df";
+         case 44 -> shift ? ";" : ",";
+         case 46 -> shift ? ":" : ".";
+         case 47 -> shift ? "_" : "-";
+         case 92 -> shift ? "'" : "#";
+         case 93 -> shift ? "*" : "+";
+         case 162 -> shift ? ">" : "<";
+         case 330 -> ",";
+         case 331 -> "/";
+         case 332 -> "*";
+         case 333 -> "-";
+         case 334 -> "+";
+         default -> null;
+      };
    }
 
    private float hoverValue(String id, boolean over) {
@@ -242,6 +316,8 @@ public final class NightfallGuiScreen extends class_437 {
    }
 
    private static String keyLabel(int key) {
+      if (key == 89) return "Z";
+      if (key == 90) return "Y";
       if (key < 0) {
          return "UNBOUND";
       } else if (key >= 65 && key <= 90) {
@@ -257,7 +333,7 @@ public final class NightfallGuiScreen extends class_437 {
             case 344 -> "R-SHIFT";
             case 345 -> "R-CTRL";
             case 346 -> "R-ALT";
-            default -> "KEY " + key;
+            default -> dev.nightfall.util.Keys.name(key);
          };
       }
    }
@@ -279,6 +355,12 @@ public final class NightfallGuiScreen extends class_437 {
 
    private List<Module> modules(String tab) {
       List<Module> out = new ArrayList<>();
+
+      // Search across every category instead of limiting results to the active panel.
+      if (!this.searchQuery.isBlank()) {
+         out.addAll(ModuleManager.all());
+         return out;
+      }
 
       for (Module m : ModuleManager.all()) {
          String c = switch (m.getCategory()) {
@@ -515,8 +597,10 @@ public final class NightfallGuiScreen extends class_437 {
 
       this.drawAnimatedWindow(ctx, this.activeTab, x + offsetX, yx + offsetY, w, mx, my, click, rightClick, mc, true);
       if (this.numberSlider != null) {
-         float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-         this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         if (left) {
+            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
+            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         }
          if (release) {
             Config.save();
             this.numberSlider = null;
@@ -525,6 +609,9 @@ public final class NightfallGuiScreen extends class_437 {
 
       if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
          this.drawTextEditor(ctx);
+      }
+      if (this.editingEntities != null) {
+         this.drawEntityEditor(ctx, mx, my, click, rightClick);
       }
 
       if (System.currentTimeMillis() < this.feedbackUntil) {
@@ -602,18 +689,12 @@ public final class NightfallGuiScreen extends class_437 {
       int sw = this.field_22789;
       int sh = this.field_22790;
       if (click && inside(mx, my, 10 + edge, 9 + edge, Math.max(126, Math.min(150, sw / 6)) - 8, 54)) {
-         this.activeTab = "Config";
-         this.tabChangedAt = System.nanoTime();
-         this.scroll = 0;
+         this.selectTab("Config");
          click = false;
       }
       int side = Math.max(126, Math.min(150, sw / 6));
       int x1 = side + 18 + edge;
-      int gap = Math.round(12 * scale);
-      int panelW = Math.min(Math.round(310 * scale), (sw - x1 - 30 - gap - edge) / 2);
-      int x2 = x1 + panelW + gap;
       int topY = 72 + edge;
-      int bottomY = Math.max(220 + edge, sh / 2 + 8);
       int headerH = 54;
 
       if (click && inside(mx, my, 8 + edge, 8 + edge, sw - 16 - edge * 2, headerH)) {
@@ -656,8 +737,7 @@ public final class NightfallGuiScreen extends class_437 {
          ctx.method_51433(mc.field_1772, icon(tab), 23 + edge, ny + 10, Theme.ACCENT, true);
          ctx.method_51433(mc.field_1772, tab, 49 + edge, ny + 10, active ? Theme.TEXT : Theme.TEXT_DIM, true);
          if (click && over) {
-            this.activeTab = tab;
-            this.tabChangedAt = System.nanoTime();
+            this.selectTab(tab);
             click = false;
          }
       }
@@ -668,24 +748,18 @@ public final class NightfallGuiScreen extends class_437 {
       ctx.method_51433(mc.field_1772, "Finni0512", 49 + edge, profileY + 10, Theme.TEXT, true);
       ctx.method_51433(mc.field_1772, "Premium", 49 + edge, profileY + 25, Theme.ACCENT, false);
 
-      if (this.activeTab.equals("Config")) {
-         this.drawAnimatedWindow(ctx, "Config", x1, topY, Math.max(260, sw - x1 - 18), mx, my, click, rightClick, mc, true);
-      } else {
-         String[] visibleTabs = {"Combat", "Visuals", "Player", "HUD"};
-         int[] xs = {x1, x2, x1, x2};
-         int[] ys = {topY, topY, bottomY, bottomY};
-         for (int i = 0; i < visibleTabs.length; i++) {
-            String tab = visibleTabs[i];
-            if (this.opened(tab)) {
-               this.drawAnimatedWindow(ctx, tab, xs[i], ys[i], panelW, mx, my, click, rightClick, mc, tab.equals(this.activeTab));
-            }
-         }
-      }
+      int windowW = Math.max(260, sw - x1 - 18 - edge);
+      int[] activePanel = this.panel(this.activeTab, x1, topY);
+      int windowX = Math.max(x1, Math.min(sw - windowW - 8, activePanel[0]));
+      int windowY = Math.max(64 + edge, Math.min(sh - 80, activePanel[1]));
+      this.drawAnimatedWindow(ctx, this.activeTab, windowX, windowY, windowW, mx, my, click, rightClick, mc, true);
 
 
       if (this.numberSlider != null) {
-         float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-         this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         if (left) {
+            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
+            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         }
          if (release) {
             Config.save();
             this.numberSlider = null;
@@ -695,6 +769,9 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
          this.drawTextEditor(ctx);
       }
+      if (this.editingEntities != null) {
+         this.drawEntityEditor(ctx, mx, my, click, rightClick);
+      }
       if (System.currentTimeMillis() < this.feedbackUntil) {
          this.drawFeedback(ctx);
       }
@@ -703,7 +780,7 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.draggingWindow && this.dragPanel != null) {
          int[] dragged = this.panel(this.dragPanel, x1, topY);
          if (left) {
-            dragged[0] = Math.max(8, Math.min(sw - panelW - 8, mx - this.dragX));
+            dragged[0] = Math.max(8, Math.min(sw - windowW - 8, mx - this.dragX));
             dragged[1] = Math.max(55, Math.min(sh - 50, my - this.dragY));
          } else {
             this.draggingWindow = false;
@@ -751,9 +828,7 @@ public final class NightfallGuiScreen extends class_437 {
          String label = tab.length() > 9 ? tab.substring(0, 8) : tab;
          ctx.method_51433(mc.field_1772, label, 15, ny + Math.max(4, (navStep - 8) / 2), active ? Theme.TEXT : Theme.TEXT_DIM, true);
          if (click && over) {
-            this.activeTab = tab;
-            this.tabChangedAt = System.nanoTime();
-            this.scroll = 0;
+            this.selectTab(tab);
             click = false;
          }
       }
@@ -770,8 +845,14 @@ public final class NightfallGuiScreen extends class_437 {
       this.drawAnimatedWindow(ctx, this.activeTab, panelX, panelY, panelW, mx, my, click, rightClick, mc, true);
 
       if (this.numberSlider != null) {
-         float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-         this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         if (left) {
+            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
+            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+         }
+         if (release) {
+            Config.save();
+            this.numberSlider = null;
+         }
       }
       if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
          this.drawTextEditor(ctx);
@@ -838,6 +919,9 @@ public final class NightfallGuiScreen extends class_437 {
          mods.removeIf(m -> !m.isFavorite());
       }
 
+      // Keep module navigation predictable, regardless of registration order.
+      mods.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+
       Set<String> expanded = EXPANDED.computeIfAbsent(tab, k -> new HashSet<>());
       int visible = 0;
 
@@ -847,15 +931,18 @@ public final class NightfallGuiScreen extends class_437 {
 
       int availableBody = Math.max(64, this.field_22790 - y - 25 - 12);
       if (tab.equals("Config")) availableBody = Math.max(availableBody, this.field_22790 - y - 36);
-      if (!tab.equals("Config") && this.field_22789 >= 720 && this.field_22790 >= 400) {
-         availableBody = Math.min(availableBody, Math.max(82, this.field_22790 / 2 - 48));
-      }
       int bodyH = this.pMinimized(tab)
          ? 0
          : Math.max(0, Math.min(availableBody, tab.equals("Config") ? 340 : Math.max(82, visible + 34)));
       this.panel(ctx, x, y, w, 25 + bodyH);
       roundedRect(ctx, x, y, w, 25, Config.cornerRadius, Theme.withAlpha(-300937959, Math.max(0, (100 - Config.guiTransparency) * 255 / 100)));
-      ctx.method_51433(mc.field_1772, icon(tab) + "  " + tab, x + 10, y + 9, Theme.TEXT, true);
+      String windowTitle = this.searchQuery.isBlank() ? icon(tab) + "  " + tab : "⌕  Suche · Alle Module";
+      ctx.method_51433(mc.field_1772, windowTitle, x + 10, y + 9, Theme.TEXT, true);
+      if (!tab.equals("Config")) {
+         String moduleCount = Integer.toString(mods.size());
+         int countWidth = mc.field_1772.method_1727(moduleCount);
+         ctx.method_51433(mc.field_1772, moduleCount, x + w - countWidth - 10, y + 9, Theme.TEXT_DIM, true);
+      }
       if (click && inside(mx, my, x, y, w, 25)) {
          this.draggingWindow = true;
          this.dragPanel = tab;
@@ -941,6 +1028,8 @@ public final class NightfallGuiScreen extends class_437 {
                      roundedRect(ctx, x + 4, rowY, w - 8, 21, Math.min(10, Config.cornerRadius), Theme.withAlpha(Theme.ACCENT, rowHover));
                   }
 
+                  ctx.method_25294(x + 4, rowY + 5, x + 6, rowY + 17,
+                     mod.isEnabled() ? Theme.ACCENT : Theme.withAlpha(Theme.TEXT_DIM, 70));
                   ctx.method_51433(mc.field_1772, mod.getName(), x + 10, rowY + 7, mod.isEnabled() ? Theme.TEXT : Theme.TEXT_DIM, false);
                   int starX = x + w - 112;
                   int keyX = x + w - 88;
@@ -956,6 +1045,8 @@ public final class NightfallGuiScreen extends class_437 {
                   ctx.method_51433(mc.field_1772, keyText, keyX + 3, rowY + 7, this.bindingModule == mod ? Theme.TEXT : Theme.TEXT_DIM, false);
                   ctx.method_25294(tx, ty, tx + 24, ty + 12, mod.isEnabled() ? Theme.ACCENT : -12238002);
                   ctx.method_25294(mod.isEnabled() ? tx + 14 : tx + 2, ty + 2, mod.isEnabled() ? tx + 22 : tx + 10, ty + 10, -658182);
+                  // Soft separators keep long category lists readable without heavy cards.
+                  ctx.method_25294(x + 10, rowY + 21, x + w - 8, rowY + 22, Theme.withAlpha(Theme.TEXT_DIM, 42));
                   if (click && over) {
                      if (mx >= tx - 3) {
                         mod.toggle();
@@ -1056,6 +1147,22 @@ public final class NightfallGuiScreen extends class_437 {
             n.set(n.get() - n.step);
             Config.save();
          }
+      } else if (s instanceof KeySetting k) {
+         String value = this.bindingSetting == k ? "PRESS..." : keyLabel(k.get());
+         int boxW = Math.min(92, Math.max(58, w - 104));
+         int boxX = x + w - boxW - 5;
+         int boxY = y + 4;
+         ctx.method_51433(mc.field_1772, k.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
+         roundedRect(ctx, boxX, boxY, boxW, 14, 6,
+            this.bindingSetting == k ? Theme.withAlpha(Theme.ACCENT, 170) : 1715222344);
+         int valueW = mc.field_1772.method_1727(value);
+         ctx.method_51433(mc.field_1772, value, boxX + Math.max(4, (boxW - valueW) / 2), y + 7,
+            this.bindingSetting == k ? Theme.TEXT : Theme.TEXT_DIM, false);
+         if (click && over) {
+            this.bindingSetting = k;
+            this.bindingModule = null;
+            this.searchFocused = false;
+         }
       } else if (s instanceof ColorSetting c) {
          ctx.method_51433(mc.field_1772, c.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
          int trackX = x + 88;
@@ -1094,6 +1201,18 @@ public final class NightfallGuiScreen extends class_437 {
             c.cycle(-1);
             Config.save();
          }
+      } else if (s instanceof EntityTypeSetting entities) {
+         int selected = entities.get().size();
+         String value = selected == 0 ? "Alle / Standard" : selected + " ausgewählt";
+         ctx.method_51433(mc.field_1772, entities.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
+         ctx.method_51433(mc.field_1772, value, x + w - 8 - mc.field_1772.method_1727(value), y + 7, Theme.ACCENT, false);
+         if (click && over) {
+            this.editingEntities = entities;
+            this.entitySearchQuery = "";
+            this.entitySearchFocused = false;
+            this.entityScroll = 0;
+            this.searchFocused = false;
+         }
       } else if (s instanceof StringSetting st) {
          String valuex = st.get();
          if (valuex.length() > 18) {
@@ -1124,7 +1243,11 @@ public final class NightfallGuiScreen extends class_437 {
          String valuexx = list.get().size() + " · bearbeiten";
          ctx.method_51433(mc.field_1772, list.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
          ctx.method_51433(mc.field_1772, valuexx, x + w - 8 - mc.field_1772.method_1727(valuexx), y + 7, Theme.ACCENT, false);
-         if (click && over) {
+         if (click && over && list.getName().equals("Eigene Block-IDs")) {
+            mc.method_1507(new BlockPickerScreen(this));
+         } else if (click && over && list.getName().equals("Entity-Index öffnen")) {
+            mc.method_1507(new EntityPickerScreen(this));
+         } else if (click && over) {
             this.editingList = list;
             this.messageDraft = "";
             this.searchFocused = false;
@@ -1137,11 +1260,101 @@ public final class NightfallGuiScreen extends class_437 {
       }
    }
 
+   private void drawEntityEditor(class_332 ctx, int mx, int my, boolean click, boolean rightClick) {
+      class_310 mc = class_310.method_1551();
+      int modalW = Math.min(520, Math.max(300, this.field_22789 - 30));
+      int modalH = Math.min(430, Math.max(250, this.field_22790 - 40));
+      int x = (this.field_22789 - modalW) / 2;
+      int y = (this.field_22790 - modalH) / 2;
+
+      ctx.method_25294(0, 0, this.field_22789, this.field_22790, 0x66000000);
+      roundedRect(ctx, x - 3, y - 3, modalW + 6, modalH + 6, Config.cornerRadius + 3, Theme.withAlpha(Theme.ACCENT, 150));
+      roundedRect(ctx, x, y, modalW, modalH, Config.cornerRadius, 0xF20B0A11);
+
+      ctx.method_51433(mc.field_1772, "ENTITY ESP · ENTITIES", x + 14, y + 12, Theme.TEXT, true);
+
+      int searchY = y + 35;
+      boolean searchOver = inside(mx, my, x + 12, searchY, modalW - 24, 21);
+      roundedRect(ctx, x + 12, searchY, modalW - 24, 21, 7, 0xCC15121F);
+      ctx.method_51433(mc.field_1772,
+         (this.entitySearchQuery.isEmpty() ? "Entity suchen..." : this.entitySearchQuery)
+            + (this.entitySearchFocused ? "_" : ""),
+         x + 19, searchY + 7,
+         this.entitySearchQuery.isEmpty() ? Theme.TEXT_DIM : Theme.TEXT, false);
+
+      int allY = y + 62;
+      int buttonW = 64;
+      boolean allOver = inside(mx, my, x + 12, allY, buttonW, 19);
+      boolean noneOver = inside(mx, my, x + 82, allY, buttonW, 19);
+      roundedRect(ctx, x + 12, allY, buttonW, 19, 7, Theme.withAlpha(Theme.ACCENT, allOver ? 150 : 80));
+      roundedRect(ctx, x + 82, allY, buttonW, 19, 7, Theme.withAlpha(Theme.TEXT_DIM, noneOver ? 110 : 55));
+      ctx.method_51433(mc.field_1772, "ALLE", x + 27, allY + 6, Theme.TEXT, true);
+      ctx.method_51433(mc.field_1772, "KEINE", x + 94, allY + 6, Theme.TEXT, true);
+
+      List<String> ids = this.editingEntities.allTypes();
+      String q = this.entitySearchQuery.toLowerCase(Locale.ROOT).trim();
+      if (!q.isEmpty()) {
+         ids.removeIf(id -> !id.contains(q));
+      }
+
+      int rowY = y + 88 - this.entityScroll;
+      int rowH = 24;
+      int listTop = y + 86;
+      int listBottom = y + modalH - 12;
+      int maxScroll = Math.max(0, ids.size() * rowH - (listBottom - listTop));
+      this.entityScroll = Math.max(0, Math.min(this.entityScroll, maxScroll));
+
+      ctx.method_44379(x + 8, listTop, x + modalW - 8, listBottom);
+      for (String id : ids) {
+         if (rowY + rowH >= listTop && rowY <= listBottom) {
+            boolean selected = this.editingEntities.has(id);
+            boolean over = inside(mx, my, x + 12, rowY, modalW - 24, rowH - 2);
+            if (over) roundedRect(ctx, x + 12, rowY, modalW - 24, rowH - 2, 6, Theme.withAlpha(Theme.ACCENT, 55));
+            ctx.method_25294(x + 17, rowY + 7, x + 25, rowY + 15, selected ? Theme.ACCENT : 0xFF302A3A);
+            if (selected) {
+               ctx.method_51433(mc.field_1772, "✓", x + 17, rowY + 4, Theme.TEXT, true);
+            }
+            String display = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+            ctx.method_51433(mc.field_1772, display, x + 34, rowY + 5, selected ? Theme.TEXT : Theme.TEXT_DIM, false);
+            ctx.method_51433(mc.field_1772, id, x + 34, rowY + 14, Theme.TEXT_DIM, false);
+
+            if (click && over) {
+               if (selected) this.editingEntities.remove(id);
+               else this.editingEntities.add(id);
+               Config.save();
+            }
+         }
+         rowY += rowH;
+      }
+      ctx.method_44380();
+
+      if (click && searchOver) {
+         this.entitySearchFocused = true;
+      } else if (click && allOver) {
+         for (String id : this.editingEntities.allTypes()) this.editingEntities.add(id);
+         Config.save();
+      } else if (click && noneOver) {
+         for (String id : new ArrayList<>(this.editingEntities.get())) this.editingEntities.remove(id);
+         Config.save();
+      } else if (click && !searchOver) {
+         this.entitySearchFocused = false;
+      }
+
+      String hint = this.editingEntities.isEmpty()
+         ? "Keine Auswahl = Feindlich/Passiv-Filter"
+         : this.editingEntities.get().size() + " Entity-Typen ausgewählt · ESC schließen";
+      ctx.method_51433(mc.field_1772, hint, x + 14, y + modalH - 9, Theme.TEXT_DIM, false);
+   }
+
    private void closeEditor() {
       this.editingColor = null;
       this.editingString = null;
       this.editingMessages = null;
       this.editingList = null;
+      this.editingEntities = null;
+      this.entitySearchQuery = "";
+      this.entitySearchFocused = false;
+      this.entityScroll = 0;
       this.messageDraft = "";
    }
 
@@ -1283,16 +1496,19 @@ public final class NightfallGuiScreen extends class_437 {
 
    private void updateConfigSlider(int mx, boolean active, boolean release) {
       if (this.slider.isEmpty()) return;
-      float t = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / Math.max(1, this.sliderW)));
-      switch (this.slider) {
-         case "hue" -> { Config.accentHue = t * 360.0F; this.applyHue(); }
-         case "blur" -> Config.blurStrength = Math.round(t * 150.0F);
-         case "transparency" -> Config.guiTransparency = Math.round(t * 100);
-         case "border" -> Config.borderSize = 1 + Math.round(t * 5);
-         case "radius" -> Config.cornerRadius = 10 + Math.round(t * 22);
-         case "scale" -> Config.guiScalePercent = 70 + Math.round(t * 30);
-         case "margin" -> Config.guiEdgeMargin = Math.round(t * 60);
-         case "espColor" -> this.updateEspColorSlider(mx);
+      // A slider only follows the cursor while the left mouse button is held.
+      if (active) {
+         float t = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / Math.max(1, this.sliderW)));
+         switch (this.slider) {
+            case "hue" -> { Config.accentHue = t * 360.0F; this.applyHue(); }
+            case "blur" -> Config.blurStrength = Math.round(t * 150.0F);
+            case "transparency" -> Config.guiTransparency = Math.round(t * 100);
+            case "border" -> Config.borderSize = 1 + Math.round(t * 5);
+            case "radius" -> Config.cornerRadius = 10 + Math.round(t * 22);
+            case "scale" -> Config.guiScalePercent = 70 + Math.round(t * 30);
+            case "margin" -> Config.guiEdgeMargin = Math.round(t * 60);
+            case "espColor" -> this.updateEspColorSlider(mx);
+         }
       }
       if (release) {
          Config.save();

@@ -1,7 +1,9 @@
 package dev.nightfall.module;
 
+import dev.nightfall.Nightfall;
 import dev.nightfall.module.setting.Setting;
 import dev.nightfall.util.NotificationCenter;
+import dev.nightfall.util.ModuleUsageStats;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +47,18 @@ public abstract class Module {
       return this.enabled;
    }
 
+   public long getUsageActivations() {
+      return ModuleUsageStats.activations(this.name);
+   }
+
+   public long getUsageMillis() {
+      return ModuleUsageStats.activeMillis(this.name);
+   }
+
+   public String getUsageSummary() {
+      return ModuleUsageStats.summary(this.name);
+   }
+
    public boolean isFavorite() {
       return this.favorite;
    }
@@ -70,12 +84,34 @@ public abstract class Module {
    }
 
    public void setEnabled(boolean e) {
+      if (e && ModuleManager.isSafeModeActive() && !ModuleManager.isSafeModeTransition()) {
+         return;
+      }
+
       if (e != this.enabled) {
          this.enabled = e;
          if (e) {
-            this.onEnable();
+            try {
+               this.onEnable();
+            } catch (Throwable error) {
+               this.enabled = false;
+               ModuleManager.errorCount++;
+               Nightfall.LOGGER.error("Modul {} konnte nicht aktiviert werden", this.name, error);
+               NotificationCenter.push(this.name, "Fehler beim Aktivieren");
+               return;
+            }
+            if (this.enabled) {
+               ModuleUsageStats.onEnabled(this.name);
+            }
          } else {
-            this.onDisable();
+            try {
+               this.onDisable();
+            } catch (Throwable error) {
+               ModuleManager.errorCount++;
+               Nightfall.LOGGER.error("Fehler beim Deaktivieren von Modul {}", this.name, error);
+            } finally {
+               ModuleUsageStats.onDisabled(this.name);
+            }
          }
 
          if (mc.field_1724 != null) {

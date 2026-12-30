@@ -4,6 +4,7 @@ import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
+import dev.nightfall.util.CombatUtil;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.class_1304;
@@ -61,8 +62,7 @@ public final class InvSee extends HudModule {
    @Override
    protected void draw(class_332 ctx) {
       if (mc.field_1724 != null) {
-         class_1657 aimedPlayer = mc.field_1692 instanceof class_1657 player && player != mc.field_1724 && player.method_5805() ? player : null;
-         class_1657 target = aimedPlayer != null && aimedPlayer.method_5739(mc.field_1724) <= this.targetRange.get() ? aimedPlayer : null;
+         class_1657 target = CombatUtil.nearestPlayer(this.targetRange.get());
          boolean menuOpen = this.showMenuData.get() && mc.field_1755 instanceof class_465;
          String menuTitle = "";
          String menuStatus = !this.showMenuData.get() ? "Menue-Anzeige deaktiviert" : "Kein Server-Menue geoeffnet";
@@ -75,6 +75,10 @@ public final class InvSee extends HudModule {
             menuMatches = filter.isEmpty() || menuTitle.toLowerCase(Locale.ROOT).contains(filter.toLowerCase(Locale.ROOT));
             if (menuMatches) {
                menuStacks = mc.field_1724.field_7512.method_7602();
+               // Die letzten 36 Slots eines Servermenues sind das eigene Inventar.
+               if (mc.field_1724.field_7512 != mc.field_1724.field_7498 && menuStacks.size() > 36) {
+                  menuStacks = menuStacks.subList(0, menuStacks.size() - 36);
+               }
                menuStatus = menuTitle;
             } else {
                menuStatus = "Titel-Filter passt nicht";
@@ -93,56 +97,80 @@ public final class InvSee extends HudModule {
             this.crystalCount = this.elytraCount = this.maceCount = this.totemCount = 0;
          }
 
-         int screenHeight = mc.method_22683().method_4502();
-         int rows = menuOpen && menuMatches && !menuStacks.isEmpty() ? Math.min(this.maxEntries.getInt(), Math.max(1, (screenHeight - 160) / 12)) : 0;
-         int menuHeight = this.showMenuData.get() ? 58 + rows * 12 : 0;
-         this.h = 78 + menuHeight;
-         ctx.method_25294(0, 0, this.w, this.h, -451931621);
-         ctx.method_25294(0, 0, this.w, 2, -10099035);
-         String title = target != null ? "INVSEE · " + target.method_5477().getString() : "INVSEE · KEIN SPIELER";
-
-         while (mc.field_1772.method_1727(title) > this.w - 14 && title.length() > 12) {
-            title = title.substring(0, title.length() - 2) + "…";
+         boolean hasMenuContent = menuOpen && menuMatches && menuStacks.stream().anyMatch(stack -> !stack.method_7960());
+         if (target == null && !hasMenuContent) {
+            this.w = 178;
+            this.h = 0;
+            return;
          }
+         int screenHeight = mc.method_22683().method_4502();
+         int rows = hasMenuContent ? Math.min(this.maxEntries.getInt(), Math.max(1, (screenHeight - 160) / 12)) : 0;
+         int menuHeight = hasMenuContent ? 58 + rows * 12 : 0;
+         this.h = (target != null ? 88 : 4) + menuHeight;
+         this.w = 178;
 
-         ctx.method_51433(mc.field_1772, title, 7, 7, -10099035, true);
-         String targetStatus = target != null
-            ? String.format(Locale.ROOT, "Ausrüstung · %.1f Blöcke", target.method_5739(mc.field_1724))
-            : (aimedPlayer != null ? "Spieler zu weit entfernt" : "Spieler im Fadenkreuz anvisieren");
-         ctx.method_51433(mc.field_1772, targetStatus, 7, 20, -4669227, false);
+         if (target != null) {
+            ctx.method_25294(0, 0, this.w, 77, -451931621);
+            ctx.method_25294(0, 0, this.w, 2, -10099035);
+            String title = "INVSEE · " + target.method_5477().getString();
+            while (mc.field_1772.method_1727(title) > this.w - 14 && title.length() > 12) {
+               title = title.substring(0, title.length() - 2) + "…";
+            }
+            ctx.method_51433(mc.field_1772, title, 7, 7, -10099035, true);
+            int visibleCrystals = 0;
+            for (class_1304 slot : SLOTS) {
+               class_1799 equipped = target.method_6118(slot);
+               if (!equipped.method_7960() && equipped.method_31574(class_1802.field_8301)) {
+                  visibleCrystals += equipped.method_7947();
+               }
+            }
+            String targetStatus = String.format(Locale.ROOT, "Nächster Spieler · %.1f Blöcke", target.method_5739(mc.field_1724));
+            ctx.method_51433(mc.field_1772, targetStatus, 7, 20, -4669227, false);
+            String crystalStatus = "CR sichtbar: " + visibleCrystals;
+            ctx.method_51433(mc.field_1772, crystalStatus, 7, 31, -1518198, false);
 
-         for (int i = 0; i < SLOTS.length; i++) {
-            int x = 7 + i * 28;
-            ctx.method_51433(mc.field_1772, SLOT_LABELS[i], x + 7, 34, -4669227, false);
-            ctx.method_25294(x, 44, x + 24, 68, 1714699085);
-            class_1799 stack = target == null ? class_1799.field_8037 : target.method_6118(SLOTS[i]);
-            if (stack.method_7960()) {
-               ctx.method_51433(mc.field_1772, target == null ? "?" : "–", x + 9, 52, target == null ? -9208945 : -5196347, false);
-            } else {
-               ctx.method_51427(stack, x + 4, 48);
-               if (stack.method_7947() > 1) {
-                  ctx.method_51433(mc.field_1772, Integer.toString(stack.method_7947()), x + 13, 60, -1, true);
+            for (int i = 0; i < SLOTS.length; i++) {
+               int x = 7 + i * 28;
+               class_1799 stack = target.method_6118(SLOTS[i]);
+               if (i >= 2 && !stack.method_7960() && stack.method_7963()) {
+                  int max = stack.method_7936();
+                  int remaining = Math.max(0, max - stack.method_7919());
+                  int pct = max <= 0 ? 100 : Math.round(remaining * 100.0F / max);
+                  int color = pct > 50 ? -12397678 : (pct > 20 ? -14249 : -41620);
+                  String durability = pct + "%";
+                  ctx.method_51433(mc.field_1772, durability, x + (24 - mc.field_1772.method_1727(durability)) / 2, 34, color, true);
+               } else {
+                  ctx.method_51433(mc.field_1772, SLOT_LABELS[i], x + 7, 34, -4669227, false);
+               }
+               ctx.method_25294(x, 44, x + 24, 68, 1714699085);
+               if (stack.method_7960()) {
+                  ctx.method_51433(mc.field_1772, "–", x + 9, 52, -5196347, false);
+               } else {
+                  ctx.method_51427(stack, x + 4, 48);
+                  if (stack.method_7947() > 1) {
+                     ctx.method_51433(mc.field_1772, Integer.toString(stack.method_7947()), x + 13, 60, -1, true);
+                  }
                }
             }
          }
 
-         if (this.showMenuData.get()) {
-            int top = 77;
+         if (hasMenuContent) {
+            int top = target != null ? 77 : 4;
             ctx.method_25294(5, top, this.w - 5, top + 18, 1429092680);
-            String header = menuOpen && menuMatches ? "SERVER-MENUE · " + menuTitle : "SERVER-MENUE";
+            String header = "SERVER-MENUE · " + menuTitle;
 
             while (mc.field_1772.method_1727(header) > this.w - 16 && header.length() > 10) {
                header = header.substring(0, header.length() - 2) + "…";
             }
 
             ctx.method_51433(mc.field_1772, header, 8, top + 5, -10099035, false);
-            if (menuOpen && menuMatches) {
+            {
                String summary = "CR " + this.crystalCount + "  Elytra " + this.elytraCount + "  Mace " + this.maceCount + "  Totem " + this.totemCount;
                ctx.method_51433(mc.field_1772, summary, 8, top + 19, -1518198, false);
                ctx.method_51433(mc.field_1772, "Aktualisierung alle 5 s", 8, top + 31, -6444866, false);
             }
 
-            if (menuOpen && menuMatches) {
+            {
                int row = 0;
 
                for (int ix = 0; ix < menuStacks.size() && row < rows; ix++) {
@@ -171,8 +199,6 @@ public final class InvSee extends HudModule {
                } else if (menuStacks.stream().filter(stackx -> !stackx.method_7960()).count() > row) {
                   ctx.method_51433(mc.field_1772, "… weitere Slots vorhanden", 8, top + 46 + row * 12, -5196347, false);
                }
-            } else {
-               ctx.method_51433(mc.field_1772, menuStatus, 8, top + 46, -5196347, false);
             }
          }
       }

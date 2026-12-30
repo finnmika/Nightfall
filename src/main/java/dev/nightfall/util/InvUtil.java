@@ -2,6 +2,7 @@ package dev.nightfall.util;
 
 import net.minecraft.class_1713;
 import net.minecraft.class_1792;
+import net.minecraft.class_2868;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
 import net.minecraft.class_310;
@@ -77,6 +78,7 @@ public final class InvUtil {
                   destination = p.method_31548().method_67532();
                }
 
+               // Inventar-Index 9-35 entspricht im Spieler-Inventar genau Slot 9-35.
                client.field_1761.method_2906(p.field_7498.field_7763, source, destination, class_1713.field_7791, p);
                return destination;
             }
@@ -116,6 +118,9 @@ public final class InvUtil {
       if (p != null && slot >= 0 && slot <= 8) {
          if (p.method_31548().method_67532() != slot) {
             p.method_31548().method_61496(slot);
+            // Send the held-slot change before an interaction is sent in the same tick.
+            // Otherwise interactBlock can reach the server while the old slot is still active.
+            if (p.field_3944 != null) p.field_3944.method_52787(new class_2868(slot));
          }
 
          return true;

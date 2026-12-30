@@ -8,7 +8,6 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
 import dev.nightfall.util.Theme;
-import java.awt.Desktop;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -30,6 +29,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +40,7 @@ import net.minecraft.class_332;
 
 public final class SpotifyLyricsHud extends HudModule {
    private static final String REDIRECT_URI = "http://127.0.0.1:8888/callback";
+   private static final Pattern LRC_TIMESTAMP = Pattern.compile("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]");
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5L)).followRedirects(Redirect.NEVER).build();
    private final StringSetting clientId = this.add(new StringSetting("Spotify Client ID", "", 120));
    private final BoolSetting showLyrics = this.add(new BoolSetting("Synchronisierte Lyrics", true));
@@ -48,6 +49,7 @@ public final class SpotifyLyricsHud extends HudModule {
    private final BoolSetting playerHudVisible = this.add(new BoolSetting("Player-HUD anzeigen", false));
    private final NumberSetting hudWidth = this.add(new NumberSetting("HUD-Breite", 220.0, 180.0, 320.0, 10.0));
    private volatile String accessToken;
+   private volatile String refreshToken;
    private volatile SpotifyLyricsHud.Track track;
    private volatile String status = "Spotify nicht verbunden";
    private volatile List<SpotifyLyricsHud.LyricLine> lyrics = List.of();
@@ -61,6 +63,7 @@ public final class SpotifyLyricsHud extends HudModule {
    private volatile String oauthState;
    private volatile String verifier;
    private HttpServer callbackServer;
+   private ExecutorService callbackExecutor;
    private ScheduledExecutorService worker;
 
    public SpotifyLyricsHud() {
@@ -89,6 +92,7 @@ public final class SpotifyLyricsHud extends HudModule {
    protected void onDisable() {
       this.stopWorker();
       this.accessToken = null;
+      this.refreshToken = null;
       this.track = null;
       this.lyrics = List.of();
       this.lyricTrackKey = "";
@@ -146,6 +150,7 @@ public final class SpotifyLyricsHud extends HudModule {
                .encodeToString(MessageDigest.getInstance("SHA-256").digest(this.verifier.getBytes(StandardCharsets.US_ASCII)));
             this.callbackServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 8888), 0);
             this.callbackServer.createContext("/callback", exchange -> {
+               boolean responseClosed = false;
                try {
                   String query = exchange.getRequestURI().getRawQuery();
                   Map<String, String> params = parseQuery(query == null ? "" : query);
@@ -156,6 +161,7 @@ public final class SpotifyLyricsHud extends HudModule {
                      exchange.sendResponseHeaders(200, body.length);
                      exchange.getResponseBody().write(body);
                      exchange.close();
+                     responseClosed = true;
                      this.exchangeCode(code);
                      return;
                   }
@@ -163,19 +169,24 @@ public final class SpotifyLyricsHud extends HudModule {
                   byte[] body = "Spotify-Verbindung fehlgeschlagen. Du kannst dieses Fenster schliessen.".getBytes(StandardCharsets.UTF_8);
                   exchange.sendResponseHeaders(400, body.length);
                   exchange.getResponseBody().write(body);
+                  this.status = "Spotify-Anmeldung fehlgeschlagen (ungueltige Rueckgabe)";
+                  this.loginInProgress = false;
                } catch (Throwable var10) {
                   this.status = "Spotify-Anmeldung fehlgeschlagen";
                   this.loginInProgress = false;
-                  return;
                } finally {
+                  if (!responseClosed) {
+                     exchange.close();
+                  }
                   this.closeCallbackServer();
                }
             });
-            this.callbackServer.setExecutor(Executors.newSingleThreadExecutor(r -> {
+            this.callbackExecutor = Executors.newSingleThreadExecutor(r -> {
                Thread t = new Thread(r, "Nightfall-Spotify-OAuth");
                t.setDaemon(true);
                return t;
-            }));
+            });
+            this.callbackServer.setExecutor(this.callbackExecutor);
             this.callbackServer.start();
             String url = "https://accounts.spotify.com/authorize?response_type=code&client_id="
                + enc(this.clientId.get())
@@ -187,11 +198,7 @@ public final class SpotifyLyricsHud extends HudModule {
                + enc(challenge)
                + "&state="
                + enc(this.oauthState);
-            if (!Desktop.isDesktopSupported()) {
-               throw new IOException("Browser konnte nicht automatisch geoeffnet werden");
-            }
-
-            Desktop.getDesktop().browse(URI.create(url));
+            openBrowser(url);
          } catch (Exception var4) {
             this.status = "Login fehlgeschlagen: Port 8888/Browser pruefen";
             this.loginInProgress = false;
@@ -199,6 +206,36 @@ public final class SpotifyLyricsHud extends HudModule {
             this.notifyPlayer("Spotify Login fehlgeschlagen. Ist Port 8888 frei und die Redirect-URI korrekt?");
          }
       }
+   }
+
+   /** Minecraft schaltet java.awt.Desktop ab, deshalb wird der Browser ueber das Betriebssystem gestartet. */
+   private static void openBrowser(String url) throws IOException {
+      String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+      if (os.contains("win")) {
+         new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
+      } else if (os.contains("mac")) {
+         new ProcessBuilder("open", url).start();
+      } else {
+         new ProcessBuilder("xdg-open", url).start();
+      }
+   }
+
+   /** Holt ein neues Token, ohne dass man sich erneut anmelden muss. */
+   private boolean refreshLogin() throws IOException, InterruptedException {
+      String refresh = this.refreshToken;
+      if (refresh == null) return false;
+      HttpRequest req = HttpRequest.newBuilder(URI.create("https://accounts.spotify.com/api/token"))
+         .timeout(Duration.ofSeconds(10L))
+         .header("Content-Type", "application/x-www-form-urlencoded")
+         .POST(BodyPublishers.ofString("grant_type=refresh_token&refresh_token=" + enc(refresh) + "&client_id=" + enc(this.clientId.get())))
+         .build();
+      HttpResponse<String> response = HTTP.send(req, BodyHandlers.ofString());
+      if (response.statusCode() < 200 || response.statusCode() >= 300) return false;
+      JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+      if (!json.has("access_token")) return false;
+      this.accessToken = json.get("access_token").getAsString();
+      if (json.has("refresh_token")) this.refreshToken = json.get("refresh_token").getAsString();
+      return true;
    }
 
    private static byte[] randomBytes(int count) {
@@ -232,6 +269,7 @@ public final class SpotifyLyricsHud extends HudModule {
          }
 
          this.accessToken = json.get("access_token").getAsString();
+         this.refreshToken = json.has("refresh_token") ? json.get("refresh_token").getAsString() : null;
          this.status = "Spotify verbunden";
          this.loginInProgress = false;
          this.notifyPlayer("Spotify verbunden! Spiele einen Song ab.");
@@ -255,15 +293,17 @@ public final class SpotifyLyricsHud extends HudModule {
             .build();
          HttpResponse<String> response = HTTP.send(req, BodyHandlers.ofString());
          this.lastPollAt = System.currentTimeMillis();
-         if (response.statusCode() == 204 || response.body().isBlank()) {
-            this.track = null;
-            this.status = "Spotify verbunden · nichts wird abgespielt";
+         if (response.statusCode() == 401) {
+            if (this.refreshLogin()) return;
+            this.accessToken = null;
+            this.refreshToken = null;
+            this.status = "Spotify-Login abgelaufen · Modul aus/an";
             return;
          }
 
-         if (response.statusCode() == 401) {
-            this.accessToken = null;
-            this.status = "Spotify-Login abgelaufen · Modul aus/an";
+         if (response.statusCode() == 204 || response.body().isBlank()) {
+            this.track = null;
+            this.status = "Spotify verbunden · nichts wird abgespielt";
             return;
          }
 
@@ -363,18 +403,27 @@ public final class SpotifyLyricsHud extends HudModule {
       List<SpotifyLyricsHud.LyricLine> out = new ArrayList<>();
 
       for (String line : text.split("\\R")) {
-         Matcher m = Pattern.compile("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\](.*)").matcher(line);
+         Matcher matcher = LRC_TIMESTAMP.matcher(line);
+         List<Long> timestamps = new ArrayList<>();
+         int lyricStart = -1;
 
-         while (m.find()) {
-            long minutes = Long.parseLong(m.group(1));
-            long seconds = Long.parseLong(m.group(2));
-            String fraction = m.group(3) == null ? "0" : m.group(3);
+         while (matcher.find()) {
+            long minutes = Long.parseLong(matcher.group(1));
+            long seconds = Long.parseLong(matcher.group(2));
+            String fraction = matcher.group(3) == null ? "0" : matcher.group(3);
             long millis = fraction.length() == 1
                ? Long.parseLong(fraction) * 100L
                : (fraction.length() == 2 ? Long.parseLong(fraction) * 10L : Long.parseLong(fraction));
-            String lyric = m.group(4).trim();
+            timestamps.add((minutes * 60L + seconds) * 1000L + millis);
+            lyricStart = matcher.end();
+         }
+
+         if (lyricStart >= 0) {
+            String lyric = line.substring(lyricStart).trim();
             if (!lyric.isEmpty()) {
-               out.add(new SpotifyLyricsHud.LyricLine((minutes * 60L + seconds) * 1000L + millis, lyric));
+               for (long timestamp : timestamps) {
+                  out.add(new SpotifyLyricsHud.LyricLine(timestamp, lyric));
+               }
             }
          }
       }
@@ -549,6 +598,12 @@ public final class SpotifyLyricsHud extends HudModule {
       this.callbackServer = null;
       if (server != null) {
          server.stop(0);
+      }
+
+      ExecutorService executor = this.callbackExecutor;
+      this.callbackExecutor = null;
+      if (executor != null) {
+         executor.shutdownNow();
       }
    }
 
