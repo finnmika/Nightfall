@@ -26,20 +26,20 @@ public final class ChunkEsp extends Module {
    private final ModeSetting style = this.add(new ModeSetting("Marker-Design", "Ring", "Ring", "Pulse", "Beacon", "Box", "Filled", "Wave"));
    private final BoolSetting boundaryGlow = this.add(new BoolSetting("Chunk-Grenz-Glow", false));
    private final NumberSetting boundaryGlowOpacity = this.add(new NumberSetting("Grenz-Glow-Deckkraft", 0.85, 0.1, 1.0, 0.05));
-   private final NumberSetting boundaryGlowWidth = this.add(new NumberSetting("Grenz-Glow-Stärke", 3.0, 1.0, 8.0, 1.0));
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite (Chunks)", 16.0, 2.0, 48.0, 1.0));
-   private final NumberSetting markerSize = this.add(new NumberSetting("Marker-Groesse", 8.0, 4.0, 16.0, 1.0));
+   private final NumberSetting boundaryGlowWidth = this.add(new NumberSetting("Grenz-Glow-Stärke", 3.0, 1.0, 20.0, 1.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite (Chunks)", 16.0, 2.0, 64.0, 1.0));
+   private final NumberSetting markerSize = this.add(new NumberSetting("Marker-Groesse", 8.0, 2.0, 40.0, 1.0));
    private final NumberSetting opacity = this.add(new NumberSetting("Deckkraft", 0.88, 0.2, 1.0, 0.05));
    private final ModeSetting labelStyle = this.add(new ModeSetting("Label-Design", "Panel", "Panel", "Minimal", "Text", "Aus"));
-   private final NumberSetting labelPadding = this.add(new NumberSetting("Label-Abstand", 6.0, 0.0, 14.0, 1.0));
+   private final NumberSetting labelPadding = this.add(new NumberSetting("Label-Abstand", 6.0, 0.0, 40.0, 1.0));
    private final NumberSetting labelOpacity = this.add(new NumberSetting("Label-Deckkraft", 0.82, 0.1, 1.0, 0.05));
-   private final NumberSetting lineWidth = this.add(new NumberSetting("Linienstärke", 1.0, 1.0, 4.0, 1.0));
-   private final NumberSetting fillOpacity = this.add(new NumberSetting("Flächen-Deckkraft", 0.16, 0.0, 0.65, 0.05));
+   private final NumberSetting lineWidth = this.add(new NumberSetting("Linienstärke", 1.0, 1.0, 10.0, 1.0));
+   private final NumberSetting fillOpacity = this.add(new NumberSetting("Flächen-Deckkraft", 0.16, 0.0, 1.0, 0.05));
    private final BoolSetting showCount = this.add(new BoolSetting("Chunk-Anzahl anzeigen", true));
    private final BoolSetting showStatus = this.add(new BoolSetting("Status anzeigen", true));
    private final BoolSetting showCenter = this.add(new BoolSetting("Marker-Mittelpunkt", true));
    private final BoolSetting showTicks = this.add(new BoolSetting("Radar-Markierungen", true));
-   private final NumberSetting pulseSpeed = this.add(new NumberSetting("Puls-Geschwindigkeit", 1.0, 0.2, 3.0, 0.1));
+   private final NumberSetting pulseSpeed = this.add(new NumberSetting("Puls-Geschwindigkeit", 1.0, 0.0, 10.0, 0.1));
    private final ColorSetting susColor = this.add(new ColorSetting("SUS-Farbe", -6588939));
    private final ColorSetting goneColor = this.add(new ColorSetting("SUS-WEG-Farbe", -12351783));
    private final ColorSetting favoriteColor = this.add(new ColorSetting("Favoriten-Farbe", -14246));
@@ -47,7 +47,7 @@ public final class ChunkEsp extends Module {
    private final BoolSetting showGone = this.add(new BoolSetting("SUS WEG anzeigen", true));
    private final BoolSetting showFavorites = this.add(new BoolSetting("Favoriten hervorheben", true));
    private final BoolSetting fadeDistance = this.add(new BoolSetting("Distanz-Fade", true));
-   private final NumberSetting maxRegions = this.add(new NumberSetting("Max. Marker", 48.0, 4.0, 128.0, 4.0));
+   private final NumberSetting maxRegions = this.add(new NumberSetting("Max. Marker", 48.0, 4.0, 600.0, 4.0));
 
    private List<Region> cachedRegions = List.of();
    private long lastRegionBuildNanos;

@@ -10,7 +10,7 @@ import net.minecraft.class_2398;
 
 public final class ParticleTrail extends Module {
    private final ModeSetting style = this.add(new ModeSetting("Partikel", "Enchant", "Enchant", "Soul", "Portal", "Herzen", "Wolke", "Flamme"));
-   private final NumberSetting density = this.add(new NumberSetting("Dichte", 3.0, 1.0, 8.0, 1.0));
+   private final NumberSetting density = this.add(new NumberSetting("Dichte", 3.0, 1.0, 50.0, 1.0));
    private final BoolSetting onlyMoving = this.add(new BoolSetting("Nur beim Bewegen", true));
    private int ticks;
 

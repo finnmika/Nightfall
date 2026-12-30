@@ -21,8 +21,8 @@ import net.minecraft.class_332;
 import net.minecraft.class_7923;
 
 public final class OreESP extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 96.0, 4.0));
-   private final NumberSetting maxBlocks = this.add(new NumberSetting("Max Erzblöcke pro Scan", 500.0, 20.0, 1000.0, 20.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 256.0, 4.0));
+   private final NumberSetting maxBlocks = this.add(new NumberSetting("Max Erzblöcke pro Scan", 500.0, 20.0, 5000.0, 20.0));
    private final ModeSetting display = this.add(new ModeSetting("Darstellung", "3D", "3D", "2D", "Aus"));
    private final List<OreMarker> found = new ArrayList<>();
    private static final int[][] NEIGHBORS = {

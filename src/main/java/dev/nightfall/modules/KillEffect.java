@@ -17,12 +17,12 @@ import net.minecraft.class_243;
 /** Client-side kill celebration. It only observes the entity currently attacked by the local player. */
 public final class KillEffect extends Module {
    private final BoolSetting onlyPlayers = this.add(new BoolSetting("Nur Spieler", true));
-   private final NumberSetting duration = this.add(new NumberSetting("Dauer (ms)", 1800.0, 600.0, 4000.0, 100.0));
-   private final NumberSetting scale = this.add(new NumberSetting("Größe", 1.0, 0.3, 3.0, 0.05));
-   private final NumberSetting maxEffects = this.add(new NumberSetting("Max. Effekte", 5.0, 1.0, 12.0, 1.0));
+   private final NumberSetting duration = this.add(new NumberSetting("Dauer (ms)", 1800.0, 200.0, 15000.0, 100.0));
+   private final NumberSetting scale = this.add(new NumberSetting("Größe", 1.0, 0.1, 12.0, 0.05));
+   private final NumberSetting maxEffects = this.add(new NumberSetting("Max. Effekte", 5.0, 1.0, 40.0, 1.0));
    private final BoolSetting ring = this.add(new BoolSetting("Schockwelle", true));
    private final BoolSetting pillar = this.add(new BoolSetting("Lichtsäule", true));
-   private final NumberSetting sparks = this.add(new NumberSetting("Funken", 40.0, 0.0, 120.0, 1.0));
+   private final NumberSetting sparks = this.add(new NumberSetting("Funken", 40.0, 0.0, 500.0, 1.0));
    private final BoolSetting souls = this.add(new BoolSetting("Seelen-Spiralen", true));
    private final ModeSetting palette = this.add(new ModeSetting("Farbschema", "Gold", "Gold", "Violett", "Ozean", "Rot", "Mint", "Eisblau", "Regenbogen", "Eigene"));
    private final ColorSetting customInner = this.add(new ColorSetting("Eigene Farbe Start", 0xFFA01E));

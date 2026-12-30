@@ -13,13 +13,13 @@ public final class FirstPersonStyle extends Module {
    private final BoolSetting swapHands = this.add(new BoolSetting("Items linke/rechte Hand tauschen", false));
    private final BoolSetting hideEmptyHand = this.add(new BoolSetting("Leere Hand ausblenden", false));
    private final ModeSetting pose = this.add(new ModeSetting("Handhaltung", "Anubis", "Vanilla", "Katana", "Heavy", "Floating", "Compact", "Anubis"));
-   private final NumberSetting x = this.add(new NumberSetting("X-Position", 0.0, -0.8, 0.8, 0.01));
-   private final NumberSetting y = this.add(new NumberSetting("Y-Position", -0.08, -0.8, 0.8, 0.01));
-   private final NumberSetting z = this.add(new NumberSetting("Z-Position", -0.12, -0.8, 0.8, 0.01));
-   private final NumberSetting pitch = this.add(new NumberSetting("X-Rotation", 0.0, -45.0, 45.0, 1.0));
-   private final NumberSetting yaw = this.add(new NumberSetting("Y-Rotation", 0.0, -45.0, 45.0, 1.0));
-   private final NumberSetting roll = this.add(new NumberSetting("Z-Rotation", 0.0, -90.0, 90.0, 1.0));
-   private final NumberSetting scale = this.add(new NumberSetting("3D-Skalierung", 1.0, 0.65, 1.35, 0.01));
+   private final NumberSetting x = this.add(new NumberSetting("X-Position", 0.0, -3.0, 3.0, 0.01));
+   private final NumberSetting y = this.add(new NumberSetting("Y-Position", -0.08, -3.0, 3.0, 0.01));
+   private final NumberSetting z = this.add(new NumberSetting("Z-Position", -0.12, -3.0, 3.0, 0.01));
+   private final NumberSetting pitch = this.add(new NumberSetting("X-Rotation", 0.0, -180.0, 180.0, 1.0));
+   private final NumberSetting yaw = this.add(new NumberSetting("Y-Rotation", 0.0, -180.0, 180.0, 1.0));
+   private final NumberSetting roll = this.add(new NumberSetting("Z-Rotation", 0.0, -180.0, 180.0, 1.0));
+   private final NumberSetting scale = this.add(new NumberSetting("3D-Skalierung", 1.0, 0.1, 4.0, 0.01));
 
    public FirstPersonStyle() {
       super("ViewModel", "Arme und gehaltenes Item frei auf dem Bildschirm positionieren, drehen und skalieren.", Category.VISUALS);

@@ -23,8 +23,8 @@ import org.joml.Vector3f;
 
 public final class WorldLyrics extends Module {
    private final ModeSetting mode = this.add(new ModeSetting("Anzeigemodus", "Floating", "Sky", "Floating", "Screen-Random"));
-   private final NumberSetting textScale = this.add(new NumberSetting("Textgroesse", 1.25, 0.75, 2.5, 0.05));
-   private final NumberSetting lifetime = this.add(new NumberSetting("Sichtdauer (Sek.)", 4.0, 1.0, 10.0, 0.5));
+   private final NumberSetting textScale = this.add(new NumberSetting("Textgroesse", 1.25, 0.3, 10.0, 0.05));
+   private final NumberSetting lifetime = this.add(new NumberSetting("Sichtdauer (Sek.)", 4.0, 1.0, 60.0, 0.5));
    private final BoolSetting wordReveal = this.add(new BoolSetting("Wort fuer Wort", true));
    private final BoolSetting floating = this.add(new BoolSetting("Schwebe-Animation", true));
    private final BoolSetting background = this.add(new BoolSetting("Neon-Glas-Karten", true));

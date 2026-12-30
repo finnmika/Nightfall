@@ -34,7 +34,7 @@ import org.joml.Matrix4f;
  * ModuleManager.java ist nichts weiter nötig (JumpCircles ist dort schon registriert).
  */
 public final class JumpCircles extends Module {
-   private static final int MAX_RINGS = 6;
+   private static final int MAX_RINGS = 12;
    private static final double TWO_PI = Math.PI * 2.0;
 
    // Flächen eines Würfels als (sx, y, sz)-Ecken (0 = -half, 1 = +half), gleiche Windung wie HatsRenderer.
@@ -51,13 +51,13 @@ public final class JumpCircles extends Module {
    private static JumpCircles instance;
    private static boolean rendererRegistered;
 
-   private final NumberSetting radius = this.add(new NumberSetting("Radius", 0.8, 0.3, 1.8, 0.1));
-   private final NumberSetting blocks = this.add(new NumberSetting("Blöcke", 16.0, 6.0, 40.0, 1.0));
-   private final NumberSetting blockSize = this.add(new NumberSetting("Blockgröße", 0.12, 0.05, 0.3, 0.01));
-   private final NumberSetting amplitude = this.add(new NumberSetting("Wellenhöhe", 0.5, 0.1, 1.2, 0.05));
-   private final NumberSetting waves = this.add(new NumberSetting("Wellen", 2.0, 1.0, 4.0, 1.0));
-   private final NumberSetting layers = this.add(new NumberSetting("Ringe", 2.0, 1.0, 3.0, 1.0));
-   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 1.6, 0.5, 3.0, 0.1));
+   private final NumberSetting radius = this.add(new NumberSetting("Radius", 0.8, 0.1, 12.0, 0.1));
+   private final NumberSetting blocks = this.add(new NumberSetting("Blöcke", 16.0, 3.0, 150.0, 1.0));
+   private final NumberSetting blockSize = this.add(new NumberSetting("Blockgröße", 0.12, 0.02, 1.5, 0.01));
+   private final NumberSetting amplitude = this.add(new NumberSetting("Wellenhöhe", 0.5, 0.0, 6.0, 0.05));
+   private final NumberSetting waves = this.add(new NumberSetting("Wellen", 2.0, 1.0, 12.0, 1.0));
+   private final NumberSetting layers = this.add(new NumberSetting("Ringe", 2.0, 1.0, 10.0, 1.0));
+   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 1.6, 0.2, 10.0, 0.1));
    private final ModeSetting colorMode = this.add(new ModeSetting("Farbmodus", "Verlauf", "Verlauf", "Einfarbig", "Regenbogen"));
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 11955455));
    private final ColorSetting color2 = this.add(new ColorSetting("Farbe 2", 3530960));

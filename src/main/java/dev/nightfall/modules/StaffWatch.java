@@ -15,7 +15,7 @@ public final class StaffWatch extends HudModule {
    private static final int COLOR_UNKNOWN = 0xFF9BA3AE;
 
    public final ListSetting staffNames = this.add(new ListSetting("Beobachtete Namen"));
-   private final NumberSetting maxRows = this.add(new NumberSetting("Max. HUD-Zeilen", 8.0, 3.0, 12.0, 1.0));
+   private final NumberSetting maxRows = this.add(new NumberSetting("Max. HUD-Zeilen", 8.0, 1.0, 40.0, 1.0));
    private final BoolSetting compactMode = this.add(new BoolSetting("Kompaktes HUD", false));
    private final BoolSetting sortVisibleFirst = this.add(new BoolSetting("Sichtbare Treffer zuerst", true));
    private final BoolSetting showLegend = this.add(new BoolSetting("Legende anzeigen", true));

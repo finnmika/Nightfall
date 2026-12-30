@@ -28,7 +28,7 @@ public final class AncientDepri extends Module {
       {0, 0, 1}, {0, 0, -1}
    };
 
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 96.0, 4.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 256.0, 4.0));
    private final ModeSetting display = this.add(new ModeSetting("Darstellung", "3D", "3D", "2D", "Aus"));
    private final List<class_238> found = new ArrayList<>();
    private final Set<class_2338> visited = new HashSet<>();

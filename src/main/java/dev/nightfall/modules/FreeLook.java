@@ -19,7 +19,7 @@ public final class FreeLook extends Module {
    private static float previousCameraPitch;
    private float playerYaw;
    private float playerPitch;
-   private final NumberSetting cameraDistance = this.add(new NumberSetting("Kamera-Distanz", 6.0, 2.0, 24.0, 1.0));
+   private final NumberSetting cameraDistance = this.add(new NumberSetting("Kamera-Distanz", 6.0, 1.0, 128.0, 1.0));
    private final BoolSetting ignoreCollision = this.add(new BoolSetting("Kamerakollision ignorieren", true));
    private final BoolSetting invertMouseX = this.add(new BoolSetting("Maus X-Achse umkehren", false));
    private final BoolSetting invertMouseY = this.add(new BoolSetting("Maus Y-Achse umkehren", false));

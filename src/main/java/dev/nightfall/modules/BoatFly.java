@@ -7,8 +7,9 @@ import dev.nightfall.module.setting.NumberSetting;
 import net.minecraft.class_1297;
 
 public final class BoatFly extends Module {
-   private final NumberSetting speed = this.add(new NumberSetting("Geschwindigkeit", 20.0, 1.0, 200.0, 1.0));
-   private final NumberSetting verticalSpeed = this.add(new NumberSetting("Vertikalgeschwindigkeit", 10.0, 0.0, 100.0, 1.0));
+   private final NumberSetting speed = this.add(new NumberSetting("Geschwindigkeit", 20.0, 1.0, 1000.0, 1.0));
+   private final NumberSetting verticalSpeed = this.add(new NumberSetting("Vertikalgeschwindigkeit", 10.0, 0.0, 500.0, 1.0));
+   private final NumberSetting turbo = this.add(new NumberSetting("Turbo mit Sprint-Taste (x)", 2.0, 1.0, 20.0, 0.1));
    private final BoolSetting noclip = this.add(new BoolSetting("Noclip", true));
    private final BoolSetting hover = this.add(new BoolSetting("Hover", true));
    private final BoolSetting lockYaw = this.add(new BoolSetting("Blickrichtung sperren", true));
@@ -52,7 +53,8 @@ public final class BoatFly extends Module {
       if (mc.field_1690.field_1913.method_1434()) side += 1.0;
       if (mc.field_1690.field_1849.method_1434()) side -= 1.0;
 
-      double perTickSpeed = this.speed.get() / 20.0;
+      double boost = mc.field_1690.field_1867.method_1434() ? this.turbo.get() : 1.0;
+      double perTickSpeed = this.speed.get() / 20.0 * boost;
       double vx = 0.0;
       double vz = 0.0;
 
@@ -66,8 +68,8 @@ public final class BoatFly extends Module {
       }
 
       double vy = 0.0;
-      if (mc.field_1690.field_1903.method_1434()) vy += this.verticalSpeed.get() / 20.0;
-      if (mc.field_1690.field_1832.method_1434()) vy -= this.verticalSpeed.get() / 20.0;
+      if (mc.field_1690.field_1903.method_1434()) vy += this.verticalSpeed.get() / 20.0 * boost;
+      if (mc.field_1690.field_1832.method_1434()) vy -= this.verticalSpeed.get() / 20.0 * boost;
 
       if (!this.hover.get() && vy == 0.0) {
          vy = boat.method_18798().field_1351;

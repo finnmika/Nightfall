@@ -5,7 +5,7 @@ import net.minecraft.class_1542;
 
 public class ItemEsp extends EntityScanEsp {
    public ItemEsp() {
-      super("ItemESP", "Zeigt geladene gedroppte Items mit Name, Anzahl und ESP-Markierung.", 512, 512, 2278750);
+      super("ItemESP", "Zeigt geladene gedroppte Items mit Name, Anzahl und ESP-Markierung.", 512, 1024, 2278750);
    }
 
    @Override

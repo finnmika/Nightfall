@@ -11,7 +11,7 @@ public final class SkyVisuals extends Module {
    ));
    private final NumberSetting distance = this.add(new NumberSetting("Abstand", 112.0, 48.0, 180.0, 4.0));
    private final NumberSetting intensity = this.add(new NumberSetting("Intensität", 1.0, 0.1, 1.0, 0.05));
-   private final NumberSetting rotation = this.add(new NumberSetting("Rotation", 1.0, 0.0, 4.0, 0.1));
+   private final NumberSetting rotation = this.add(new NumberSetting("Rotation", 1.0, 0.0, 30.0, 0.1));
    private final NumberSetting horizonFade = this.add(new NumberSetting("Horizont-Fade", 0.35, 0.0, 1.0, 0.05));
 
    public SkyVisuals() {

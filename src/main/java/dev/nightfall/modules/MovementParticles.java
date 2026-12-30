@@ -14,9 +14,9 @@ public final class MovementParticles extends Module {
    private final ModeSetting effect = this.add(new ModeSetting("Effekt", "Custom", "Custom", "Totem", "Soul", "Portal", "Herzen", "Wolke", "Flamme", "End Rod"));
    private final ColorSetting customColor = this.add(new ColorSetting("Custom-Farbe", 0x9B4DFF));
    private final ColorSetting customColor2 = this.add(new ColorSetting("Verlaufsfarbe", 0x39D9FF));
-   private final NumberSetting customScale = this.add(new NumberSetting("Custom-Größe", 1.1, 0.4, 2.0, 0.1));
+   private final NumberSetting customScale = this.add(new NumberSetting("Custom-Größe", 1.1, 0.1, 4.0, 0.1));
    private final BoolSetting customGradient = this.add(new BoolSetting("Custom-Verlauf", true));
-   private final NumberSetting amount = this.add(new NumberSetting("Menge", 3.0, 1.0, 10.0, 1.0));
+   private final NumberSetting amount = this.add(new NumberSetting("Menge", 3.0, 1.0, 80.0, 1.0));
    private final BoolSetting running = this.add(new BoolSetting("Beim Laufen", true));
    private final BoolSetting jumping = this.add(new BoolSetting("Beim Springen/Landen", true));
    private boolean wasGrounded = true;

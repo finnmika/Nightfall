@@ -9,7 +9,7 @@ import java.util.List;
 import net.minecraft.class_332;
 
 public final class NotificationsHud extends HudModule {
-   private final NumberSetting maxVisible = this.add(new NumberSetting("Max. Meldungen", 4.0, 1.0, 6.0, 1.0));
+   private final NumberSetting maxVisible = this.add(new NumberSetting("Max. Meldungen", 4.0, 1.0, 12.0, 1.0));
 
    public NotificationsHud() {
       super("Notifications", "Animierte Status- und Warnmeldungen.");

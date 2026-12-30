@@ -24,7 +24,7 @@ import net.minecraft.class_746;
 import org.lwjgl.glfw.GLFW;
 
 public class AutoPvp extends Module {
-   private final NumberSetting follow = this.add(new NumberSetting("Verfolgen bis (Bloecke)", 32.0, 4.0, 48.0, 1.0));
+   private final NumberSetting follow = this.add(new NumberSetting("Verfolgen bis (Bloecke)", 32.0, 4.0, 128.0, 1.0));
    private final NumberSetting stop = this.add(new NumberSetting("Abstand halten", 2.4, 1.5, 5.0, 0.1));
    private final NumberSetting reach = this.add(new NumberSetting("Angriffsreichweite", 3.4, 1.0, 6.0, 0.1));
    private final NumberSetting turnSpeed = this.add(new NumberSetting("Drehgeschwindigkeit", 35.0, 3.0, 45.0, 1.0));
@@ -46,7 +46,7 @@ public class AutoPvp extends Module {
    private final BoolSetting useAutoAnchor = this.add(new BoolSetting("AutoAnchor integrieren", false));
    private final BoolSetting useMaceAssist = this.add(new BoolSetting("MaceAssist integrieren", true));
    private final BoolSetting pearlChase = this.add(new BoolSetting("Pearl zum Gegner", true));
-   private final NumberSetting pearlDistance = this.add(new NumberSetting("Pearl ab Distanz", 12.0, 6.0, 24.0, 1.0));
+   private final NumberSetting pearlDistance = this.add(new NumberSetting("Pearl ab Distanz", 12.0, 6.0, 48.0, 1.0));
    private int pearlUseDelay;
    private int crystalComboPhase;
    private int crystalComboTicks;

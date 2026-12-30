@@ -11,7 +11,7 @@ public final class ItemGlow extends Module {
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x39FF14));
    private final ColorSetting secondaryColor = this.add(new ColorSetting("Verlaufsfarbe", 0x8B5CFF));
    private final BoolSetting gradient = this.add(new BoolSetting("Farbverlauf", true));
-   private final NumberSetting radius = this.add(new NumberSetting("Glow-Radius", 34.0, 8.0, 90.0, 1.0));
+   private final NumberSetting radius = this.add(new NumberSetting("Glow-Radius", 34.0, 2.0, 200.0, 1.0));
    private final NumberSetting intensity = this.add(new NumberSetting("Intensität", 0.85, 0.05, 1.0, 0.05));
    private final BoolSetting pulse = this.add(new BoolSetting("Pulsieren", true));
    private final BoolSetting rainbow = this.add(new BoolSetting("Regenbogen", false));
@@ -19,11 +19,11 @@ public final class ItemGlow extends Module {
    private final BoolSetting offhand = this.add(new BoolSetting("Zweithand", true));
    private final BoolSetting hotbar = this.add(new BoolSetting("Hotbar", true));
    private final BoolSetting inventory = this.add(new BoolSetting("Inventar", true));
-   private final NumberSetting positionX = this.add(new NumberSetting("Position X", 0.74, 0.50, 0.95, 0.01));
-   private final NumberSetting positionY = this.add(new NumberSetting("Position Y", 0.80, 0.50, 0.95, 0.01));
-   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 1.5, 0.01));
+   private final NumberSetting positionX = this.add(new NumberSetting("Position X", 0.74, 0.0, 1.0, 0.01));
+   private final NumberSetting positionY = this.add(new NumberSetting("Position Y", 0.80, 0.0, 1.0, 0.01));
+   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 8.0, 0.01));
    private final BoolSetting modelOutline = this.add(new BoolSetting("3D-Kontur", true));
-   private final NumberSetting outlineStrength = this.add(new NumberSetting("Kontur-Stärke", 1.0, 0.2, 2.0, 0.1));
+   private final NumberSetting outlineStrength = this.add(new NumberSetting("Kontur-Stärke", 1.0, 0.1, 6.0, 0.1));
 
    public ItemGlow() {
       super("Item Glow", "Neon-Aura mit Ring und Funken um gehaltene Items sowie Hotbar- und Inventar-Symbole.", Category.VISUALS);

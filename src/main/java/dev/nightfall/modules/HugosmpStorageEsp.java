@@ -31,7 +31,7 @@ public final class HugosmpStorageEsp extends Module {
       {0, 0, 1}, {0, 0, -1}
    };
 
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 10.0, 1.0, 64.0, 1.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 10.0, 1.0, 256.0, 1.0));
    private final NumberSetting minPatternBlocks = this.add(new NumberSetting("Min. Musterbloecke", 9.0, 9.0, 64.0, 1.0));
    private final ColorSetting deepslateColor = this.add(new ColorSetting("Deepslate-Muster", 0xA78BFA));
    private final ColorSetting stoneColor = this.add(new ColorSetting("Stein-Muster", 0x62D8FF));

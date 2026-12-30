@@ -47,7 +47,7 @@ public final class SpotifyLyricsHud extends HudModule {
    private final BoolSetting showNextLine = this.add(new BoolSetting("Naechste Zeile anzeigen", true));
    private final BoolSetting showVisualizer = this.add(new BoolSetting("Animierter Equalizer", true));
    private final BoolSetting playerHudVisible = this.add(new BoolSetting("Player-HUD anzeigen", false));
-   private final NumberSetting hudWidth = this.add(new NumberSetting("HUD-Breite", 220.0, 180.0, 320.0, 10.0));
+   private final NumberSetting hudWidth = this.add(new NumberSetting("HUD-Breite", 220.0, 150.0, 600.0, 10.0));
    private volatile String accessToken;
    private volatile String refreshToken;
    private volatile SpotifyLyricsHud.Track track;

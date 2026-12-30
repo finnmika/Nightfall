@@ -12,9 +12,9 @@ import net.minecraft.class_332;
 
 public final class CustomCrosshair extends Module {
    private final ModeSetting style = this.add(new ModeSetting("Stil", "Kreuz", "Kreuz", "Punkt", "X", "Kreis", "T"));
-   private final NumberSetting size = this.add(new NumberSetting("Größe", 6.0, 2.0, 16.0, 1.0));
-   private final NumberSetting gap = this.add(new NumberSetting("Abstand", 3.0, 0.0, 10.0, 1.0));
-   private final NumberSetting thickness = this.add(new NumberSetting("Dicke", 2.0, 1.0, 5.0, 1.0));
+   private final NumberSetting size = this.add(new NumberSetting("Größe", 6.0, 1.0, 60.0, 1.0));
+   private final NumberSetting gap = this.add(new NumberSetting("Abstand", 3.0, 0.0, 40.0, 1.0));
+   private final NumberSetting thickness = this.add(new NumberSetting("Dicke", 2.0, 1.0, 16.0, 1.0));
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x55AAFF));
    private final ColorSetting targetColor = this.add(new ColorSetting("Ziel-Farbe", 0xFF5555));
    private final ColorSetting outlineColor = this.add(new ColorSetting("Kontur-Farbe", 0x101018));

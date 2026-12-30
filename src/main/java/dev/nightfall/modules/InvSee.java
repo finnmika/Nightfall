@@ -18,7 +18,7 @@ public final class InvSee extends HudModule {
    private final StringSetting titleFilter = this.add(new StringSetting("Titel-Filter (leer = alle)", "", 48));
    private final NumberSetting maxEntries = this.add(new NumberSetting("Max. Eintraege", 18.0, 6.0, 54.0, 1.0));
    private final BoolSetting showMenuData = this.add(new BoolSetting("Geoeffnete Menue-Slots", true));
-   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 8.0, 2.0, 32.0, 1.0));
+   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 8.0, 2.0, 128.0, 1.0));
    private long nextRefreshAt;
    private int crystalCount;
    private int elytraCount;

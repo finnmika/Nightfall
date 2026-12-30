@@ -15,7 +15,7 @@ import net.minecraft.class_332;
 public class Waypoints extends Module {
    private final BoolSetting tracers = this.add(new BoolSetting("Tracer", true));
    private final BoolSetting labels = this.add(new BoolSetting("Label + Distanz", true));
-   private final NumberSetting maxDist = this.add(new NumberSetting("Max Distanz", 2000.0, 50.0, 10000.0, 50.0));
+   private final NumberSetting maxDist = this.add(new NumberSetting("Max Distanz", 2000.0, 50.0, 1000000.0, 50.0));
    private final double[] pt = new double[2];
 
    public Waypoints() {

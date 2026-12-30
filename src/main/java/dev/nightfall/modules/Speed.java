@@ -10,8 +10,10 @@ import net.minecraft.class_746;
 
 public class Speed extends Module {
    private static final double BASE_SPRINT = 0.2806;
-   private final NumberSetting multiplier = this.add(new NumberSetting("Multiplier", 1.4, 1.0, 3.0, 0.05));
+   private final NumberSetting multiplier = this.add(new NumberSetting("Multiplier", 1.4, 0.1, 30.0, 0.05));
    private final BoolSetting onlyGround = this.add(new BoolSetting("Only Ground", false));
+   private final BoolSetting inWater = this.add(new BoolSetting("Auch im Wasser", false));
+   private final BoolSetting autoJump = this.add(new BoolSetting("Automatisch springen", false));
 
    public Speed() {
       super("Speed", "Erhoeht die Laufgeschwindigkeit (nur bei Bewegung).", Category.MOVEMENT);
@@ -20,13 +22,14 @@ public class Speed extends Module {
    @Override
    public void onTick() {
       class_746 p = mc.field_1724;
-      if (p != null && !p.method_5765() && !p.method_5799() && !p.method_5771() && !p.method_6101() && !p.method_31549().field_7479 && !p.method_6128()) {
+      if (p != null && !p.method_5765() && (!p.method_5799() || this.inWater.get()) && !p.method_5771() && !p.method_6101() && !p.method_31549().field_7479 && !p.method_6128()) {
          if (!this.onlyGround.get() || p.method_24828()) {
             class_243 dir = MoveUtil.direction();
             if (dir != class_243.field_1353) {
                double s = 0.2806 * this.multiplier.get();
                class_243 vel = p.method_18798();
-               p.method_18800(dir.field_1352 * s, vel.field_1351, dir.field_1350 * s);
+               double vy = this.autoJump.get() && p.method_24828() ? 0.42 : vel.field_1351;
+               p.method_18800(dir.field_1352 * s, vy, dir.field_1350 * s);
             }
          }
       }

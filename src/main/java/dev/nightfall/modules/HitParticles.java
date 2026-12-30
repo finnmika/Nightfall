@@ -35,8 +35,8 @@ import org.joml.Matrix4f;
  * is needed. The world renderer is registered once when the module is constructed.
  */
 public final class HitParticles extends Module {
-   private static final int MAX_HITS = 12;
-   private static final int MAX_SHARDS = 40;
+   private static final int MAX_HITS = 30;
+   private static final int MAX_SHARDS = 200;
    private static final double TWO_PI = Math.PI * 2.0;
    private static final int[][] FACES = {
       {0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0},
@@ -52,12 +52,12 @@ public final class HitParticles extends Module {
    private static boolean rendererRegistered;
 
    private final ModeSetting style = this.add(new ModeSetting("Partikelstil", "Crit", "Crit", "Herzen", "Flamme", "Witch", "Soul", "Enchant"));
-   private final NumberSetting amount = this.add(new NumberSetting("Partikelmenge", 8.0, 2.0, 20.0, 1.0));
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 8.0, 3.0, 16.0, 1.0));
+   private final NumberSetting amount = this.add(new NumberSetting("Partikelmenge", 8.0, 1.0, 150.0, 1.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 8.0, 1.0, 64.0, 1.0));
    private final BoolSetting playersOnly = this.add(new BoolSetting("Nur Spieler", false));
-   private final NumberSetting size = this.add(new NumberSetting("Effektgröße", 1.0, 0.5, 2.0, 0.1));
-   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 0.75, 0.3, 1.5, 0.05));
-   private final NumberSetting shards = this.add(new NumberSetting("Scherben", 18.0, 0.0, 40.0, 1.0));
+   private final NumberSetting size = this.add(new NumberSetting("Effektgröße", 1.0, 0.1, 8.0, 0.1));
+   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 0.75, 0.1, 8.0, 0.05));
+   private final NumberSetting shards = this.add(new NumberSetting("Scherben", 18.0, 0.0, 200.0, 1.0));
    private final ModeSetting colorMode = this.add(new ModeSetting("Farbmodus", "Verlauf", "Verlauf", "Einfarbig", "Regenbogen"));
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 11955455));
    private final ColorSetting color2 = this.add(new ColorSetting("Farbe 2", 3530960));

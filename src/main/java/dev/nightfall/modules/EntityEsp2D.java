@@ -26,10 +26,10 @@ import net.minecraft.class_7923;
  */
 public final class EntityEsp2D extends Module {
    private final ListSetting entities = this.add(new ListSetting("Entity-Typen"));
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 96.0, 8.0, 256.0, 8.0));
-   private final NumberSetting cornerRadius = this.add(new NumberSetting("Eckenradius", 5.0, 0.0, 12.0, 0.5));
-   private final NumberSetting thickness = this.add(new NumberSetting("Linienstaerke", 1.5, 0.5, 4.0, 0.5));
-   private final NumberSetting fillAlpha = this.add(new NumberSetting("Fuellen (Alpha)", 35.0, 0.0, 120.0, 5.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 96.0, 8.0, 1024.0, 8.0));
+   private final NumberSetting cornerRadius = this.add(new NumberSetting("Eckenradius", 5.0, 0.0, 30.0, 0.5));
+   private final NumberSetting thickness = this.add(new NumberSetting("Linienstaerke", 1.5, 0.5, 10.0, 0.5));
+   private final NumberSetting fillAlpha = this.add(new NumberSetting("Fuellen (Alpha)", 35.0, 0.0, 255.0, 5.0));
    private final NumberSetting smoothing = this.add(new NumberSetting("Smoothing", 0.55, 0.0, 0.95, 0.05));
    private final BoolSetting distanceFade = this.add(new BoolSetting("Distanz-Fade", true));
    private final BoolSetting glowLayer = this.add(new BoolSetting("Soft Glow", true));

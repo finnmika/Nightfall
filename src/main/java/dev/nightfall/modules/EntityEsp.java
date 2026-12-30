@@ -30,7 +30,7 @@ public class EntityEsp extends EntityScanEsp {
    );
 
    public EntityEsp() {
-      super("EntityESP", "Zeigt ausgewaehlte Entities aus dem vollständigen Entity-Index.", 128, 512, 16096779);
+      super("EntityESP", "Zeigt ausgewaehlte Entities aus dem vollständigen Entity-Index.", 128, 1024, 16096779);
       for (class_1299<?> type : class_7923.field_41177) {
          var id = class_7923.field_41177.method_10221(type);
          if (id != null) this.allEntityIds.add(id.toString().toLowerCase(Locale.ROOT));

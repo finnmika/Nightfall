@@ -12,7 +12,7 @@ import net.minecraft.class_2561;
 
 public final class AutoText extends Module {
    public final MessageListSetting messages = this.add(new MessageListSetting("Nachrichten"));
-   private final NumberSetting interval = this.add(new NumberSetting("Intervall (Sek.)", 30.0, 5.0, 600.0, 5.0));
+   private final NumberSetting interval = this.add(new NumberSetting("Intervall (Sek.)", 30.0, 5.0, 7200.0, 5.0));
    private final BoolSetting rotate = this.add(new BoolSetting("Nachrichten rotieren", true));
    private final BoolSetting showInfo = this.add(new BoolSetting("Statusmeldung", true));
    private int ticks;

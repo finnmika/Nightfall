@@ -5,8 +5,11 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.CombatUtil;
+import dev.nightfall.util.InvUtil;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.class_1657;
 import net.minecraft.class_1890;
@@ -17,21 +20,26 @@ import net.minecraft.class_7924;
 import net.minecraft.class_1713;
 import net.minecraft.class_1799;
 import net.minecraft.class_2338;
-import net.minecraft.class_2350;
 import net.minecraft.class_243;
 import net.minecraft.class_2246;
+import net.minecraft.class_3965;
 import net.minecraft.class_7923;
 
 public final class SpawnerProtect extends Module {
    private final NumberSetting radius = this.add(new NumberSetting("Spawner-Suchradius", 12.0, 4.0, 24.0, 1.0));
-   private final NumberSetting threatRange = this.add(new NumberSetting("Feind-Reichweite", 12.0, 4.0, 32.0, 1.0));
+   private final NumberSetting threatRange = this.add(new NumberSetting("Feind-Reichweite", 12.0, 4.0, 128.0, 1.0));
    private final BoolSetting mineOnThreat = this.add(new BoolSetting("Bei fremdem Spieler abbauen", true));
    private final BoolSetting stashInEnderChest = this.add(new BoolSetting("Spawner in Endertruhe lagern", true));
+   private final NumberSetting mineReach = this.add(new NumberSetting("Abbau-Reichweite", 4.5, 2.0, 6.0, 0.1));
+   private final BoolSetting swapPickaxe = this.add(new BoolSetting("Silk-Touch-Spitzhacke selbst wählen", true));
    private final Set<class_2338> tracked = new HashSet<>();
    private class_2338 miningTarget;
    private boolean ownsSneak;
    private boolean previousSneak;
    private int ticks;
+   private boolean ownsAttack;
+   private int blockedTicks;
+   private final Map<class_2338, Integer> skipUntil = new HashMap<>();
 
    public SpawnerProtect() {
       super("SpawnerProtect", "Erkennt fremde Spieler, baut Spawner mit deiner ausgeruesteten Silk-Touch-Spitzhacke ab und lagert gedroppte Spawner in der Endertruhe.", Category.MISC);
@@ -40,6 +48,7 @@ public final class SpawnerProtect extends Module {
    @Override
    protected void onEnable() {
       this.tracked.clear();
+      this.skipUntil.clear();
       this.miningTarget = null;
       this.ticks = 0;
    }
@@ -48,6 +57,7 @@ public final class SpawnerProtect extends Module {
    protected void onDisable() {
       this.releaseSneak();
       this.tracked.clear();
+      this.skipUntil.clear();
       this.miningTarget = null;
    }
 
@@ -55,11 +65,15 @@ public final class SpawnerProtect extends Module {
    public void onWorldLeave() {
       this.releaseSneak();
       this.tracked.clear();
+      this.skipUntil.clear();
       this.miningTarget = null;
       this.ticks = 0;
    }
 
    private void releaseSneak() {
+      if (this.ownsAttack && mc.field_1690 != null) mc.field_1690.field_1886.method_23481(false);
+      this.ownsAttack = false;
+      this.blockedTicks = 0;
       if (this.ownsSneak && mc.field_1690 != null) {
          mc.field_1690.field_1832.method_23481(this.previousSneak);
       }
@@ -72,7 +86,18 @@ public final class SpawnerProtect extends Module {
    }
 
    private boolean hasHeldPickaxe(class_1657 player) {
-      class_1799 held = player.method_6047();
+      if (this.isSilkPickaxe(player.method_6047())) return true;
+      if (!this.swapPickaxe.get()) return false;
+      for (int i = 0; i < 9; i++) {
+         if (this.isSilkPickaxe(InvUtil.hotbarStack(i))) {
+            InvUtil.select(i);
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private boolean isSilkPickaxe(class_1799 held) {
       String id = itemId(held);
       if (!id.endsWith("_pickaxe") || mc.field_1687 == null) return false;
       class_6880<class_1887> silkTouch = mc.field_1687.method_30349()
@@ -102,8 +127,11 @@ public final class SpawnerProtect extends Module {
       class_2338 best = null;
       double bestDistance = Double.MAX_VALUE;
       for (class_2338 pos : this.tracked) {
-         double distance = pos.method_10262(center);
-         if (distance < bestDistance && distance <= this.radius.get() * this.radius.get()) {
+         Integer skip = this.skipUntil.get(pos);
+         if (skip != null && this.ticks < skip) continue;
+         // Nur Spawner, die man wirklich erreicht, sonst haengt das Modul an einem fernen fest.
+         double distance = mc.field_1724.method_33571().method_1025(class_243.method_24953(pos));
+         if (distance < bestDistance && distance <= this.mineReach.get() * this.mineReach.get()) {
             best = pos;
             bestDistance = distance;
          }
@@ -128,11 +156,23 @@ public final class SpawnerProtect extends Module {
       player.method_36456(yaw);
       player.method_36457(pitch);
 
-      if (this.miningTarget == null || !this.miningTarget.equals(pos)) {
-         this.miningTarget = pos.method_10062();
-         mc.field_1761.method_2910(this.miningTarget, class_2350.field_11036);
+      this.miningTarget = pos.method_10062();
+      // Abgebaut wird ueber die Angriffstaste: Minecraft setzt den Fortschritt sonst in jedem Tick zurueck.
+      boolean aimed = mc.field_1765 instanceof class_3965 hit && hit.method_17777().equals(this.miningTarget);
+      if (aimed) {
+         this.blockedTicks = 0;
+         this.ownsAttack = true;
+         mc.field_1690.field_1886.method_23481(true);
+      } else {
+         if (this.ownsAttack) mc.field_1690.field_1886.method_23481(false);
+         this.ownsAttack = false;
+         if (++this.blockedTicks > 10) {
+            // Etwas steht davor: diesen Spawner kurz auslassen und den naechsten nehmen.
+            this.skipUntil.put(this.miningTarget, this.ticks + 60);
+            this.miningTarget = null;
+            this.blockedTicks = 0;
+         }
       }
-      mc.field_1761.method_2902(this.miningTarget, class_2350.field_11036);
    }
 
    private void moveSpawnerItemsToEnderChest(class_1657 player) {

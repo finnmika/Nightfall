@@ -461,17 +461,20 @@ public final class PlayerAuraRenderer {
       double[] radii = {0.95, 1.10, 0.90, 0.75};
       double[] tilts = {0.35, 0.50, 0.30, 0.45};
       double[] dirs = {1.0, -1.0, 1.0, -1.0};
-      int ringCount = Math.min(4, aura.ringCount());
+      int ringCount = aura.ringCount();
       int segments = Math.min(96, segs * 2);
 
       for (int ring = 0; ring < ringCount; ring++) {
+         // Ab dem fuenften Ring geht es mit denselben Formen weiter aussen weiter.
+         int form = ring % heights.length;
+         double wide = 1.0 + 0.22 * (ring / heights.length);
          double bob = 0.06 * Math.sin(time * 1.3 + ring * 2.0);
-         double cx = px + leanX * heights[ring] * 0.5;
-         double cy = py + heights[ring] * scl + bob;
-         double cz = pz + leanZ * heights[ring] * 0.5;
-         double radius = radii[ring] * scl;
-         double tilt = tilts[ring] + 0.12 * Math.sin(time * 0.9 * spd + ring);
-         double phi = time * 0.6 * spd * dirs[ring] + ring * 2.1;
+         double cx = px + leanX * heights[form] * 0.5;
+         double cy = py + heights[form] * scl + bob;
+         double cz = pz + leanZ * heights[form] * 0.5;
+         double radius = wide * radii[form] * scl;
+         double tilt = tilts[form] + 0.12 * Math.sin(time * 0.9 * spd + ring);
+         double phi = time * 0.6 * spd * dirs[form] + ring * 2.1;
          double nx = Math.sin(tilt) * Math.cos(phi);
          double ny = Math.cos(tilt);
          double nz = Math.sin(tilt) * Math.sin(phi);
@@ -489,13 +492,13 @@ public final class PlayerAuraRenderer {
          double vy = nz * ux - nx * uz;
          double vz = nx * uy - ny * ux;
 
-         double head = time * 1.8 * spd * dirs[ring] + ring * 1.3;
+         double head = time * 1.8 * spd * dirs[form] + ring * 1.3;
          double band = 0.07 * scl;
          for (int i = 0; i < segments; i++) {
             double a0 = i * TWO_PI / segments;
             double a1 = (i + 1) * TWO_PI / segments;
             double amid = (a0 + a1) * 0.5;
-            double behind = frac(dirs[ring] * (head - amid) / TWO_PI);
+            double behind = frac(dirs[form] * (head - amid) / TWO_PI);
             double tail = Math.pow(1.0 - behind, 1.6);
             double a = (0.25 + 0.75 * tail) * alp;
             int rgb = aura.color(tail, time);

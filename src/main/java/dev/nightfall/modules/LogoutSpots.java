@@ -23,11 +23,11 @@ public final class LogoutSpots extends Module {
    private static final long TAB_REMOVE_CONFIRM_MS = 400L;
    private static final long WORLD_REMOVE_CONFIRM_MS = 1200L;
 
-   private final NumberSetting range = this.add(new NumberSetting("Max Reichweite", 256.0, 16.0, 1024.0, 16.0));
-   private final NumberSetting unlistedRange = this.add(new NumberSetting("Nicht gelistete Spieler (m)", 96.0, 32.0, 128.0, 16.0));
-   private final NumberSetting maxPositionAge = this.add(new NumberSetting("Max. Positionsalter (s)", 120.0, 5.0, 600.0, 5.0));
-   private final NumberSetting markerDuration = this.add(new NumberSetting("Marker-Dauer (s)", 300.0, 5.0, 1800.0, 5.0));
-   private final NumberSetting maxMarkers = this.add(new NumberSetting("Max. Marker", 32.0, 1.0, 128.0, 1.0));
+   private final NumberSetting range = this.add(new NumberSetting("Max Reichweite", 256.0, 16.0, 10000.0, 16.0));
+   private final NumberSetting unlistedRange = this.add(new NumberSetting("Nicht gelistete Spieler (m)", 96.0, 16.0, 512.0, 16.0));
+   private final NumberSetting maxPositionAge = this.add(new NumberSetting("Max. Positionsalter (s)", 120.0, 5.0, 3600.0, 5.0));
+   private final NumberSetting markerDuration = this.add(new NumberSetting("Marker-Dauer (s)", 300.0, 5.0, 14400.0, 5.0));
+   private final NumberSetting maxMarkers = this.add(new NumberSetting("Max. Marker", 32.0, 1.0, 500.0, 1.0));
    private final BoolSetting showCoordinates = this.add(new BoolSetting("Koordinaten", true));
    private final BoolSetting tracers = this.add(new BoolSetting("Tracer", false));
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 15485081));

@@ -14,11 +14,11 @@ public final class Atmosphere extends Module {
    private final NumberSetting density = this.add(new NumberSetting("Nebeldichte", 0.40, 0.0, 1.0, 0.01));
    private final NumberSetting vignette = this.add(new NumberSetting("Vignette", 0.60, 0.0, 1.0, 0.01));
    private final BoolSetting particles = this.add(new BoolSetting("Partikel", true));
-   private final NumberSetting particleAmount = this.add(new NumberSetting("Partikel-Anzahl", 70.0, 0.0, 200.0, 5.0));
+   private final NumberSetting particleAmount = this.add(new NumberSetting("Partikel-Anzahl", 70.0, 0.0, 1000.0, 5.0));
    private final BoolSetting rainbow = this.add(new BoolSetting("Regenbogen", false));
    private final BoolSetting breathing = this.add(new BoolSetting("Atmen", true));
    private final BoolSetting lightRays = this.add(new BoolSetting("Lichtstrahlen", true));
-   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 1.5, 0.01));
+   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 8.0, 0.01));
 
    public Atmosphere() {
       super("Atmosphere", "Farbiger Nebel mit wandernden Dunstbändern, Lichtstrahlen, Vignette und Leuchtpartikeln.", Category.VISUALS);

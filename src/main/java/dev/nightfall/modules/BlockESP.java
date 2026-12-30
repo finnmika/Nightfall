@@ -24,14 +24,14 @@ import net.minecraft.class_1799;
 import net.minecraft.class_332;
 
 public final class BlockESP extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 12.0, 6.0, 200.0, 1.0));
-   private final NumberSetting maxBlocks = this.add(new NumberSetting("Max Markierungen", 600.0, 20.0, 1200.0, 20.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 12.0, 2.0, 256.0, 1.0));
+   private final NumberSetting maxBlocks = this.add(new NumberSetting("Max Markierungen", 600.0, 20.0, 5000.0, 20.0));
    private final ModeSetting style = this.add(new ModeSetting(
       "Rahmen-Stil", "Block-Outline", "Ecken", "Voll", "Leuchten", "Block-Outline", "2D"
    ));
-   private final NumberSetting outline = this.add(new NumberSetting("Outline-Stärke", 2.0, 1.0, 5.0, 1.0));
+   private final NumberSetting outline = this.add(new NumberSetting("Outline-Stärke", 2.0, 1.0, 10.0, 1.0));
    private final ModeSetting innerStyle = this.add(new ModeSetting("Innen-Leuchten", "Aus", "Aus", "Leuchten", "Voll"));
-   private final NumberSetting innerOpacity = this.add(new NumberSetting("Innen-Deckkraft", 0.22, 0.05, 0.65, 0.05));
+   private final NumberSetting innerOpacity = this.add(new NumberSetting("Innen-Deckkraft", 0.22, 0.0, 1.0, 0.05));
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x62D8FF));
    private final BoolSetting customSelection = this.add(new BoolSetting("Eigene Blockauswahl verwenden", false));
    private final ListSetting blockIds = this.add(new ListSetting("Eigene Block-IDs"));

@@ -18,7 +18,7 @@ import net.minecraft.class_238;
 import net.minecraft.class_332;
 
 public final class StructureESP extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 96.0, 8.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 48.0, 8.0, 256.0, 8.0));
    private final ModeSetting display = this.add(new ModeSetting("Darstellung", "3D", "3D", "2D", "Aus"));
    private final BoolSetting spawners = this.add(new BoolSetting("Spawner", true));
    private final BoolSetting portals = this.add(new BoolSetting("Portalrahmen", true));

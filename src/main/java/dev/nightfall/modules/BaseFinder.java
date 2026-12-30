@@ -51,10 +51,10 @@ import net.minecraft.class_638;
 import net.minecraft.class_8887;
 
 public class BaseFinder extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Range (Chunks)", 32.0, 2.0, 48.0, 1.0));
-   private final NumberSetting budgetMs = this.add(new NumberSetting("Budget ms/Tick", 2.5, 0.2, 5.0, 0.1));
-   private final NumberSetting rescan = this.add(new NumberSetting("Rescan (s)", 12.0, 2.0, 120.0, 1.0));
-   private final NumberSetting threshold = this.add(new NumberSetting("Min Score", 8.0, 3.0, 100.0, 1.0));
+   private final NumberSetting range = this.add(new NumberSetting("Range (Chunks)", 32.0, 2.0, 64.0, 1.0));
+   private final NumberSetting budgetMs = this.add(new NumberSetting("Budget ms/Tick", 2.5, 0.2, 15.0, 0.1));
+   private final NumberSetting rescan = this.add(new NumberSetting("Rescan (s)", 12.0, 2.0, 600.0, 1.0));
+   private final NumberSetting threshold = this.add(new NumberSetting("Min Score", 8.0, 1.0, 300.0, 1.0));
    private final NumberSetting minSignals = this.add(new NumberSetting("Min. Signaltypen", 2.0, 1.0, 10.0, 1.0));
    private final BoolSetting detectRepeatedSusScores = this.add(new BoolSetting("Gleiche SUS-Scores auf FakeBase pruefen", true));
    private final NumberSetting minRepeatedSusScores = this.add(new NumberSetting("Min. gleiche SUS-Chunks", 4.0, 3.0, 12.0, 1.0));

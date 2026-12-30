@@ -12,17 +12,17 @@ import org.joml.Vector4f;
 public final class Fog extends Module {
    private final BoolSetting remove = this.add(new BoolSetting("Nebel entfernen", false));
    private final BoolSetting scaleMode = this.add(new BoolSetting("Sichtweite skalieren", true));
-   private final NumberSetting multiplier = this.add(new NumberSetting("Distanz-Multiplikator", 2.0, 0.2, 8.0, 0.1));
-   private final NumberSetting fixedStart = this.add(new NumberSetting("Fester Start", 40.0, 0.0, 500.0, 5.0));
-   private final NumberSetting fixedEnd = this.add(new NumberSetting("Festes Ende", 180.0, 1.0, 1000.0, 5.0));
+   private final NumberSetting multiplier = this.add(new NumberSetting("Distanz-Multiplikator", 2.0, 0.05, 64.0, 0.1));
+   private final NumberSetting fixedStart = this.add(new NumberSetting("Fester Start", 40.0, 0.0, 2000.0, 5.0));
+   private final NumberSetting fixedEnd = this.add(new NumberSetting("Festes Ende", 180.0, 1.0, 4000.0, 5.0));
    private final BoolSetting affectSky = this.add(new BoolSetting("Himmel/Wolken", true));
    private final BoolSetting customColor = this.add(new BoolSetting("Eigene Farbe", false));
    private final ColorSetting color = this.add(new ColorSetting("Nebel-Farbe", 0x966EFF));
    private final NumberSetting blend = this.add(new NumberSetting("Farb-Mischung", 1.0, 0.0, 1.0, 0.05));
    private final BoolSetting rainbow = this.add(new BoolSetting("Rainbow", false));
-   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Rainbow-Speed", 0.05, 0.005, 0.5, 0.005));
-   private final NumberSetting waterVisibility = this.add(new NumberSetting("Wasser-Sichtweite", 1.0, 0.3, 10.0, 0.1));
-   private final NumberSetting lavaVisibility = this.add(new NumberSetting("Lava-Sichtweite", 1.0, 0.3, 10.0, 0.1));
+   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Rainbow-Speed", 0.05, 0.005, 5.0, 0.005));
+   private final NumberSetting waterVisibility = this.add(new NumberSetting("Wasser-Sichtweite", 1.0, 0.1, 60.0, 0.1));
+   private final NumberSetting lavaVisibility = this.add(new NumberSetting("Lava-Sichtweite", 1.0, 0.1, 60.0, 0.1));
    private final BoolSetting removeEffectFog = this.add(new BoolSetting("Effekt-Nebel entfernen", false));
 
    public Fog() {

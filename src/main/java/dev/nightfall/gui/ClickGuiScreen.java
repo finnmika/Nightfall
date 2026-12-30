@@ -381,7 +381,7 @@ public class ClickGuiScreen extends class_437 {
 
       if (this.slider != null && this.sliderW > 0) {
          double t = (double)(mx - this.sliderX) / this.sliderW;
-         this.slider.set(this.slider.min + Math.max(0.0, Math.min(1.0, t)) * (this.slider.max - this.slider.min));
+         this.slider.setFraction(t);
       }
 
       List<Category> displayedCats = new ArrayList<>();
@@ -649,7 +649,7 @@ public class ClickGuiScreen extends class_437 {
             this.clickL = false;
          }
       } else if (setting instanceof NumberSetting n) {
-         double t = n.max == n.min ? 0.0 : (n.get() - n.min) / (n.max - n.min);
+         double t = n.fraction();
          int barX = x + w - 112;
          ctx.method_25294(barX, y + 17, x + w - 8, y + 19, -13355968);
          ctx.method_25294(barX, y + 17, barX + (int)((w - 120) * t), y + 17, Theme.ACCENT);

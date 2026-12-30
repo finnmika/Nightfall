@@ -10,9 +10,9 @@ import net.minecraft.class_332;
 import org.joml.Matrix3x2fStack;
 
 public class Minimap extends HudModule {
-   private final NumberSetting size = this.add(new NumberSetting("Groesse", 96.0, 50.0, 220.0, 2.0));
+   private final NumberSetting size = this.add(new NumberSetting("Groesse", 96.0, 40.0, 400.0, 2.0));
    private final NumberSetting range = this.add(new NumberSetting("Reichweite (Chunks)", 8.0, 2.0, 24.0, 1.0));
-   private final NumberSetting opacity = this.add(new NumberSetting("Transparenz", 0.75, 0.2, 1.0, 0.05));
+   private final NumberSetting opacity = this.add(new NumberSetting("Transparenz", 0.75, 0.0, 1.0, 0.05));
    private final BoolSetting rotate = this.add(new BoolSetting("Rotieren", true));
    private final BoolSetting coords = this.add(new BoolSetting("Koordinaten", true));
 

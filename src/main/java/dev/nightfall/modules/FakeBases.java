@@ -16,7 +16,7 @@ public final class FakeBases extends Module {
    public static final String CATEGORY = "FakeBase";
    private final BoolSetting labels = this.add(new BoolSetting("Label", true));
    private final BoolSetting tracers = this.add(new BoolSetting("Tracer", false));
-   private final NumberSetting maxDistance = this.add(new NumberSetting("Max Distanz", 3000.0, 50.0, 10000.0, 50.0));
+   private final NumberSetting maxDistance = this.add(new NumberSetting("Max Distanz", 3000.0, 50.0, 1000000.0, 50.0));
    private final double[] point = new double[2];
 
    public FakeBases() {

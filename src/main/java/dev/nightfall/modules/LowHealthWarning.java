@@ -7,7 +7,7 @@ import dev.nightfall.util.NotificationCenter;
 import net.minecraft.class_332;
 
 public final class LowHealthWarning extends HudModule {
-   private final NumberSetting threshold = this.add(new NumberSetting("Schwelle Herzen", 4.0, 1.0, 10.0, 0.5));
+   private final NumberSetting threshold = this.add(new NumberSetting("Schwelle Herzen", 4.0, 0.5, 20.0, 0.5));
    private boolean wasLow;
 
    public LowHealthWarning() {

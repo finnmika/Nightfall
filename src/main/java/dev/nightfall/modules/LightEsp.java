@@ -17,11 +17,11 @@ import net.minecraft.class_7923;
 
 /** Marks player-placeable light sources and invisible light blocks through walls. */
 public final class LightEsp extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 32.0, 4.0, 64.0, 4.0));
-   private final NumberSetting height = this.add(new NumberSetting("Hoehenbereich", 24.0, 4.0, 64.0, 4.0));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 32.0, 4.0, 128.0, 4.0));
+   private final NumberSetting height = this.add(new NumberSetting("Hoehenbereich", 24.0, 4.0, 128.0, 4.0));
    private final NumberSetting scanInterval = this.add(new NumberSetting("Scan-Intervall", 20.0, 1.0, 100.0, 1.0));
-   private final NumberSetting maxResults = this.add(new NumberSetting("Max. Markierungen", 1500.0, 50.0, 3000.0, 50.0));
-   private final NumberSetting lineWidth = this.add(new NumberSetting("Linienstaerke", 2.5, 1.0, 5.0, 0.5));
+   private final NumberSetting maxResults = this.add(new NumberSetting("Max. Markierungen", 1500.0, 50.0, 8000.0, 50.0));
+   private final NumberSetting lineWidth = this.add(new NumberSetting("Linienstaerke", 2.5, 1.0, 10.0, 0.5));
    private final ColorSetting lightBlockColor = this.add(new ColorSetting("Lichtblock-Farbe", 0xFF00FF));
    private final ColorSetting otherLightColor = this.add(new ColorSetting("Lichtquellen-Farbe", 0xFFDD33));
    private final List<class_238> lightBlocks = new ArrayList<>();

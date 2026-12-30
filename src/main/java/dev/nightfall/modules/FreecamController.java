@@ -35,13 +35,15 @@ public final class FreecamController extends Module {
    private final double[] cursorY = new double[1];
 
    private final dev.nightfall.module.setting.NumberSetting speed =
-      this.add(new dev.nightfall.module.setting.NumberSetting("Geschwindigkeit", 0.6, 0.1, 3.0, 0.05));
+      this.add(new dev.nightfall.module.setting.NumberSetting("Geschwindigkeit", 0.6, 0.05, 30.0, 0.05));
    private final dev.nightfall.module.setting.BoolSetting stopOnDamage =
       this.add(new dev.nightfall.module.setting.BoolSetting("Stopp bei Schaden", true));
    private final dev.nightfall.module.setting.BoolSetting hud =
       this.add(new dev.nightfall.module.setting.BoolSetting("Freecam-Anzeige", true));
    private final dev.nightfall.module.setting.NumberSetting sensitivity =
-      this.add(new dev.nightfall.module.setting.NumberSetting("Kamera-Sensitivitaet", 0.15, 0.03, 0.5, 0.01));
+      this.add(new dev.nightfall.module.setting.NumberSetting("Kamera-Sensitivitaet", 0.15, 0.01, 2.0, 0.01));
+   private final dev.nightfall.module.setting.NumberSetting turbo =
+      this.add(new dev.nightfall.module.setting.NumberSetting("Turbo mit Sprint-Taste (x)", 2.0, 1.0, 20.0, 0.5));
    private final dev.nightfall.module.setting.BoolSetting invertMouseX =
       this.add(new dev.nightfall.module.setting.BoolSetting("Maus X-Achse umkehren", false));
    private final dev.nightfall.module.setting.BoolSetting invertMouseY =
@@ -204,13 +206,13 @@ public final class FreecamController extends Module {
       lastMouseY = cursorY[0];
       mouseInitialized = true;
 
-      boolean forward = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS;
-      boolean back = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS;
-      boolean left = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS;
-      boolean right = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS;
-      boolean up = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_SPACE) == GLFW.GLFW_PRESS;
-      boolean down = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS;
-      boolean fast = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS;
+      boolean forward = mc.field_1690.field_1894.method_1434();
+      boolean back = mc.field_1690.field_1881.method_1434();
+      boolean left = mc.field_1690.field_1913.method_1434();
+      boolean right = mc.field_1690.field_1849.method_1434();
+      boolean up = mc.field_1690.field_1903.method_1434();
+      boolean down = mc.field_1690.field_1832.method_1434();
+      boolean fast = mc.field_1690.field_1867.method_1434();
 
       class_243 move = class_243.field_1353;
       if (mc.field_1755 == null) {
@@ -227,7 +229,7 @@ public final class FreecamController extends Module {
          if (down) move = move.method_1031(0.0, -1.0, 0.0);
       }
 
-      double speedValue = speed.get() * (fast ? 2.0 : 1.0);
+      double speedValue = speed.get() * (fast ? turbo.get() : 1.0);
       class_243 step = move.method_1027() > 1.0E-4
          ? move.method_1029().method_1021(speedValue)
          : class_243.field_1353;

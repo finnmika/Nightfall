@@ -22,11 +22,11 @@ import net.minecraft.class_3965;
 import net.minecraft.class_746;
 
 public class CrystalAura extends Module {
-   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 10.0, 4.0, 16.0, 1.0));
+   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 10.0, 4.0, 32.0, 1.0));
    private final NumberSetting placeRange = this.add(new NumberSetting("Platzier-Reichweite", 4.5, 2.0, 6.0, 0.5));
    private final NumberSetting breakRange = this.add(new NumberSetting("Zerstoer-Reichweite", 4.5, 2.0, 6.0, 0.5));
    private final NumberSetting placeDelay = this.add(new NumberSetting("Platzier-Delay (Ticks)", 0.0, 0.0, 20.0, 1.0));
-   private final NumberSetting placementsPerTick = this.add(new NumberSetting("Kristalle pro Tick", 4.0, 1.0, 8.0, 1.0));
+   private final NumberSetting placementsPerTick = this.add(new NumberSetting("Kristalle pro Tick", 4.0, 1.0, 16.0, 1.0));
    private final NumberSetting breakDelay = this.add(new NumberSetting("Zerstoer-Delay (Ticks)", 0.0, 0.0, 20.0, 1.0));
    private final NumberSetting crystalHeight = this.add(new NumberSetting("Crystal-Mindesthoehe", 0.75, 0.0, 2.5, 0.05));
    private final NumberSetting obsidianHeight = this.add(new NumberSetting("Obsidian-Mindesthoehe", 0.05, 0.0, 2.5, 0.05));

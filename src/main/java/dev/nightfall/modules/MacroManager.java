@@ -34,11 +34,11 @@ import net.minecraft.class_9334;
 
 public final class MacroManager extends Module {
    public final BoolSetting sellEnabled = this.add(new BoolSetting("Sell Macro", false));
-   public final NumberSetting sellInterval = this.add(new NumberSetting("Sell Intervall (Sek.)", 5.0, 5.0, 300.0, 1.0));
+   public final NumberSetting sellInterval = this.add(new NumberSetting("Sell Intervall (Sek.)", 5.0, 5.0, 3600.0, 1.0));
    public final StringSetting sellItems = this.add(new StringSetting("Sell Items (IDs, Komma)", "", 256));
    public final StringSetting sellCommand = this.add(new StringSetting("Sell Befehl", "sell", 48));
    public final BoolSetting orderEnabled = this.add(new BoolSetting("Order Macro", false));
-   public final NumberSetting orderInterval = this.add(new NumberSetting("Order Intervall (Sek.)", 10.0, 10.0, 600.0, 1.0));
+   public final NumberSetting orderInterval = this.add(new NumberSetting("Order Intervall (Sek.)", 10.0, 10.0, 3600.0, 1.0));
    public final StringSetting orderItem = this.add(new StringSetting("Order Item-ID", "", 128));
    public final StringSetting orderCommand = this.add(new StringSetting("Order Befehl", "order", 48));
    public final BoolSetting spawnerEnabled = this.add(new BoolSetting("Spawner Macro", false));

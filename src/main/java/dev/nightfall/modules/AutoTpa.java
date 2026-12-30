@@ -2,6 +2,7 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
+import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ListSetting;
 import dev.nightfall.module.setting.ModeSetting;
@@ -20,11 +21,20 @@ public final class AutoTpa extends Module {
    private static final Pattern TPA_HERE = Pattern.compile(
       "(?i)(?:^|\\s)([A-Za-z0-9_]{3,16})\\s+(?:has\\s+)?(?:requested|asked|wants|would like|is requesting)\\s+(?:that\\s+)?you\\s+teleport\\s+(?:to\\s+)?(?:them|him|her|their location|there)"
    );
+   private static final Pattern TPA_DE = Pattern.compile(
+      "(?i)(?:^|[^A-Za-z0-9_])([A-Za-z0-9_]{3,16})\\s+(?:möchte|moechte|will|würde gerne|wuerde gerne)\\s+(?:sich\\s+)?zu\\s+dir\\s+(?:sich\\s+)?teleport"
+   );
+   private static final Pattern TPA_REQUEST = Pattern.compile(
+      "(?i)(?:^|[^A-Za-z0-9_])([A-Za-z0-9_]{3,16})\\s+(?:hat\\s+dir\\s+(?:eine\\s+)?|(?:has\\s+)?sent\\s+you\\s+(?:a\\s+)?)(?:tpa|teleport(?:ations|ation)?)[\\s-]*(?:anfrage|request)"
+   );
+   private static final Pattern TPA_HERE_DE = Pattern.compile(
+      "(?i)(?:^|[^A-Za-z0-9_])([A-Za-z0-9_]{3,16})\\s+(?:möchte|moechte|will)\\s*,?\\s*dass\\s+du\\s+dich\\s+zu\\s+(?:ihm|ihr)\\s+teleport"
+   );
    private static final String[] HERE_HINTS = new String[]{
-      "tpahere", "you to teleport", "you teleport to", "teleport you to", "teleport to them", "teleport to him", "teleport to her"
+      "tpahere", "you to teleport", "you teleport to", "teleport you to", "teleport to them", "teleport to him", "teleport to her", "dass du dich zu"
    };
-   private final NumberSetting delay = this.add(new NumberSetting("Verzoegerung (Ticks)", 3.0, 0.0, 200.0, 1.0));
-   private final ModeSetting filter = this.add(new ModeSetting("Filter", "Aus", "Aus", "Whitelist", "Blacklist"));
+   private final NumberSetting delay = this.add(new NumberSetting("Verzoegerung (Ticks)", 3.0, 0.0, 1200.0, 1.0));
+   private final ModeSetting filter = this.add(new ModeSetting("Filter", "Aus", "Aus", "Nur Freunde", "Whitelist", "Blacklist"));
    private final BoolSetting withName = this.add(new BoolSetting("tpaccept mit Name", false));
    private final BoolSetting acceptHere = this.add(new BoolSetting("TPAHere annehmen", false));
    private final BoolSetting info = this.add(new BoolSetting("Chat-Info", true));
@@ -53,9 +63,16 @@ public final class AutoTpa extends Module {
    public void onMessage(String raw) {
       if (this.isEnabled() && mc.field_1724 != null && raw != null) {
          String lower = raw.toLowerCase(Locale.ROOT);
-         Matcher matcher = TPA.matcher(raw);
+         Matcher matcher = null;
+         for (Pattern pattern : new Pattern[]{TPA, TPA_DE, TPA_REQUEST}) {
+            Matcher candidate = pattern.matcher(raw);
+            if (candidate.find()) {
+               matcher = candidate;
+               break;
+            }
+         }
          boolean here = false;
-         if (!matcher.find()) {
+         if (matcher == null) {
             if (!this.acceptHere.get()) {
                return;
             }
@@ -75,7 +92,8 @@ public final class AutoTpa extends Module {
 
             matcher = TPA_HERE.matcher(raw);
             if (!matcher.find()) {
-               return;
+               matcher = TPA_HERE_DE.matcher(raw);
+               if (!matcher.find()) return;
             }
 
             here = true;
@@ -85,6 +103,11 @@ public final class AutoTpa extends Module {
          if (!name.equalsIgnoreCase(mc.field_1724.method_7334().name())) {
             String var11 = this.filter.get();
             switch (var11) {
+               case "Nur Freunde":
+                  if (!ModuleManager.get(FriendManager.class).isFriend(name)) {
+                     return;
+                  }
+                  break;
                case "Whitelist":
                   if (!this.whitelist.has(name)) {
                      return;

@@ -5,6 +5,7 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.module.setting.StringSetting;
 import dev.nightfall.scanner.ChunkResult;
 import dev.nightfall.util.NotificationCenter;
 import dev.nightfall.util.Storage;
@@ -12,11 +13,12 @@ import java.util.Locale;
 import net.minecraft.class_1657;
 
 public final class AutoRtp extends Module {
-   private final NumberSetting interval = this.add(new NumberSetting("RTP Intervall (Sek.)", 10.0, 5.0, 120.0, 1.0));
+   private final NumberSetting interval = this.add(new NumberSetting("RTP Intervall (Sek.)", 10.0, 5.0, 3600.0, 1.0));
    private final BoolSetting stopOnPlayer = this.add(new BoolSetting("Stop bei Spieler", true));
-   private final NumberSetting playerRadius = this.add(new NumberSetting("Spieler-Radius", 64.0, 16.0, 128.0, 8.0));
+   private final NumberSetting playerRadius = this.add(new NumberSetting("Spieler-Radius", 64.0, 8.0, 512.0, 8.0));
    private final BoolSetting stopOnSus = this.add(new BoolSetting("Stop bei SUS-Chunk", true));
-   private final BoolSetting donutOnly = this.add(new BoolSetting("Nur DonutSMP", true));
+   private final BoolSetting donutOnly = this.add(new BoolSetting("Nur DonutSMP", false));
+   private final StringSetting command = this.add(new StringSetting("Befehl", "rtp", 64));
    private int cooldownTicks;
    private int teleportWaitTicks;
    private boolean waitingForTeleport;
@@ -79,9 +81,8 @@ public final class AutoRtp extends Module {
       if (this.stopOnSus.get()) {
          BaseFinder finder = ModuleManager.get(BaseFinder.class);
          if (!finder.isEnabled()) {
-            NotificationCenter.push("AutoRTP", "Bitte BaseFinder aktivieren, damit SUS-Chunks erkannt werden koennen.");
-            this.setEnabled(false);
-            return;
+            NotificationCenter.push("AutoRTP", "BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden.");
+            finder.setEnabled(true);
          }
          if (finder.isEnabled()) {
             int pcx = mc.field_1724.method_31477() >> 4;
@@ -117,11 +118,13 @@ public final class AutoRtp extends Module {
          return;
       }
 
+      String rtp = this.command.get().startsWith("/") ? this.command.get().substring(1) : this.command.get();
+      if (rtp.isBlank()) rtp = "rtp";
       this.startX = mc.field_1724.method_23317();
       this.startZ = mc.field_1724.method_23321();
-      mc.field_1724.field_3944.method_45730("rtp");
+      mc.field_1724.field_3944.method_45730(rtp);
       this.waitingForTeleport = true;
       this.teleportWaitTicks = 0;
-      NotificationCenter.push("AutoRTP", "/rtp gesendet. Warte auf Teleport.");
+      NotificationCenter.push("AutoRTP", "/" + rtp + " gesendet. Warte auf Teleport.");
    }
 }

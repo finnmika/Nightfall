@@ -20,10 +20,10 @@ public class StorageEsp extends BlockEntityEsp {
    private final BoolSetting hoppers = this.add(new BoolSetting("Hopper", false));
    private final BoolSetting furnaces = this.add(new BoolSetting("Furnace", false));
    private final ModeSetting innerStyle = this.add(new ModeSetting("Innen-Leuchten", "Leuchten", "Aus", "Leuchten", "Voll"));
-   private final NumberSetting innerOpacity = this.add(new NumberSetting("Innen-Deckkraft", 0.22, 0.05, 0.65, 0.05));
+   private final NumberSetting innerOpacity = this.add(new NumberSetting("Innen-Deckkraft", 0.22, 0.0, 1.0, 0.05));
 
    public StorageEsp() {
-      super("StorageESP", "Markiert Kisten, Fasser, Shulker u. a.", 96, 256, 16096779);
+      super("StorageESP", "Markiert Kisten, Fasser, Shulker u. a.", 96, 512, 16096779);
    }
 
    @Override

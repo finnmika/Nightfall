@@ -28,12 +28,12 @@ public final class PlayerEsp extends EntityScanEsp {
    public final BoolSetting glowOutline = this.add(new BoolSetting("Glow-Umrandung", true));
    public final BoolSetting throughWalls = this.add(new BoolSetting("Durch Waende", true));
    public final BoolSetting rainbow = this.add(new BoolSetting("Regenbogen", false));
-   public final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 5.0, 1.0, 10.0, 1.0));
-   public final NumberSetting glowRange = this.add(new NumberSetting("Glow-Reichweite (0 = unbegrenzt)", 0.0, 0.0, 256.0, 8.0));
+   public final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 5.0, 1.0, 50.0, 1.0));
+   public final NumberSetting glowRange = this.add(new NumberSetting("Glow-Reichweite (0 = unbegrenzt)", 0.0, 0.0, 1024.0, 8.0));
    public final ColorSetting glowColor = this.add(new ColorSetting("Glow-Farbe", 0xFF0050));
 
    public PlayerEsp() {
-      super("PlayerESP", "Spieler mit Tracern, Glow-Umrandung und Informationen anzeigen.", 256, 512, 0xFF0050, 1);
+      super("PlayerESP", "Spieler mit Tracern, Glow-Umrandung und Informationen anzeigen.", 256, 1024, 0xFF0050, 1);
       this.tracers.set(true);
    }
 

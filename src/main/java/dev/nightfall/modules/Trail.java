@@ -24,20 +24,20 @@ import org.joml.Vector3f;
 /** Geometrischer Retro-Neon-Trail mit Lichtwand und blockigen Nachbildern. */
 public final class Trail extends Module {
    private static final double STEP = 0.12;
-   private static final int MAX_POINTS = 600;
-   private static final int MAX_PHANTOMS = 14;
+   private static final int MAX_POINTS = 2400;
+   private static final int MAX_PHANTOMS = 60;
    private static Trail instance;
    private static boolean registered;
    private final ModeSetting style = this.add(new ModeSetting("Stil", "Beides", "Beides", "Lichtwand", "Phantome"));
-   private final NumberSetting minSpeed = this.add(new NumberSetting("Mindesttempo (Blöcke/s)", 4.8, 1.0, 6.0, 0.1));
+   private final NumberSetting minSpeed = this.add(new NumberSetting("Mindesttempo (Blöcke/s)", 4.8, 0.0, 20.0, 0.1));
    private final BoolSetting groundOnly = this.add(new BoolSetting("Nur am Boden", false));
-   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 1.6, 0.5, 4.0, 0.1));
+   private final NumberSetting duration = this.add(new NumberSetting("Dauer (Sek.)", 1.6, 0.1, 20.0, 0.1));
    private final NumberSetting brightness = this.add(new NumberSetting("Helligkeit", 1.0, 0.2, 1.0, 0.01));
-   private final NumberSetting wallHeight = this.add(new NumberSetting("Wandhöhe", 1.9, 0.5, 2.5, 0.1));
+   private final NumberSetting wallHeight = this.add(new NumberSetting("Wandhöhe", 1.9, 0.1, 10.0, 0.1));
    private final BoolSetting scanlines = this.add(new BoolSetting("Scanline-Streifen", true));
    private final BoolSetting gridLines = this.add(new BoolSetting("Gitterlinien", true));
    private final BoolSetting glitch = this.add(new BoolSetting("Glitch", true));
-   private final NumberSetting phantomSpacing = this.add(new NumberSetting("Phantom-Abstand", 1.3, 0.8, 3.0, 0.1));
+   private final NumberSetting phantomSpacing = this.add(new NumberSetting("Phantom-Abstand", 1.3, 0.3, 10.0, 0.1));
    private final ModeSetting palette = this.add(new ModeSetting("Farbschema", "Synthwave", "Synthwave", "Sonnenuntergang", "Eis", "Giftgrün", "Regenbogen", "Eigene"));
    private final ColorSetting customStart = this.add(new ColorSetting("Eigene Farbe Start", 0xFF2D95));
    private final ColorSetting customEnd = this.add(new ColorSetting("Eigene Farbe Ende", 0x2DE2FF));

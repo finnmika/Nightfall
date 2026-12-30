@@ -8,10 +8,10 @@ import dev.nightfall.module.setting.NumberSetting;
 /** A decorative Chinese conical hat rendered above the local player. */
 public final class ChinaHat extends Module {
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 0xD9A85B));
-   private final NumberSetting radius = this.add(new NumberSetting("Radius", 0.62, 0.25, 1.2, 0.01));
-   private final NumberSetting height = this.add(new NumberSetting("Höhe", 0.42, 0.15, 0.9, 0.01));
-   private final NumberSetting brimWidth = this.add(new NumberSetting("Randbreite", 1.0, 0.7, 1.35, 0.01));
-   private final NumberSetting rotationSpeed = this.add(new NumberSetting("Drehgeschwindigkeit", 0.15, 0.0, 1.0, 0.01));
+   private final NumberSetting radius = this.add(new NumberSetting("Radius", 0.62, 0.1, 4.0, 0.01));
+   private final NumberSetting height = this.add(new NumberSetting("Höhe", 0.42, 0.05, 4.0, 0.01));
+   private final NumberSetting brimWidth = this.add(new NumberSetting("Randbreite", 1.0, 0.3, 3.0, 0.01));
+   private final NumberSetting rotationSpeed = this.add(new NumberSetting("Drehgeschwindigkeit", 0.15, 0.0, 8.0, 0.01));
 
    public ChinaHat() {
       super("ChinaHat", "Dekorativer kegelförmiger Hut über deinem Kopf (Third-Person).", Category.VISUALS);

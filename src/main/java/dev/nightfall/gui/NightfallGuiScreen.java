@@ -72,6 +72,7 @@ public final class NightfallGuiScreen extends class_437 {
    private ColorSetting editingColor;
    private ColorSetting colorSlider;
    private StringSetting editingString;
+   private NumberSetting editingNumber;
    private MessageListSetting editingMessages;
    private ListSetting editingList;
    private EntityTypeSetting editingEntities;
@@ -254,6 +255,14 @@ public final class NightfallGuiScreen extends class_437 {
                this.closeEditor();
             } catch (NumberFormatException var5) {
                this.showFeedback("Farbe als sechs Hex-Zeichen eingeben");
+            }
+         } else if (this.editingNumber != null) {
+            if (this.editingNumber.setText(this.messageDraft)) {
+               Config.save();
+               this.showFeedback(this.editingNumber.getName() + ": " + this.editingNumber.display());
+               this.closeEditor();
+            } else {
+               this.showFeedback("Bitte eine Zahl eingeben");
             }
          } else if (this.editingString != null) {
             this.editingString.set(this.messageDraft);
@@ -612,7 +621,7 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.numberSlider != null) {
          if (left) {
             float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+            this.numberSlider.setFraction(amount);
          }
          if (release) {
             Config.save();
@@ -775,7 +784,7 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.numberSlider != null) {
          if (left) {
             float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+            this.numberSlider.setFraction(amount);
          }
          if (release) {
             Config.save();
@@ -864,7 +873,7 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.numberSlider != null) {
          if (left) {
             float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+            this.numberSlider.setFraction(amount);
          }
          if (release) {
             Config.save();
@@ -1142,7 +1151,7 @@ public final class NightfallGuiScreen extends class_437 {
          ctx.method_51433(mc.field_1772, value, x + w - 8 - mc.field_1772.method_1727(value), y + 7, Theme.ACCENT, false);
          int trackX = x + 102;
          int trackW = Math.max(24, x + w - 38 - trackX);
-         double t = n.max == n.min ? 0.0 : (n.get() - n.min) / (n.max - n.min);
+         double t = n.fraction();
          int fillW = (int)Math.round(trackW * Math.max(0.0, Math.min(1.0, t)));
          ctx.method_25294(trackX, y + 17, trackX + trackW, y + 19, -12567734);
          if (fillW > 0) {
@@ -1156,6 +1165,8 @@ public final class NightfallGuiScreen extends class_437 {
                this.numberSlider = n;
                this.numberSliderX = trackX;
                this.numberSliderW = trackW;
+            } else if (mx > trackX + trackW + 4) {
+               this.editNumber(n);
             } else {
                n.set(n.get() + n.step);
                Config.save();
@@ -1366,6 +1377,7 @@ public final class NightfallGuiScreen extends class_437 {
    private void closeEditor() {
       this.editingColor = null;
       this.editingString = null;
+      this.editingNumber = null;
       this.editingMessages = null;
       this.editingList = null;
       this.editingEntities = null;
@@ -1373,6 +1385,17 @@ public final class NightfallGuiScreen extends class_437 {
       this.entitySearchFocused = false;
       this.entityScroll = 0;
       this.messageDraft = "";
+   }
+
+   private void editNumber(NumberSetting n) {
+      this.editingNumber = n;
+      this.editingString = new StringSetting(n.getName(), "", 32);
+      this.messageDraft = "";
+      this.searchFocused = false;
+   }
+
+   private static String plain(double value) {
+      return value == Math.rint(value) ? String.valueOf((long)value) : String.valueOf(value);
    }
 
    private void showFeedback(String message) {
@@ -1388,7 +1411,8 @@ public final class NightfallGuiScreen extends class_437 {
       int y = (this.field_22790 - modalH) / 2;
       String title = this.editingColor != null
          ? "FARBE · RGB HEX"
-         : (this.editingString != null ? "TEXT BEARBEITEN" : (this.editingMessages != null ? "NACHRICHT HINZUFÜGEN" : "LISTENEINTRAG HINZUFÜGEN"));
+         : (this.editingNumber != null ? this.editingNumber.getName() + " · " + plain(this.editingNumber.min) + " bis " + plain(this.editingNumber.max)
+         : this.editingString != null ? "TEXT BEARBEITEN" : (this.editingMessages != null ? "NACHRICHT HINZUFÜGEN" : "LISTENEINTRAG HINZUFÜGEN"));
       ctx.method_25294(x - 2, y - 2, x + modalW + 2, y + modalH + 2, -1342177280);
       ctx.method_25294(x, y, x + modalW, y + modalH, -267120099);
       ctx.method_25294(x, y, x + modalW, y + 2, Theme.ACCENT);
@@ -1786,7 +1810,7 @@ public final class NightfallGuiScreen extends class_437 {
          fitLabel(ctx, setting.getName(), x, mid, w - valueWidth - 6, t, theme.ink, false);
          fitLabel(ctx, value, x + w - valueWidth, mid, valueWidth, t, theme.high, true);
          int trackY = y + line + 2;
-         double part = n.max == n.min ? 0.0 : Math.max(0.0, Math.min(1.0, (n.get() - n.min) / (n.max - n.min)));
+         double part = n.fraction();
          int fill = (int)Math.round((w - 6) * part);
          box(ctx, x, trackY, w, 4, Math.min(2, radius), theme.slot);
          if (fill > 1) box(ctx, x, trackY, fill + 3, 4, Math.min(2, radius), accent);
@@ -1795,6 +1819,8 @@ public final class NightfallGuiScreen extends class_437 {
             this.numberSlider = n;
             this.numberSliderX = x + 3;
             this.numberSliderW = w - 6;
+         } else if (click && over && mx >= x + w - valueWidth - 4) {
+            this.editNumber(n);
          } else if (rightClick && over) {
             n.set(n.get() - n.step);
             Config.save();
@@ -1918,7 +1944,7 @@ public final class NightfallGuiScreen extends class_437 {
       if (this.numberSlider != null) {
          if (left) {
             float amount = Math.max(0.0F, Math.min(1.0F, (float)(dragX - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.set(this.numberSlider.min + amount * (this.numberSlider.max - this.numberSlider.min));
+            this.numberSlider.setFraction(amount);
          }
          if (release || !left) {
             Config.save();

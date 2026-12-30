@@ -11,8 +11,8 @@ import net.minecraft.class_639;
 import net.minecraft.class_642;
 
 public final class AutoReconnect extends Module {
-   private final NumberSetting delaySeconds = this.add(new NumberSetting("Verzoegerung (Sek.)", 5.0, 2.0, 60.0, 1.0));
-   private final NumberSetting maxAttempts = this.add(new NumberSetting("Max. Versuche", 3.0, 1.0, 10.0, 1.0));
+   private final NumberSetting delaySeconds = this.add(new NumberSetting("Verzoegerung (Sek.)", 5.0, 2.0, 600.0, 1.0));
+   private final NumberSetting maxAttempts = this.add(new NumberSetting("Max. Versuche", 3.0, 1.0, 200.0, 1.0));
    private class_642 lastServer;
    private int attempts;
    private int ticksRemaining;

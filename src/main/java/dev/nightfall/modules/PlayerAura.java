@@ -16,23 +16,23 @@ import net.minecraft.class_2680;
  */
 public final class PlayerAura extends Module {
    // --- Allgemein
-   private final NumberSetting scale = this.add(new NumberSetting("Größe", 1.0, 0.5, 2.5, 0.05));
-   private final NumberSetting speed = this.add(new NumberSetting("Tempo", 1.0, 0.2, 3.0, 0.05));
+   private final NumberSetting scale = this.add(new NumberSetting("Größe", 1.0, 0.1, 8.0, 0.05));
+   private final NumberSetting speed = this.add(new NumberSetting("Tempo", 1.0, 0.0, 12.0, 0.05));
    private final NumberSetting intensity = this.add(new NumberSetting("Helligkeit", 1.0, 0.2, 1.0, 0.01));
    private final NumberSetting power = this.add(new NumberSetting("Kraft (Leuchtkern)", 0.7, 0.0, 1.0, 0.05));
    private final ModeSetting quality = this.add(new ModeSetting("Qualität", "Mittel", "Niedrig", "Mittel", "Hoch"));
 
    // --- Elemente
-   private final NumberSetting flames = this.add(new NumberSetting("Flammen", 22.0, 0.0, 32.0, 1.0));
-   private final NumberSetting flameHeight = this.add(new NumberSetting("Flammenhöhe", 2.2, 0.8, 3.5, 0.1));
-   private final NumberSetting lean = this.add(new NumberSetting("Neigung bei Bewegung", 1.0, 0.0, 2.0, 0.1));
+   private final NumberSetting flames = this.add(new NumberSetting("Flammen", 22.0, 0.0, 120.0, 1.0));
+   private final NumberSetting flameHeight = this.add(new NumberSetting("Flammenhöhe", 2.2, 0.2, 12.0, 0.1));
+   private final NumberSetting lean = this.add(new NumberSetting("Neigung bei Bewegung", 1.0, 0.0, 6.0, 0.1));
    private final BoolSetting pillar = this.add(new BoolSetting("Leuchtsäule", true));
    private final BoolSetting groundGlow = this.add(new BoolSetting("Bodenglanz", true));
    private final BoolSetting sigil = this.add(new BoolSetting("Bodensiegel", true));
    private final BoolSetting pulse = this.add(new BoolSetting("Druckwelle", true));
-   private final NumberSetting rings = this.add(new NumberSetting("Energieringe", 3.0, 0.0, 4.0, 1.0));
-   private final NumberSetting orbs = this.add(new NumberSetting("Lichtkugeln", 6.0, 0.0, 14.0, 1.0));
-   private final NumberSetting sparks = this.add(new NumberSetting("Funken", 50.0, 0.0, 120.0, 1.0));
+   private final NumberSetting rings = this.add(new NumberSetting("Energieringe", 3.0, 0.0, 16.0, 1.0));
+   private final NumberSetting orbs = this.add(new NumberSetting("Lichtkugeln", 6.0, 0.0, 60.0, 1.0));
+   private final NumberSetting sparks = this.add(new NumberSetting("Funken", 50.0, 0.0, 500.0, 1.0));
 
    // --- Farben
    private final ModeSetting palette = this.add(new ModeSetting(
@@ -40,7 +40,7 @@ public final class PlayerAura extends Module {
    ));
    private final ColorSetting customInner = this.add(new ColorSetting("Eigene Farbe Start", 0x8C5AFF));
    private final ColorSetting customOuter = this.add(new ColorSetting("Eigene Farbe Ende", 0xFF78DC));
-   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.6, 0.1, 3.0, 0.05));
+   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.6, 0.02, 10.0, 0.05));
 
    private long activatedAtNanos;
    private long tickCount;

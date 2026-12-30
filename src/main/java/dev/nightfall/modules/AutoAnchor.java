@@ -19,7 +19,7 @@ import net.minecraft.class_4969;
 import net.minecraft.class_746;
 
 public final class AutoAnchor extends Module {
-   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 8.0, 3.0, 12.0, 1.0));
+   private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 8.0, 3.0, 24.0, 1.0));
    private final NumberSetting range = this.add(new NumberSetting("Reichweite", 4.5, 2.0, 6.0, 0.5));
    private final NumberSetting delay = this.add(new NumberSetting("Delay (Ticks)", 2.0, 1.0, 20.0, 1.0));
    private final NumberSetting maxSelf = this.add(new NumberSetting("Max. Eigenschaden", 16.0, 1.0, 20.0, 1.0));
@@ -28,7 +28,7 @@ public final class AutoAnchor extends Module {
    private class_2338 pendingAnchor;
 
    public AutoAnchor() {
-      super("AutoAnchor", "Setzt einen Anker, laedt ihn mit Glowstone und zuendet ihn erst nach bestaetigter Ladung.", Category.COMBAT);
+      super("AutoAnchor", "Setzt einen Anker, laedt ihn mit Glowstone und zuendet ihn erst nach bestaetigter Ladung. Wirkt nur außerhalb des Nethers, dort explodieren Anker nicht.", Category.COMBAT);
    }
 
    private void resetSequence() {
@@ -98,7 +98,7 @@ public final class AutoAnchor extends Module {
    public void onTick() {
       class_746 player = mc.field_1724;
       if (player == null || mc.field_1687 == null || mc.field_1761 == null || mc.field_1755 != null) return;
-      if (!mc.field_1687.method_27983().method_29177().method_12832().equals("the_nether")) {
+      if (mc.field_1687.method_27983().method_29177().method_12832().equals("the_nether")) {
          this.resetSequence();
          return;
       }

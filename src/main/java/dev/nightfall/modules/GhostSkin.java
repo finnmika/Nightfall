@@ -11,15 +11,15 @@ public final class GhostSkin extends Module {
    private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x00FF40));
    private final NumberSetting alpha = this.add(new NumberSetting("Deckkraft", 0.55, 0.05, 1.0, 0.05));
    private final BoolSetting halo = this.add(new BoolSetting("Aura", true));
-   private final NumberSetting haloAlpha = this.add(new NumberSetting("Aura-Deckkraft", 0.28, 0.02, 0.8, 0.02));
-   private final NumberSetting haloScale = this.add(new NumberSetting("Aura-Größe", 1.10, 1.02, 1.4, 0.01));
-   private final NumberSetting pulse = this.add(new NumberSetting("Pulsieren", 0.25, 0.0, 0.6, 0.01));
+   private final NumberSetting haloAlpha = this.add(new NumberSetting("Aura-Deckkraft", 0.28, 0.0, 1.0, 0.02));
+   private final NumberSetting haloScale = this.add(new NumberSetting("Aura-Größe", 1.10, 1.0, 3.0, 0.01));
+   private final NumberSetting pulse = this.add(new NumberSetting("Pulsieren", 0.25, 0.0, 1.0, 0.01));
    private final BoolSetting rainbow = this.add(new BoolSetting("Regenbogen", false));
-   private final NumberSetting shells = this.add(new NumberSetting("3D-Schichten", 4.0, 0.0, 8.0, 1.0));
-   private final NumberSetting shellSpread = this.add(new NumberSetting("Schicht-Abstand", 0.035, 0.01, 0.09, 0.005));
-   private final NumberSetting shellAlpha = this.add(new NumberSetting("Schicht-Licht", 0.22, 0.02, 0.6, 0.02));
-   private final NumberSetting wave = this.add(new NumberSetting("Wabern", 0.45, 0.0, 1.0, 0.05));
-   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 1.5, 0.01));
+   private final NumberSetting shells = this.add(new NumberSetting("3D-Schichten", 4.0, 0.0, 16.0, 1.0));
+   private final NumberSetting shellSpread = this.add(new NumberSetting("Schicht-Abstand", 0.035, 0.005, 0.4, 0.005));
+   private final NumberSetting shellAlpha = this.add(new NumberSetting("Schicht-Licht", 0.22, 0.0, 1.0, 0.02));
+   private final NumberSetting wave = this.add(new NumberSetting("Wabern", 0.45, 0.0, 5.0, 0.05));
+   private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 8.0, 0.01));
 
    public GhostSkin() {
       super("GhostSkin", "Halbtransparentes, pulsierendes 3D-Skin-Overlay mit mehreren Leuchtschichten – nur dein eigener Spieler.", Category.VISUALS);

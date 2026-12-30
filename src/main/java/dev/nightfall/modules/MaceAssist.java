@@ -19,7 +19,7 @@ public class MaceAssist extends Module {
    private final NumberSetting minFall = this.add(new NumberSetting("Min. Fallhoehe", 0.2, 0.2, 20.0, 0.1));
    private final NumberSetting maceSwapHeight = this.add(new NumberSetting("Mace-Swap Hoehe", 0.2, 0.2, 20.0, 0.1));
    private final NumberSetting range = this.add(new NumberSetting("Angriffs-Reichweite", 3.2, 1.0, 6.0, 0.1));
-   private final NumberSetting aimRange = this.add(new NumberSetting("Aim-Reichweite", 8.0, 2.0, 16.0, 0.5));
+   private final NumberSetting aimRange = this.add(new NumberSetting("Aim-Reichweite", 8.0, 2.0, 32.0, 0.5));
    private final NumberSetting snapSmoothness = this.add(new NumberSetting("Aim-Snap Smoothness", 0.0, 0.0, 100.0, 1.0));
    private final BoolSetting visibleOnly = this.add(new BoolSetting("Nur sichtbares Ziel", true));
    private final BoolSetting autoSwitch = this.add(new BoolSetting("Auto-Switch zur Mace", true));

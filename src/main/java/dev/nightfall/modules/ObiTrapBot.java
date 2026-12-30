@@ -2,14 +2,23 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
+import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.module.setting.ModeSetting;
+import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.class_1268;
 import net.minecraft.class_1269;
+import net.minecraft.class_1297;
 import net.minecraft.class_1309;
 import net.minecraft.class_1531;
 import net.minecraft.class_1657;
@@ -17,312 +26,353 @@ import net.minecraft.class_1792;
 import net.minecraft.class_1802;
 import net.minecraft.class_2338;
 import net.minecraft.class_2350;
+import net.minecraft.class_238;
 import net.minecraft.class_243;
-import net.minecraft.class_2561;
 import net.minecraft.class_2680;
 import net.minecraft.class_3965;
 
+/**
+ * Schliesst das Ziel so eng wie moeglich in Obsidian ein.
+ *
+ * Innenraum = genau die Bloecke, in denen das Ziel steht (im Idealfall 1 x 2).
+ * Steht man selbst direkt daneben, gehoert der eigene Platz mit zum Innenraum.
+ * Gebaut werden nur Bloecke, die mit einer Flaeche an den Innenraum grenzen; Kanten und Ecken bleiben frei.
+ */
 public final class ObiTrapBot extends Module {
+   private final ModeSetting trigger = this.add(new ModeSetting("Auslöser", "Schlag", "Schlag", "Nächster Gegner"));
+   private final BoolSetting includeSelf = this.add(new BoolSetting("Mich mit einboxen (direkt daneben)", true));
+   private final NumberSetting perTick = this.add(new NumberSetting("Blöcke pro Tick", 2.0, 1.0, 20.0, 1.0));
+   private final NumberSetting delay = this.add(new NumberSetting("Pause (Ticks)", 0.0, 0.0, 20.0, 1.0));
+   private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
+   private final BoolSetting webs = this.add(new BoolSetting("Danach Cobwebs", true));
+   private final BoolSetting stayOn = this.add(new BoolSetting("Danach angeschaltet lassen", false));
+   private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Sek.)", 8.0, 2.0, 60.0, 1.0));
+
    private class_1309 target;
-   private class_2338 anchor;
-   private class_2338 pendingPosition;
-   private int minX;
-   private int maxX;
-   private int minZ;
-   private int maxZ;
-   private int phase;
-   private int pendingTicks;
-   private int idleTicks;
    private int previousSlot = -1;
-   private final Set<class_2338> placedBoxPositions = new HashSet<>();
+   private int ticks;
+   private int wait;
+   private int closedTicks;
+   private int lastProgress;
+   private final Map<class_2338, Integer> lastTry = new HashMap<>();
 
    public ObiTrapBot() {
-      super("ObsidianBox", "Baut eine vollständig geschlossene Obsidian-Box um das Ziel und setzt es danach mit Cobwebs fest.", Category.COMBAT);
+      super("ObsidianBox", "Schließt den Gegner so eng wie möglich in Obsidian ein. Stehst du direkt daneben, wirst du mit eingeboxt.", Category.COMBAT);
       AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-         if (!this.isEnabled() || !world.method_8608() || hand != class_1268.field_5808
-            || !(entity instanceof class_1309 living) || entity instanceof class_1531 || player != mc.field_1724) {
-            return class_1269.field_5812;
+         if (this.isEnabled() && this.trigger.is("Schlag") && world.method_8608() && hand == class_1268.field_5808 && player == mc.field_1724
+            && entity instanceof class_1309 living && !(entity instanceof class_1531)
+            && !(entity instanceof class_1657 other && CombatUtil.isFriend(other))) {
+            this.begin(living);
          }
-
-         this.begin(living);
          return class_1269.field_5812;
       });
    }
 
    private void begin(class_1309 living) {
-      this.restoreSlot();
+      if (this.target == living) return;
+      this.reset();
       this.target = living;
-      this.anchor = living.method_24515();
-      this.pendingPosition = null;
-      this.placedBoxPositions.clear();
-      this.phase = 0;
-      this.pendingTicks = 0;
-      this.idleTicks = 0;
-      this.updateBounds();
-      if (mc.field_1724 != null) {
-         mc.field_1724.method_7353(
-            class_2561.method_43470("[ObsidianBox] Baue eine geschlossene Box um " + living.method_5477().getString() + "."),
-            false
-         );
-      }
+      NotificationCenter.push("ObsidianBox", "Boxe " + living.method_5477().getString() + " ein");
+   }
+
+   private void reset() {
+      if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.select(this.previousSlot);
+      this.previousSlot = -1;
+      this.target = null;
+      this.ticks = 0;
+      this.wait = 0;
+      this.closedTicks = 0;
+      this.lastProgress = 0;
+      this.lastTry.clear();
+   }
+
+   private void finish(String message) {
+      this.reset();
+      NotificationCenter.push("ObsidianBox", message);
+      if (!this.stayOn.get() || this.trigger.is("Nächster Gegner")) this.setEnabled(false);
    }
 
    @Override
    protected void onDisable() {
-      this.resetState();
+      this.reset();
    }
 
    @Override
    public void onWorldLeave() {
-      this.resetState();
-   }
-
-   private void resetState() {
-      this.restoreSlot();
-      this.target = null;
-      this.anchor = null;
-      this.pendingPosition = null;
-      this.placedBoxPositions.clear();
-      this.phase = 0;
-      this.pendingTicks = 0;
-      this.idleTicks = 0;
+      this.reset();
    }
 
    @Override
    public void onTick() {
-      if (this.target == null || this.anchor == null || mc.field_1724 == null
-         || mc.field_1687 == null || mc.field_1761 == null) {
-         return;
+      if (mc.field_1724 == null || mc.field_1687 == null || mc.field_1761 == null) return;
+      if (this.target == null) {
+         if (this.trigger.is("Nächster Gegner")) {
+            class_1657 nearest = CombatUtil.nearestPlayer(this.reach.get() + 1.0);
+            if (nearest != null) this.begin(nearest);
+         }
+         if (this.target == null) return;
       }
-
       if (!this.target.method_5805() || this.target.method_31481()) {
-         this.stop("Ziel nicht mehr verfuegbar.");
-         this.setEnabled(false);
+         this.finish("Ziel ist weg");
+         return;
+      }
+      this.ticks++;
+      if (this.ticks - this.lastProgress > this.timeout.getInt() * 20) {
+         this.finish("Abgebrochen: Box ließ sich nicht schließen");
+         return;
+      }
+      if (this.wait > 0) {
+         this.wait--;
          return;
       }
 
-      this.anchor = this.target.method_24515();
-      // Recalculate both entity footprints every tick so a moving local player
-      // is also included while the enclosure is being built.
-      this.updateBounds();
-      this.expandBoundsAroundObstacles();
-
-      if (this.pendingPosition != null) {
-         class_2680 state = mc.field_1687.method_8320(this.pendingPosition);
-         if (!state.method_45474() && !state.method_26215()) {
-            this.pendingPosition = null;
-            this.pendingTicks = 0;
-            this.idleTicks = 0;
-         } else if (++this.pendingTicks < 2) {
-            return;
-         } else {
-            this.pendingPosition = null;
-            this.pendingTicks = 0;
-            if (++this.idleTicks > 100) {
-               this.stop("Server bestaetigt die Blockplatzierung nicht.");
-               this.setEnabled(false);
-               return;
-            }
-         }
+      Set<class_2338> inside = this.interior();
+      List<class_2338> open = this.openShell(inside);
+      if (open.isEmpty()) {
+         // Kurz warten: Lehnt der Server einen Block ab, taucht die Luecke wieder auf.
+         if (++this.closedTicks < 5) return;
+         if (this.webs.get() && this.placeWeb()) return;
+         this.finish("Box ist zu");
+         return;
       }
+      this.closedTicks = 0;
 
-      class_2338 next = this.findNextPosition();
-      if (next == null) {
-         if (this.phase == 0) {
-            this.phase = 1;
-            this.idleTicks = 0;
-            next = this.findNextPosition();
-         }
-         if (next == null) {
-            this.stop("Geschlossene Obsidian-Box und Cobwebs fertig.");
-            this.setEnabled(false);
-            return;
-         }
-      }
-
-      class_1792 requiredItem = this.phase == 0 ? class_1802.field_8281 : class_1802.field_8786;
-      int slot = InvUtil.ensureHotbar(requiredItem);
+      int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) {
-         this.stop(this.phase == 0 ? "Obsidian fehlt in der Hotbar." : "Cobwebs fehlen in der Hotbar.");
-         this.setEnabled(false);
+         this.finish("Kein Obsidian im Inventar");
          return;
       }
-
       if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();
       InvUtil.select(slot);
 
-      if (this.tryPlace(next)) {
-         if (this.phase == 0) this.placedBoxPositions.add(next);
-         this.pendingPosition = next;
-         this.pendingTicks = 0;
-      } else if (++this.idleTicks > 100) {
-         this.stop("Keine gueltige Blockflaeche zum Platzieren gefunden.");
-         this.setEnabled(false);
+      int placed = 0;
+      for (class_2338 pos : open) {
+         if (placed >= this.perTick.getInt()) break;
+         if (this.tryPlace(pos)) placed++;
       }
-   }
-
-   private class_2338 findNextPosition() {
-      List<class_2338> positions = this.phase == 0 ? this.getBoxPositions() : this.getWebPositions();
-      for (class_2338 pos : positions) {
-         class_2680 state = mc.field_1687.method_8320(pos);
-         if (state.method_26215() || state.method_45474()) return pos;
-      }
-      return null;
-   }
-
-   // Include nearby players in the interior footprint instead of trying to place
-   // the outer wall through their occupied block space. This also encloses the
-   // local player when they stand directly next to the target.
-   private void updateBounds() {
-      // Use the entity's real X/Z coordinates and width, not only BlockPos.
-      // A player standing near a block edge can occupy two block columns.
-      double targetX = this.target.method_23317();
-      double targetZ = this.target.method_23321();
-      double halfWidth = Math.max(0.3, this.target.method_17682() * 0.5);
-
-      this.minX = (int)Math.floor(targetX - halfWidth + 1.0E-7);
-      this.maxX = (int)Math.floor(targetX + halfWidth - 1.0E-7);
-      this.minZ = (int)Math.floor(targetZ - halfWidth + 1.0E-7);
-      this.maxZ = (int)Math.floor(targetZ + halfWidth - 1.0E-7);
-
-      // Include any nearby player whose body is close enough to overlap the
-      // enclosure area, including the local player. This prevents walls from
-      // being placed through a player standing beside the target.
-      for (class_1657 player : mc.field_1687.method_18456()) {
-         if (player == this.target || !player.method_5805()) continue;
-         double dx = player.method_23317() - targetX;
-         double dz = player.method_23321() - targetZ;
-         // The local player is included only within a true one-block horizontal radius.
-         if (player == mc.field_1724) {
-            if (dx * dx + dz * dz > 1.0) continue;
-         } else {
-            double reach = 1.35 + player.method_17682() * 0.5;
-            if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-         }
-         if (Math.abs(player.method_23318() - this.target.method_23318()) > 1.5) continue;
-
-         double playerHalfWidth = Math.max(0.3, player.method_17682() * 0.5);
-         this.minX = Math.min(this.minX, (int)Math.floor(player.method_23317() - playerHalfWidth + 1.0E-7));
-         this.maxX = Math.max(this.maxX, (int)Math.floor(player.method_23317() + playerHalfWidth - 1.0E-7));
-         this.minZ = Math.min(this.minZ, (int)Math.floor(player.method_23321() - playerHalfWidth + 1.0E-7));
-         this.maxZ = Math.max(this.maxZ, (int)Math.floor(player.method_23321() + playerHalfWidth - 1.0E-7));
-      }
-
-      // Keep these bounds as the occupied interior footprint. The actual shell
-      // is generated one block farther out so neither player is trapped in a wall.
-   }
-
-   // If a solid block occupies a planned wall cell, move that side outward.
-   // Previously placed obsidian is ignored so the bounds do not keep expanding.
-   private void expandBoundsAroundObstacles() {
-      int baseY = this.anchor.method_10264();
-
-      for (int attempt = 0; attempt < 64; attempt++) {
-         int outerMinX = this.minX - 1;
-         int outerMaxX = this.maxX + 1;
-         int outerMinZ = this.minZ - 1;
-         int outerMaxZ = this.maxZ + 1;
-         boolean moveMinX = false;
-         boolean moveMaxX = false;
-         boolean moveMinZ = false;
-         boolean moveMaxZ = false;
-
-         for (int y = baseY; y <= baseY + 1; y++) {
-            for (int z = outerMinZ; z <= outerMaxZ; z++) {
-               if (this.isObstacle(new class_2338(outerMinX, y, z))) moveMinX = true;
-               if (this.isObstacle(new class_2338(outerMaxX, y, z))) moveMaxX = true;
-            }
-            for (int x = outerMinX; x <= outerMaxX; x++) {
-               if (this.isObstacle(new class_2338(x, y, outerMinZ))) moveMinZ = true;
-               if (this.isObstacle(new class_2338(x, y, outerMaxZ))) moveMaxZ = true;
+      // Decke oder Boden haengen ohne Kanten in der Luft: dann genau einen Stuetzblock setzen.
+      if (placed == 0) {
+         for (class_2338 pos : open) {
+            if (this.hasSupport(pos) || this.occupied(pos)) continue;
+            class_2338 helper = this.findHelper(pos, inside);
+            if (helper != null && this.tryPlace(helper)) {
+               placed++;
+               break;
             }
          }
-
-         if (!moveMinX && !moveMaxX && !moveMinZ && !moveMaxZ) return;
-         if (moveMinX) this.minX--;
-         if (moveMaxX) this.maxX++;
-         if (moveMinZ) this.minZ--;
-         if (moveMaxZ) this.maxZ++;
+      }
+      if (placed > 0) {
+         this.lastProgress = this.ticks;
+         this.wait = this.delay.getInt();
       }
    }
 
-   private boolean isObstacle(class_2338 pos) {
-      if (this.placedBoxPositions.contains(pos)) return false;
+   // ---------------------------------------------------------------- Form der Box
+
+   /** Alle Bloecke, die der Koerper der Entity beruehrt. */
+   private static Set<class_2338> cells(class_1297 entity) {
+      class_238 box = entity.method_5829();
+      Set<class_2338> cells = new LinkedHashSet<>();
+      int minX = (int)Math.floor(box.field_1323 + 1.0E-4), maxX = (int)Math.floor(box.field_1320 - 1.0E-4);
+      int minY = (int)Math.floor(box.field_1322 + 1.0E-4), maxY = (int)Math.floor(box.field_1325 - 1.0E-4);
+      int minZ = (int)Math.floor(box.field_1321 + 1.0E-4), maxZ = (int)Math.floor(box.field_1324 - 1.0E-4);
+      for (int x = minX; x <= maxX; x++)
+         for (int y = minY; y <= maxY; y++)
+            for (int z = minZ; z <= maxZ; z++) cells.add(new class_2338(x, y, z));
+      return cells;
+   }
+
+   /** Springt jemand, zaehlt der Platz am Boden, sonst waere die Box einen Block zu hoch. */
+   private Set<class_2338> standing(class_1297 entity) {
+      Set<class_2338> body = cells(entity);
+      if (entity.method_24828()) return body;
+      int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+      for (class_2338 p : body) {
+         low = Math.min(low, p.method_10264());
+         high = Math.max(high, p.method_10264());
+      }
+      for (int drop = 0; drop <= 2; drop++) {
+         for (class_2338 p : body) {
+            if (p.method_10264() != low || !this.solid(new class_2338(p.method_10263(), low - drop - 1, p.method_10260()))) continue;
+            int height = Math.min(2, high - low + 1);
+            Set<class_2338> ground = new LinkedHashSet<>();
+            for (class_2338 q : body)
+               for (int y = 0; y < height; y++) ground.add(new class_2338(q.method_10263(), low - drop + y, q.method_10260()));
+            return ground;
+         }
+      }
+      return body;
+   }
+
+   /** Direkt daneben heisst: hoechstens ein Block Abstand, auch schraeg. */
+   private static boolean beside(Set<class_2338> a, Set<class_2338> b) {
+      for (class_2338 p : a)
+         for (class_2338 q : b)
+            if (Math.abs(p.method_10263() - q.method_10263()) <= 1
+               && Math.abs(p.method_10260() - q.method_10260()) <= 1
+               && Math.abs(p.method_10264() - q.method_10264()) <= 1) return true;
+      return false;
+   }
+
+   private Set<class_2338> interior() {
+      Set<class_2338> inside = this.standing(this.target);
+      Set<class_2338> self = this.standing(mc.field_1724);
+      boolean together = beside(inside, self) && this.includeSelf.get();
+      if (together) {
+         inside.addAll(self);
+         this.connect(inside, self);
+      }
+      // Steht ein weiterer Spieler genau da, wo eine Wand hin muss, geht es nur mit ihm zusammen.
+      for (class_1657 other : mc.field_1687.method_18456()) {
+         if (other == mc.field_1724 || other == this.target || !other.method_5805() || other.method_7325()) continue;
+         Set<class_2338> body = cells(other);
+         for (class_2338 wall : this.shell(inside)) {
+            if (body.contains(wall)) {
+               inside.addAll(body);
+               break;
+            }
+         }
+      }
+      return inside;
+   }
+
+   /** Steht man schraeg daneben, wird eine freie Ecke geoeffnet, damit beide wirklich in derselben Box sind. */
+   private void connect(Set<class_2338> inside, Set<class_2338> self) {
+      Set<class_2338> enemy = this.standing(this.target);
+      for (class_2338 p : enemy)
+         for (class_2338 q : self)
+            if (p.equals(q) || Math.abs(p.method_10263() - q.method_10263()) + Math.abs(p.method_10260() - q.method_10260()) <= 1) return;
+      for (class_2338 p : enemy) {
+         for (class_2338 q : self) {
+            if (Math.abs(p.method_10263() - q.method_10263()) != 1 || Math.abs(p.method_10260() - q.method_10260()) != 1) continue;
+            for (class_2338 corner : List.of(new class_2338(p.method_10263(), p.method_10264(), q.method_10260()),
+               new class_2338(q.method_10263(), p.method_10264(), p.method_10260()))) {
+               if (this.free(corner) && this.free(corner.method_10084())) {
+                  inside.add(corner);
+                  inside.add(corner.method_10084());
+                  return;
+               }
+            }
+         }
+      }
+   }
+
+   /** Nur Nachbarn mit gemeinsamer Flaeche, keine Kanten und keine Ecken. */
+   private Set<class_2338> shell(Set<class_2338> inside) {
+      Set<class_2338> walls = new LinkedHashSet<>();
+      for (class_2338 cell : inside) {
+         if (!this.free(cell)) continue;
+         for (class_2350 side : class_2350.values()) {
+            class_2338 wall = cell.method_10093(side);
+            if (!inside.contains(wall)) walls.add(wall);
+         }
+      }
+      return walls;
+   }
+
+   /** Noch offene Stellen; vorhandene feste Bloecke zaehlen als Wand. Von unten nach oben, Decke zuletzt. */
+   private List<class_2338> openShell(Set<class_2338> inside) {
+      List<class_2338> open = new ArrayList<>();
+      for (class_2338 wall : this.shell(inside)) {
+         if (this.replaceable(wall)) open.add(wall);
+      }
+      open.sort(Comparator.comparingInt(class_2338::method_10264));
+      return open;
+   }
+
+   private boolean free(class_2338 pos) {
       class_2680 state = mc.field_1687.method_8320(pos);
-      return !state.method_26215() && !state.method_45474();
+      return state.method_26215() || state.method_45474() || state.method_26220(mc.field_1687, pos).method_1110();
    }
 
-   // Fully closed shell: solid floor, continuous side walls and a complete roof.
-   // The roof is one block lower, while both nearby players remain inside the same open interior.
-   private List<class_2338> getBoxPositions() {
-      List<class_2338> result = new ArrayList<>();
-      int baseX = this.anchor.method_10263();
-      int baseY = this.anchor.method_10264();
-      int baseZ = this.anchor.method_10260();
-      int outerMinX = this.minX - 1;
-      int outerMaxX = this.maxX + 1;
-      int outerMinZ = this.minZ - 1;
-      int outerMaxZ = this.maxZ + 1;
-      for (int x = outerMinX; x <= outerMaxX; x++) {
-         for (int y = baseY - 1; y <= baseY + 2; y++) {
-            for (int z = outerMinZ; z <= outerMaxZ; z++) {
-               boolean shell = x == outerMinX || x == outerMaxX || z == outerMinZ
-                  || z == outerMaxZ || y == baseY - 1 || y == baseY + 2;
-               if (shell) result.add(new class_2338(x, y, z));
-            }
-         }
+   private boolean replaceable(class_2338 pos) {
+      class_2680 state = mc.field_1687.method_8320(pos);
+      return state.method_26215() || state.method_45474();
+   }
+
+   private boolean occupied(class_2338 pos) {
+      for (class_1657 player : mc.field_1687.method_18456()) {
+         if (player.method_5805() && !player.method_7325() && cells(player).contains(pos)) return true;
       }
-      return result;
+      return cells(this.target).contains(pos);
    }
 
-   // Cobwebs are placed in the target's feet and head blocks after the shell is done.
-   private List<class_2338> getWebPositions() {
-      List<class_2338> result = new ArrayList<>();
-      result.add(this.anchor);
-      result.add(this.anchor.method_10084());
-      return result;
+   // ---------------------------------------------------------------- Bauen
+
+   private boolean solid(class_2338 pos) {
+      return !mc.field_1687.method_8320(pos).method_26220(mc.field_1687, pos).method_1110();
    }
 
-   private boolean tryPlace(class_2338 placePos) {
-      class_2680 placeState = mc.field_1687.method_8320(placePos);
-      if (!placeState.method_26215() && !placeState.method_45474()) return false;
-
-      for (class_2350 face : class_2350.values()) {
-         class_2338 neighbor = placePos.method_10093(face);
-         class_2680 neighborState = mc.field_1687.method_8320(neighbor);
-         if (neighborState.method_26220(mc.field_1687, neighbor).method_1110()) continue;
-
-         class_2350 clickedSide = face.method_10153();
-         class_243 hitPosition = class_243.method_24953(neighbor).method_1031(
-            clickedSide.method_10148() * 0.5,
-            clickedSide.method_10164() * 0.5,
-            clickedSide.method_10165() * 0.5
-         );
-         class_3965 hit = new class_3965(hitPosition, clickedSide, neighbor, false);
-         class_1269 result = mc.field_1761.method_2896(mc.field_1724, class_1268.field_5808, hit);
-         if (result.method_23665()) {
-            mc.field_1724.method_6104(class_1268.field_5808);
-            return true;
-         }
+   private boolean hasSupport(class_2338 pos) {
+      for (class_2350 side : class_2350.values()) {
+         if (this.solid(pos.method_10093(side))) return true;
       }
       return false;
    }
 
-   private void restoreSlot() {
-      if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.select(this.previousSlot);
-      this.previousSlot = -1;
+   private class_2338 findHelper(class_2338 pos, Set<class_2338> inside) {
+      class_2338 best = null;
+      double bestDistance = Double.MAX_VALUE;
+      class_243 eye = mc.field_1724.method_33571();
+      for (class_2350 side : class_2350.values()) {
+         class_2338 helper = pos.method_10093(side);
+         if (inside.contains(helper) || !this.replaceable(helper) || this.occupied(helper) || !this.hasSupport(helper)) continue;
+         double distance = eye.method_1025(class_243.method_24953(helper));
+         if (distance < bestDistance) {
+            bestDistance = distance;
+            best = helper;
+         }
+      }
+      return best;
    }
 
-   private void stop(String message) {
-      this.restoreSlot();
-      if (mc.field_1724 != null) {
-         mc.field_1724.method_7353(class_2561.method_43470("[ObsidianBox] " + message), false);
+   private boolean tryPlace(class_2338 pos) {
+      if (!this.replaceable(pos) || this.occupied(pos)) return false;
+      Integer last = this.lastTry.get(pos);
+      if (last != null && this.ticks - last < 4) return false;
+      double maxDistance = this.reach.get() * this.reach.get();
+      for (class_2350 side : class_2350.values()) {
+         class_2338 neighbor = pos.method_10093(side);
+         if (!this.solid(neighbor)) continue;
+         class_2350 clicked = side.method_10153();
+         class_243 hit = class_243.method_24953(neighbor).method_1031(
+            clicked.method_10148() * 0.5, clicked.method_10164() * 0.5, clicked.method_10165() * 0.5);
+         if (mc.field_1724.method_33571().method_1025(hit) > maxDistance) continue;
+         this.lastTry.put(pos, this.ticks);
+         class_1269 result = mc.field_1761.method_2896(mc.field_1724, class_1268.field_5808, new class_3965(hit, clicked, neighbor, false));
+         if (result.method_23665()) {
+            mc.field_1724.method_6104(class_1268.field_5808);
+            return true;
+         }
+         return false;
       }
-      this.target = null;
-      this.anchor = null;
-      this.pendingPosition = null;
-      this.phase = 0;
-      this.pendingTicks = 0;
-      this.idleTicks = 0;
+      return false;
+   }
+
+   /** Liefert true, solange noch Cobwebs gesetzt werden. */
+   private boolean placeWeb() {
+      class_1792 web = class_1802.field_8786;
+      for (class_2338 pos : cells(this.target)) {
+         if (!mc.field_1687.method_8320(pos).method_26215()) continue;
+         Integer last = this.lastTry.get(pos);
+         if (last != null) continue;
+         int slot = InvUtil.ensureHotbar(web);
+         if (slot < 0) return false;
+         InvUtil.select(slot);
+         for (class_2350 side : class_2350.values()) {
+            class_2338 neighbor = pos.method_10093(side);
+            if (!this.solid(neighbor)) continue;
+            class_2350 clicked = side.method_10153();
+            class_243 hit = class_243.method_24953(neighbor).method_1031(
+               clicked.method_10148() * 0.5, clicked.method_10164() * 0.5, clicked.method_10165() * 0.5);
+            this.lastTry.put(pos, this.ticks);
+            if (mc.field_1761.method_2896(mc.field_1724, class_1268.field_5808, new class_3965(hit, clicked, neighbor, false)).method_23665()) {
+               mc.field_1724.method_6104(class_1268.field_5808);
+               return true;
+            }
+            break;
+         }
+      }
+      return false;
    }
 }

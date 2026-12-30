@@ -14,7 +14,7 @@ import net.minecraft.class_332;
 public final class AntiVanishHints extends HudModule {
    private static final int COLOR_UNKNOWN = 0xFF9BA3AE;
 
-   private final NumberSetting maxRows = this.add(new NumberSetting("Max. HUD-Zeilen", 5.0, 3.0, 10.0, 1.0));
+   private final NumberSetting maxRows = this.add(new NumberSetting("Max. HUD-Zeilen", 5.0, 1.0, 40.0, 1.0));
    private final BoolSetting compactMode = this.add(new BoolSetting("Kompaktes HUD", false));
    private final BoolSetting showLegend = this.add(new BoolSetting("Legende anzeigen", true));
    private final BoolSetting showSubtitle = this.add(new BoolSetting("Untertitel anzeigen", true));
