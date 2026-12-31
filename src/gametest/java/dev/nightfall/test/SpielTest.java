@@ -218,7 +218,12 @@ public final class SpielTest implements FabricClientGameTest {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
                   return -1.0F;
                });
-               if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp);
+               String where = context.computeOnClient(mc -> {
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie)
+                     return String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321());
+                  return "weg";
+               });
+               if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
                last = now;
                health = hp;
                if (i == 60) shot(run == 0 ? "dtap" : "tripletap");
@@ -229,7 +234,7 @@ public final class SpielTest implements FabricClientGameTest {
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {
                for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
-                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) obsidian[0]++;
+                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) { obsidian[0]++; say("  Obsidian bei " + x + " " + y + " " + z); }
             });
             float end = context.computeOnClient(mc -> {
                for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();

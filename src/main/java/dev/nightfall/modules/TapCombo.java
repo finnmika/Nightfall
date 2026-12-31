@@ -49,6 +49,7 @@ abstract class TapCombo extends Module {
    private final BoolSetting knockWeapon = this.add(new BoolSetting("Knockback-Waffe wählen", true));
    private final NumberSetting hitReach = this.add(new NumberSetting("Schlag-Reichweite", 3.0, 2.0, 6.0, 0.1));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
+   private final ModeSetting side = this.add(new ModeSetting("Obsidian-Platz", "Rechts vom Gegner", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
    private final NumberSetting crystalPause = this.add(new NumberSetting("Schadenspause (Ticks)", 10.0, 0.0, 30.0, 1.0));
@@ -279,8 +280,8 @@ abstract class TapCombo extends Module {
    }
 
    /**
-    * Bester Platz: hinter dem Gegner, wo er gerade hinfliegt. Bewertet wird der Schaden der Explosion am Gegner,
-    * Plaetze mit zu viel Eigenschaden fallen weg.
+    * Bester Platz: moeglichst genau einen Block neben (oder hinter) dem Gegner, aber nicht in seiner Flugbahn, damit
+    * er das Setzen nicht blockiert. Plaetze mit zu viel Eigenschaden fallen weg.
     */
    private class_2338 findBase(boolean existing) {
       class_746 me = mc.field_1724;
@@ -288,12 +289,19 @@ abstract class TapCombo extends Module {
       double length = Math.max(0.01, Math.hypot(dx, dz));
       dx /= length;
       dz /= length;
+      // Rechts und links aus meiner Sicht.
+      double sx = this.side.is("Hinter dem Gegner") ? dx : this.side.is("Links vom Gegner") ? dz : -dz;
+      double sz = this.side.is("Hinter dem Gegner") ? dz : this.side.is("Links vom Gegner") ? -dx : dx;
+      double wantX = this.target.method_23317() + sx, wantZ = this.target.method_23321() + sz;
+      class_238 body = this.target.method_5829();
+      class_238 path = body.method_18804(new class_243((this.target.method_23317() - this.target.field_6014) * 3.0, 0.0,
+         (this.target.method_23321() - this.target.field_5969) * 3.0));
       int cx = (int)Math.floor(this.target.method_23317()), cz = (int)Math.floor(this.target.method_23321());
       int feet = (int)Math.floor(Math.min(this.target.method_23318(), me.method_23318() + 1.0) + 0.01);
       // Ohne Totem nie einen Platz nehmen, der einen selbst toeten wuerde.
       boolean totem = me.method_6047().method_31574(class_1802.field_8288) || me.method_6079().method_31574(class_1802.field_8288);
       class_2338 best = null;
-      double bestScore = 0.0;
+      double bestScore = Double.NEGATIVE_INFINITY;
       for (int x = -3; x <= 3; x++) {
          for (int z = -3; z <= 3; z++) {
             for (int y = 1; y >= -4; y--) {
@@ -306,8 +314,10 @@ abstract class TapCombo extends Module {
                double own = CombatUtil.crystalSelfDamage(blast);
                if (own > this.maxSelfDamage.get() || !totem && own >= CombatUtil.effectiveHealth(me) - 1.0) continue;
                double score = CombatUtil.explosionDamage(blast, this.target, 6.0);
-               double behind = (blast.field_1352 - this.target.method_23317()) * dx + (blast.field_1350 - this.target.method_23321()) * dz;
-               score += Math.max(-1.0, Math.min(1.5, behind)) * 4.0;
+               if (score < 3.0) continue;
+               score -= Math.hypot(blast.field_1352 - wantX, blast.field_1350 - wantZ) * 25.0;
+               if (!existing && path.method_994(new class_238(pos.method_10263(), pos.method_10264(), pos.method_10260(),
+                  pos.method_10263() + 1.0, pos.method_10264() + 3.0, pos.method_10260() + 1.0))) score -= 40.0;
                if (score <= bestScore) continue;
                if (existing ? Aim.visibleFace(pos, class_2350.field_11036, this.reach.get()) == null && this.onlyVisible.get()
                   : Aim.placement(pos, this.reach.get(), this.onlyVisible.get()) == null) continue;
