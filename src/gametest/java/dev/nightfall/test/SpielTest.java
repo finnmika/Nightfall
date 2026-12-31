@@ -141,10 +141,21 @@ public final class SpielTest implements FabricClientGameTest {
                data[2] = data[0] - mc.field_1724.method_23317(); data[3] = data[1] - mc.field_1724.method_23321();
                data[4] = mc.field_1692.method_5628();
             });
-            context.getInput().pressMouse(0);
+            context.getInput().holdMouse(0);
+            for (int i = 0; i < 4; i++) {
+               context.waitTick();
+               int step = i;
+               context.runOnClient(mc -> {
+                  var cow = mc.field_1687.method_8469((int)data[4]);
+                  say("  Tick " + step + ": Ziel " + (mc.field_1765 == null ? "null" : mc.field_1765.getClass().getSimpleName()) + ", Sprint " + mc.field_1724.method_5624()
+                     + ", Ladung " + mc.field_1724.method_7261(0.5F) + ", Yaw " + mc.field_1724.method_36454()
+                     + (cow == null ? ", Kuh weg" : ", Kuh " + cow.method_23317() + "/" + cow.method_23318() + "/" + cow.method_23321() + " Leben " + ((net.minecraft.class_1309)cow).method_6032()));
+               });
+            }
+            context.getInput().releaseMouse(0);
             context.getInput().releaseKey(options -> options.field_1894);
             context.getInput().releaseKey(options -> options.field_1867);
-            context.waitTicks(9);
+            context.waitTicks(6);
             context.runOnClient(mc -> {
                var cow = mc.field_1687.method_8469((int)data[4]);
                if (cow == null) { say("Kuh weg"); return; }
