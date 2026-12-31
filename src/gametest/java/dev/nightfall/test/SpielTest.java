@@ -118,19 +118,35 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
          // FastMine: Ticks fuer einen Erdblock mit und ohne.
-         for (int run = 0; run < 2; run++) {
+         for (int run = 0; run < 3; run++) {
             server(world, "setblock 8 -59 10 minecraft:dirt");
             look(0.0F, 0.0F);
             context.waitTicks(10);
             if (run == 1) enable(FastMine.class);
+            if (run == 2) set(FastMine.class, "Abbau-Tempo (x)", 20);
             context.runOnClient(mc -> mc.field_1690.field_1886.method_23481(true));
             context.getInput().holdMouse(0);
             int ticks = context.waitFor(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215(), 200);
             context.getInput().releaseMouse(0);
             context.waitTicks(20);
             boolean gone = context.computeOnClient(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215());
-            say("Erde abgebaut " + (run == 1 ? "mit" : "ohne") + " FastMine: " + ticks + " Ticks, bleibt weg: " + gone);
+            say("Erde abgebaut " + (run == 0 ? "ohne FastMine: " : run == 1 ? "FastMine 1,4x: " : "FastMine 20x mit Server-Grenze: ") + ticks + " Ticks, bleibt weg: " + gone);
          }
+         // Ohne Server-Grenze und viel zu schnell: der Server muss ablehnen, das Modul muss auf normal zurueckgehen.
+         set(FastMine.class, "Server-Grenze einhalten", false);
+         server(world, "fill 8 -59 10 8 -59 10 minecraft:oak_planks");
+         look(0.0F, 0.0F);
+         int back = 0;
+         context.getInput().holdMouse(0);
+         boolean air = false;
+         for (int i = 0; i < 160; i++) {
+            context.waitTick();
+            boolean now = context.computeOnClient(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215());
+            if (air && !now) back++;
+            air = now;
+         }
+         context.getInput().releaseMouse(0);
+         say("Ohne Grenze mit 20x: Block kam " + back + "x zurueck, am Ende weg: " + air);
          disable(FastMine.class);
 
          // 2. Bilder der neuen Effekte.
