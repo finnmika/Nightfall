@@ -188,8 +188,8 @@ public final class SpielTest implements FabricClientGameTest {
          context.waitTicks(10);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 3; run++) {
-            Class<? extends Module> type = run == 0 ? DTap.class : TripleTap.class;
+         for (int run = 0; run < 4; run++) {
+            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
             server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
@@ -205,15 +205,18 @@ public final class SpielTest implements FabricClientGameTest {
             enable(type);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
-            if (run > 0) set(type, "Pause zwischen den 2 Kristallen (Ticks)", run == 1 ? 0 : 10);
+            boolean weak = run > 1;
+            say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
+            if (weak) context.getInput().holdKey(options -> options.field_1894);
             context.runOnClient(mc -> {
+               if (weak) mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
                boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
                say("  Combo gestartet: " + taken + ", Ziel " + mc.field_1692);
             });
             String last = "";
             float health = 1000.0F;
             for (int i = 0; i < 160; i++) {
-               String now = run == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
                float hp = context.computeOnClient(mc -> {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
                   return -1.0F;
@@ -226,10 +229,11 @@ public final class SpielTest implements FabricClientGameTest {
                if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
                last = now;
                health = hp;
-               if (i == 60) shot(run == 0 ? "dtap" : "tripletap");
+               if (i == 5 && run < 2) shot(run == 0 ? "dtap" : "tripletap");
                if (now.equals("fertig") && i > 2) break;
                context.waitTick();
             }
+            if (weak) context.getInput().releaseKey(options -> options.field_1894);
             context.waitTicks(5);
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {

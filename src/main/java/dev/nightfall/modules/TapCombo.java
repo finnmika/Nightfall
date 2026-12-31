@@ -51,6 +51,7 @@ abstract class TapCombo extends Module {
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
    private final ModeSetting side = this.add(new ModeSetting("Obsidian-Platz", "Rechts vom Gegner", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
+   private final NumberSetting minHeight = this.add(new NumberSetting("Mindest-Flughöhe vor dem Kristall", 0.6, 0.0, 1.1, 0.1));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
    private final NumberSetting crystalPause = this.add(new NumberSetting("Schadenspause (Ticks)", 10.0, 0.0, 30.0, 1.0));
    private final NumberSetting maxSelfDamage = this.add(new NumberSetting("Höchster Eigenschaden", 12.0, 0.0, 40.0, 1.0));
@@ -70,6 +71,8 @@ abstract class TapCombo extends Module {
    private class_2338 base;
    private boolean crystalPlaced;
    private int sincePlaced;
+   private double startHeight;
+   private int sinceStart;
    /** Gerade gezuendeter Kristall. Der Client zeigt ihn noch kurz, auf dem Server ist er schon weg. */
    private class_1511 exploded;
    private int sinceExploded;
@@ -120,6 +123,8 @@ abstract class TapCombo extends Module {
       this.wait = 0;
       this.sinceDamage = 100;
       this.exploded = null;
+      this.startHeight = living.method_23318();
+      this.sinceStart = 0;
       this.base = null;
       this.crystalPlaced = false;
       this.aimed = null;
@@ -210,6 +215,7 @@ abstract class TapCombo extends Module {
       this.keyDown = down;
       if (this.target == null) return;
       this.sinceDamage++;
+      this.sinceStart++;
       if (this.exploded != null && ++this.sinceExploded > 20) this.exploded = null;
       if (mc.field_1755 != null || !me.method_5805()) {
          this.stop(null);
@@ -253,6 +259,12 @@ abstract class TapCombo extends Module {
          if (this.knockWeapon.get()) this.selectKnockback();
       }
       boolean ready = this.aim(this.target, Aim.center(this.target));
+      // Ist der Gegner in der Luft nicht mehr zu erreichen, ohne den Schlag mit Obsidian und Kristallen weitermachen.
+      if (this.index > 0 && Aim.reachTo(this.target) > this.hitReach.get() && this.sinceDamage >= this.crystalPause.getInt() + 2) {
+         this.next();
+         return;
+      }
+      // Der erste Schlag wartet nie auf die Aufladung: hoch fliegt der Gegner auch ohne.
       // Vor dem zweiten Schlag die Schadenspause abwarten, sonst zaehlt er nicht.
       if (!ready || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
       class_746 me = mc.field_1724;
@@ -292,7 +304,8 @@ abstract class TapCombo extends Module {
       // Rechts und links aus meiner Sicht.
       double sx = this.side.is("Hinter dem Gegner") ? dx : this.side.is("Links vom Gegner") ? dz : -dz;
       double sz = this.side.is("Hinter dem Gegner") ? dz : this.side.is("Links vom Gegner") ? -dx : dx;
-      double wantX = this.target.method_23317() + sx, wantZ = this.target.method_23321() + sz;
+      // Ein kleines Stueck in Flugrichtung, dann drueckt die Explosion den Gegner nicht aus der Reichweite.
+      double wantX = this.target.method_23317() + sx + dx * 0.6, wantZ = this.target.method_23321() + sz + dz * 0.6;
       class_238 body = this.target.method_5829();
       class_238 path = body.method_18804(new class_243((this.target.method_23317() - this.target.field_6014) * 3.0, 0.0,
          (this.target.method_23321() - this.target.field_5969) * 3.0));
@@ -405,6 +418,9 @@ abstract class TapCombo extends Module {
          boolean waiting = SPAWN.equals(this.aimed);
          if (!this.aim(crystal, Aim.center(crystal)) && !waiting) return;
          boolean bonus = this.followsHit();
+         // Erster Kristall: erst zuenden, wenn der Gegner hoch genug fliegt. Hebt er nicht ab, geht es nach 12 Ticks weiter.
+         boolean first = this.steps.indexOf(Step.CRYSTAL) == this.index;
+         if (first && this.sinceStart < 12 && this.target.method_23318() - this.startHeight < this.minHeight.get()) return;
          if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < (second ? this.pairPause : this.crystalPause).getInt()) return;
          Aim.attack(crystal);
          this.exploded = crystal;
