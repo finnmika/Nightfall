@@ -62,7 +62,9 @@ public final class NightfallGuiScreen extends class_437 {
    private long lastNinoSecretClick;
    private boolean ninoSecretUnlocked;
    private String searchQuery = "";
-   private boolean searchFocused;
+   /** Beim Oeffnen kann man sofort lostippen. */
+   private boolean searchFocused = true;
+   private boolean guiKeyReleased;
    private boolean favoritesOnly;
    private Module bindingModule;
    private KeySetting bindingSetting;
@@ -175,7 +177,16 @@ public final class NightfallGuiScreen extends class_437 {
          }
       } else if (this.editingColor == null && this.editingString == null && this.editingMessages == null && this.editingList == null && this.editingEntities == null) {
          if (this.searchFocused) {
-            if (key == 256 || key == 257 || key == 335) {
+            // Die noch gedrueckte Oeffnen-Taste darf weder tippen noch das Menue gleich wieder schliessen.
+            if (key == Config.guiKey && !this.guiKeyReleased) return true;
+            if (key == 256 && this.searchQuery.isEmpty() || key == Config.guiKey && (this.searchQuery.isEmpty() || keyText(key) == null)) {
+               this.method_25419();
+               return true;
+            } else if (key == 256 || key == 257 || key == 335) {
+               if (key == 256) {
+                  this.searchQuery = "";
+                  this.scroll = 0;
+               }
                this.searchFocused = false;
                return true;
             } else if (key == 259) {
@@ -432,6 +443,7 @@ public final class NightfallGuiScreen extends class_437 {
    public void method_25394(class_332 ctx, int mx, int my, float delta) {
       class_310 mc = class_310.method_1551();
       long h = mc.method_22683().method_4490();
+      if (!this.guiKeyReleased) this.guiKeyReleased = GLFW.glfwGetKey(h, Config.guiKey) != GLFW.GLFW_PRESS;
       boolean left = GLFW.glfwGetMouseButton(h, 0) == 1;
       boolean right = GLFW.glfwGetMouseButton(h, 1) == 1;
       boolean click = left && !this.prevLeft;
@@ -2046,7 +2058,7 @@ public final class NightfallGuiScreen extends class_437 {
       box(ctx, cx + 8, py + 8, searchW, searchH, small, theme.slot);
       boolean searchOver = inside(mx, my, cx + 8, py + 8, searchW, searchH);
       boolean favOver = inside(mx, my, cx + 12 + searchW, py + 8, favW, searchH);
-      String shown = this.searchQuery.isEmpty() && !this.searchFocused ? "Modul suchen"
+      String shown = this.searchQuery.isEmpty() ? (this.searchFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_ " : "") + "Modul suchen"
          : this.searchQuery + (this.searchFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
       fitLabel(ctx, shown, cx + 15, py + 8 + searchH / 2, searchW - 14, t, this.searchQuery.isEmpty() ? theme.dim : theme.ink, false);
       box(ctx, cx + 12 + searchW, py + 8, favW, searchH, small, this.favoritesOnly ? accent : theme.slot);

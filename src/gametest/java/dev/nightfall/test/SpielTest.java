@@ -395,6 +395,12 @@ public final class SpielTest implements FabricClientGameTest {
          disable(FreecamController.class);
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
          context.waitTicks(20);
+         // Direkt tippen: muss ohne Klick in der Suche landen.
+         for (int key : new int[]{84, 65, 80}) context.getInput().pressKey(key);
+         context.waitTicks(3);
+         shot("menue-suche");
+         context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
+         context.waitTicks(10);
          shot("menue");
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);

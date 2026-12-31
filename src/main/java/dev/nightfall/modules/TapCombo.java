@@ -273,6 +273,8 @@ abstract class TapCombo extends Module {
       dz /= length;
       int cx = (int)Math.floor(this.target.method_23317()), cz = (int)Math.floor(this.target.method_23321());
       int feet = (int)Math.floor(Math.min(this.target.method_23318(), me.method_23318() + 1.0) + 0.01);
+      // Ohne Totem nie einen Platz nehmen, der einen selbst toeten wuerde.
+      boolean totem = me.method_6047().method_31574(class_1802.field_8288) || me.method_6079().method_31574(class_1802.field_8288);
       class_2338 best = null;
       double bestScore = 0.0;
       for (int x = -3; x <= 3; x++) {
@@ -284,7 +286,8 @@ abstract class TapCombo extends Module {
                if (!this.roomAbove(pos)) continue;
                class_243 blast = new class_243(pos.method_10263() + 0.5, pos.method_10264() + 1.0, pos.method_10260() + 0.5);
                if (me.method_33571().method_1022(blast) > this.reach.get()) continue;
-               if (CombatUtil.explosionDamage(blast, me, 6.0) > this.maxSelfDamage.get()) continue;
+               double own = CombatUtil.crystalSelfDamage(blast);
+               if (own > this.maxSelfDamage.get() || !totem && own >= CombatUtil.effectiveHealth(me) - 1.0) continue;
                double score = CombatUtil.explosionDamage(blast, this.target, 6.0);
                double behind = (blast.field_1352 - this.target.method_23317()) * dx + (blast.field_1350 - this.target.method_23321()) * dz;
                score += Math.max(-1.0, Math.min(1.5, behind)) * 4.0;
