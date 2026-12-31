@@ -133,6 +133,40 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "fill 5 -60 11 14 -56 14 minecraft:air");
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
+         // ObsidianBox, wenn Stellen nicht erreichbar sind: zu weit weg, dann Gegner auf einem Podest.
+         for (int run = 0; run < 2; run++) {
+            server(world, "kill @e[type=minecraft:zombie]");
+            server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
+            if (run == 1) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
+            server(world, "summon minecraft:zombie 9.5 " + (run == 0 ? "-60" : "-58") + " 13.5 {NoAI:1b}");
+            server(world, "tp @a 9.5 -60 " + (run == 0 ? "6.5" : "9.5") + " 0 10");
+            context.waitTicks(10);
+            context.runOnClient(mc -> { ModuleManager.get(ObiTrapBot.class).jumps = 0; ModuleManager.get(ObiTrapBot.class).steps = 0; });
+            enable(ObiTrapBot.class);
+            context.runOnClient(mc -> {
+               for (var entity : mc.field_1687.method_18112())
+                  if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
+            });
+            int needed = 0;
+            while (needed < 200 && ModuleManager.get(ObiTrapBot.class).isEnabled()) { context.waitTick(); needed++; }
+            context.waitTicks(5);
+            int height = run == 0 ? -60 : -58;
+            String result = context.computeOnClient(mc -> {
+               int walls = 0;
+               for (int[] p : new int[][]{{8, 0, 13}, {10, 0, 13}, {9, 0, 12}, {9, 0, 14}, {8, 1, 13}, {10, 1, 13}, {9, 1, 12}, {9, 1, 14}, {9, 2, 13}})
+                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(p[0], height + p[1], p[2])).method_27852(net.minecraft.class_2246.field_10540)) walls++;
+               return walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
+            });
+            say("  Box " + (run == 0 ? "zu weit weg" : "auf Podest") + ": " + result + ", " + needed + " Ticks, Spruenge "
+               + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);
+            disable(ObiTrapBot.class);
+         }
+         server(world, "kill @e[type=minecraft:zombie]");
+         server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
+         server(world, "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(5);
+
          // Bewegungsgrenze: Fly mit 500 Bloecken pro Sekunde darf hoechstens 9 pro Tick machen.
          enable(Fly.class);
          set(Fly.class, "Speed (b/s)", 500);

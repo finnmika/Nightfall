@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Aim;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.MoveKeys;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,6 +32,7 @@ import net.minecraft.class_238;
 import net.minecraft.class_243;
 import net.minecraft.class_2680;
 import net.minecraft.class_3965;
+import net.minecraft.class_746;
 
 /**
  * Schliesst das Ziel so eng wie moeglich in Obsidian ein.
@@ -50,6 +52,7 @@ public final class ObiTrapBot extends Module {
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", true));
    private final ModeSetting webs = this.add(new ModeSetting("Cobwebs", "Zuerst", "Zuerst", "Danach", "Aus"));
    private final BoolSetting blockHit = this.add(new BoolSetting("Schlag nicht durchlassen", true));
+   private final ModeSetting help = this.add(new ModeSetting("Wenn ein Block nicht geht", "Hüpfen und hinlaufen", "Hüpfen und hinlaufen", "Nur hüpfen", "Nur hinlaufen", "Nichts"));
    private final BoolSetting stayOn = this.add(new BoolSetting("Danach angeschaltet lassen", false));
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Sek.)", 8.0, 2.0, 60.0, 1.0));
 
@@ -67,6 +70,12 @@ public final class ObiTrapBot extends Module {
    private int closedTicks;
    private int lastProgress;
    private final Map<class_2338, Integer> lastTry = new HashMap<>();
+   private final Map<class_2338, Integer> tries = new HashMap<>();
+   private final MoveKeys keys = new MoveKeys();
+   private int stuck;
+   /** Wie oft gehuepft und wie viele Ticks gelaufen wurde, fuer den Spieltest. */
+   public int jumps;
+   public int steps;
 
    public ObiTrapBot() {
       super("ObsidianBox", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Stehst du direkt daneben, wirst du mit eingeboxt.", Category.COMBAT);
@@ -107,6 +116,9 @@ public final class ObiTrapBot extends Module {
       this.closedTicks = 0;
       this.lastProgress = 0;
       this.lastTry.clear();
+      this.tries.clear();
+      this.keys.release();
+      this.stuck = 0;
    }
 
    private void finish(String message) {
@@ -155,6 +167,7 @@ public final class ObiTrapBot extends Module {
       Set<class_2338> inside = this.interior();
       List<class_2338> open = this.openShell(inside);
       if (open.isEmpty()) {
+         this.keys.release();
          // Kurz warten: Lehnt der Server einen Block ab, taucht die Luecke wieder auf.
          if (++this.closedTicks < 5) return;
          if (this.webs.is("Danach") && this.placeWeb()) return;
@@ -191,6 +204,7 @@ public final class ObiTrapBot extends Module {
             }
          }
       }
+      this.helpOut(open);
       if (placed > 0) {
          this.lastProgress = this.ticks;
          this.wait = this.delay.getInt();
@@ -206,6 +220,7 @@ public final class ObiTrapBot extends Module {
          this.aimedHit = null;
          if (this.replaceable(pos) && !this.occupied(pos)) {
             this.lastTry.put(pos, this.ticks);
+            this.tries.merge(pos, 1, Integer::sum);
             if (Aim.use(hit)) {
                this.lastProgress = this.ticks;
                this.wait = this.delay.getInt();
@@ -233,11 +248,66 @@ public final class ObiTrapBot extends Module {
             }
          }
       }
+      this.helpOut(open);
       if (next == null) return;
       this.rememberView();
       Aim.look(nextHit.method_17784());
       this.aimedAt = next;
       this.aimedHit = nextHit;
+   }
+
+   /**
+    * Kommt man an eine Stelle nicht ran (zu weit, zu hoch, ich stehe im Weg oder der Server lehnt sie immer wieder ab),
+    * hilft huepfen oder ein Stueck laufen. Sobald wieder ein Block geht, wird losgelassen.
+    */
+   private void helpOut(List<class_2338> open) {
+      class_2338 problem = null;
+      for (class_2338 pos : open) {
+         boolean refused = this.tries.getOrDefault(pos, 0) >= 3;
+         Integer last = this.lastTry.get(pos);
+         if (!refused && last != null && this.ticks - last < 4) continue;
+         if (!refused && !this.occupied(pos) && Aim.placement(pos, this.reach.get(), this.onlyVisible.get()) != null) {
+            // Hier geht noch etwas ohne Hilfe.
+            this.stuck = 0;
+            this.keys.release();
+            return;
+         }
+         if (problem == null && this.replaceable(pos)) problem = pos;
+      }
+      if (problem == null || this.help.is("Nichts")) {
+         this.keys.release();
+         return;
+      }
+      // Kurz abwarten, oft loest es sich von selbst.
+      if (++this.stuck < 3) return;
+      class_746 me = mc.field_1724;
+      class_243 eye = me.method_33571(), middle = class_243.method_24953(problem);
+      double dx = middle.field_1352 - eye.field_1352, dy = middle.field_1351 - eye.field_1351, dz = middle.field_1350 - eye.field_1350;
+      double flat = Math.hypot(dx, dz), limit = this.reach.get() - 0.2;
+      boolean mayJump = !this.help.is("Nur hinlaufen"), mayWalk = !this.help.is("Nur hüpfen");
+      boolean inWay = cells(me).contains(problem);
+      boolean tooFar = Math.sqrt(flat * flat + dy * dy) > limit;
+      // Am hoechsten Punkt des Sprungs sind die Augen gut 1,2 Bloecke hoeher.
+      boolean jumpReaches = Math.hypot(flat, dy - 1.2) <= limit;
+      boolean jump = mayJump && (!tooFar && !inWay || tooFar && dy > 0.5 && jumpReaches || !mayWalk || flat < 1.0);
+      this.keys.release();
+      if (jump) {
+         if (me.method_24828()) this.jumps++;
+         this.keys.set(mc.field_1690.field_1903, true);
+         return;
+      }
+      if (!mayWalk) return;
+      this.rememberView();
+      Aim.look(inWay ? this.target.method_33571() : middle);
+      // Steh ich selbst im Weg, rueckwaerts vom Gegner weg. Nie ueber eine Kante laufen.
+      double turn = inWay ? -1.0 : 1.0;
+      double tx = inWay ? this.target.method_23317() - me.method_23317() : dx, tz = inWay ? this.target.method_23321() - me.method_23321() : dz;
+      double length = Math.max(0.01, Math.hypot(tx, tz));
+      class_2338 ahead = class_2338.method_49637(me.method_23317() + turn * tx / length, me.method_23318() - 0.5, me.method_23321() + turn * tz / length);
+      if (!this.solid(ahead) && !this.solid(ahead.method_10074()) && !this.solid(ahead.method_10084())) return;
+      this.steps++;
+      this.keys.set(inWay ? mc.field_1690.field_1881 : mc.field_1690.field_1894, true);
+      if (me.field_5976 && mayJump) this.keys.set(mc.field_1690.field_1903, true);
    }
 
    private class_3965 canAim(class_2338 pos) {
@@ -419,6 +489,7 @@ public final class ObiTrapBot extends Module {
             clicked.method_10148() * 0.5, clicked.method_10164() * 0.5, clicked.method_10165() * 0.5);
          if (mc.field_1724.method_33571().method_1025(hit) > maxDistance) continue;
          this.lastTry.put(pos, this.ticks);
+         this.tries.merge(pos, 1, Integer::sum);
          class_1269 result = mc.field_1761.method_2896(mc.field_1724, class_1268.field_5808, new class_3965(hit, clicked, neighbor, false));
          if (result.method_23665()) {
             mc.field_1724.method_6104(class_1268.field_5808);
