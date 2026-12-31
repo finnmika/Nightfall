@@ -141,7 +141,18 @@ public final class SpielTest implements FabricClientGameTest {
                data[2] = data[0] - mc.field_1724.method_23317(); data[3] = data[1] - mc.field_1724.method_23321();
                data[4] = mc.field_1692.method_5628();
             });
-            context.getInput().holdMouse(0);
+            context.runOnClient(mc -> {
+               // Ohne echtes Fenster sperrt Minecraft den ersten Klick nach dem Einfangen der Maus (field_1771 = 10000).
+               try {
+                  Field block = class_310.class.getDeclaredField("field_1771");
+                  block.setAccessible(true);
+                  say("  Klicksperre " + block.getInt(mc) + ", Maus gefangen " + mc.field_1729.method_1613());
+                  block.setInt(mc, 0);
+               } catch (ReflectiveOperationException error) {
+                  say("  Klicksperre: " + error);
+               }
+               net.minecraft.class_304.method_1420(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mc.field_1690.field_1886));
+            });
             for (int i = 0; i < 4; i++) {
                context.waitTick();
                int step = i;
@@ -152,7 +163,6 @@ public final class SpielTest implements FabricClientGameTest {
                      + (cow == null ? ", Kuh weg" : ", Kuh " + cow.method_23317() + "/" + cow.method_23318() + "/" + cow.method_23321() + " Leben " + ((net.minecraft.class_1309)cow).method_6032()));
                });
             }
-            context.getInput().releaseMouse(0);
             context.getInput().releaseKey(options -> options.field_1894);
             context.getInput().releaseKey(options -> options.field_1867);
             context.waitTicks(6);
