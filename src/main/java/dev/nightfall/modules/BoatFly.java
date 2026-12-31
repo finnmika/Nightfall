@@ -1,5 +1,6 @@
 package dev.nightfall.modules;
 
+import dev.nightfall.util.MoveGuard;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
@@ -13,6 +14,7 @@ public final class BoatFly extends Module {
    private final BoolSetting noclip = this.add(new BoolSetting("Noclip", true));
    private final BoolSetting hover = this.add(new BoolSetting("Hover", true));
    private final BoolSetting lockYaw = this.add(new BoolSetting("Blickrichtung sperren", true));
+   private final BoolSetting serverLimit = this.add(new BoolSetting("Server-Grenze einhalten", true));
 
    private class_1297 lastBoat;
    private boolean previousNoGravity;
@@ -75,7 +77,7 @@ public final class BoatFly extends Module {
          vy = boat.method_18798().field_1351;
       }
 
-      boat.method_18800(vx, vy, vz);
+      boat.method_18799(MoveGuard.limit(vx, vy, vz, MoveGuard.PLAYER, this.serverLimit.get()));
    }
 
    @Override

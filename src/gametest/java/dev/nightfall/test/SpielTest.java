@@ -117,6 +117,23 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "fill 5 -60 11 14 -56 14 minecraft:air");
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
+         // Bewegungsgrenze: Fly mit 500 Bloecken pro Sekunde darf hoechstens 9 pro Tick machen.
+         enable(Fly.class);
+         set(Fly.class, "Speed (b/s)", 500);
+         context.getInput().holdKey(options -> options.field_1894);
+         double fastest = 0.0, lastZ = context.computeOnClient(mc -> mc.field_1724.method_23321());
+         for (int i = 0; i < 8; i++) {
+            context.waitTick();
+            double z = context.computeOnClient(mc -> mc.field_1724.method_23321());
+            fastest = Math.max(fastest, Math.abs(z - lastZ));
+            lastZ = z;
+         }
+         context.getInput().releaseKey(options -> options.field_1894);
+         say("Fly 500 b/s mit Server-Grenze: " + fastest + " Bloecke pro Tick");
+         disable(Fly.class);
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(20);
+
          // KnockDisplacement: Flugrichtung einer Kuh messen. Positiv = nach rechts.
          String[][] cases = {{"aus", "0"}, {"Rechts", "60"}, {"Links", "60"}, {"Rechts", "90"}, {"Links", "120"}, {"Zur Gefahr (Lava, Abgrund)", "60"}};
          server(world, "kill @e[type=minecraft:cow]");
@@ -142,16 +159,13 @@ public final class SpielTest implements FabricClientGameTest {
                data[4] = mc.field_1692.method_5628();
             });
             context.runOnClient(mc -> {
-               // Ohne echtes Fenster sperrt Minecraft den ersten Klick nach dem Einfangen der Maus (field_1771 = 10000).
-               try {
-                  Field block = class_310.class.getDeclaredField("field_1771");
-                  block.setAccessible(true);
-                  say("  Klicksperre " + block.getInt(mc) + ", Maus gefangen " + mc.field_1729.method_1613());
-                  block.setInt(mc, 0);
-               } catch (ReflectiveOperationException error) {
-                  say("  Klicksperre: " + error);
+               // Wie ein Mausklick: erst das Ereignis vor dem Schlag, sonst der normale Schlag.
+               boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
+               if (!taken) {
+                  mc.field_1761.method_2918(mc.field_1724, mc.field_1692);
+                  mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
                }
-               net.minecraft.class_304.method_1420(net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mc.field_1690.field_1886));
+               say("  uebernommen: " + taken);
             });
             for (int i = 0; i < 4; i++) {
                context.waitTick();

@@ -31,7 +31,8 @@
     "PrivatScoreboardMixin",
     "KeyBindingAccessor",
     "GhostSkinBodyMixin",
-    "BlockBreakingAccessor"
+    "BlockBreakingAccessor",
+    "ServerPositionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

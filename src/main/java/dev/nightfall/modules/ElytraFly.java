@@ -1,5 +1,6 @@
 package dev.nightfall.modules;
 
+import dev.nightfall.util.MoveGuard;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
@@ -14,6 +15,7 @@ public final class ElytraFly extends Module {
    private final NumberSetting turbo = this.add(new NumberSetting("Turbo mit Sprint-Taste (x)", 2.0, 1.0, 20.0, 0.1));
    private final BoolSetting hover = this.add(new BoolSetting("Höhe halten", false));
    private final BoolSetting stop = this.add(new BoolSetting("Ohne Taste anhalten", false));
+   private final BoolSetting serverLimit = this.add(new BoolSetting("Server-Grenze einhalten", true));
 
    public ElytraFly() {
       super("ElytraFly", "Steuert den Gleitflug: WASD, Space hoch, Shift runter.", Category.MOVEMENT);
@@ -31,7 +33,7 @@ public final class ElytraFly extends Module {
          double x = direction.method_1027() > 0.0 ? direction.field_1352 * horizontalSpeed : (this.stop.get() ? 0.0 : velocity.field_1352);
          double z = direction.method_1027() > 0.0 ? direction.field_1350 * horizontalSpeed : (this.stop.get() ? 0.0 : velocity.field_1350);
          double y = mc.field_1690.field_1903.method_1434() ? verticalSpeed : (mc.field_1690.field_1832.method_1434() ? -verticalSpeed : (this.hover.get() ? 0.0 : velocity.field_1351));
-         player.method_18800(x, y, z);
+         player.method_18799(MoveGuard.limit(x, y, z, MoveGuard.ELYTRA, this.serverLimit.get()));
       }
    }
 }

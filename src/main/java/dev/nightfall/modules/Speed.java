@@ -1,5 +1,6 @@
 package dev.nightfall.modules;
 
+import dev.nightfall.util.MoveGuard;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
@@ -14,6 +15,7 @@ public class Speed extends Module {
    private final BoolSetting onlyGround = this.add(new BoolSetting("Only Ground", false));
    private final BoolSetting inWater = this.add(new BoolSetting("Auch im Wasser", false));
    private final BoolSetting autoJump = this.add(new BoolSetting("Automatisch springen", false));
+   private final BoolSetting serverLimit = this.add(new BoolSetting("Server-Grenze einhalten", true));
 
    public Speed() {
       super("Speed", "Erhoeht die Laufgeschwindigkeit (nur bei Bewegung).", Category.MOVEMENT);
@@ -29,7 +31,7 @@ public class Speed extends Module {
                double s = 0.2806 * this.multiplier.get();
                class_243 vel = p.method_18798();
                double vy = this.autoJump.get() && p.method_24828() ? 0.42 : vel.field_1351;
-               p.method_18800(dir.field_1352 * s, vy, dir.field_1350 * s);
+               p.method_18799(MoveGuard.limit(dir.field_1352 * s, vy, dir.field_1350 * s, MoveGuard.PLAYER, this.serverLimit.get()));
             }
          }
       }
