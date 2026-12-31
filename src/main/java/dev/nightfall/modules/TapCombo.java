@@ -50,10 +50,10 @@ abstract class TapCombo extends Module {
    private final KeySetting key = this.add(new KeySetting("Start-Taste", 71));
    private final ModeSetting weapon = this.add(new ModeSetting("Waffe", "Wenig Rückstoß", "Wenig Rückstoß", "Knockback-Waffe", "In der Hand"));
    private final BoolSetting noSprint = this.add(new BoolSetting("Schlag ohne Sprint-Rückstoß", true));
-   private final BoolSetting follow = this.add(new BoolSetting("Dem Gegner hinterherlaufen", true));
+   private final BoolSetting follow = this.add(new BoolSetting("Abstand automatisch halten", true));
    private final NumberSetting hitReach = this.add(new NumberSetting("Schlag-Reichweite", 3.0, 2.0, 6.0, 0.1));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
-   private final ModeSetting side = this.add(new ModeSetting("Obsidian-Platz", "Rechts vom Gegner", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
+   private final ModeSetting side;
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting minHeight = this.add(new NumberSetting("Mindest-Flughöhe vor dem Kristall", 0.6, 0.0, 1.1, 0.1));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
@@ -62,7 +62,6 @@ abstract class TapCombo extends Module {
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Ticks pro Schritt)", 30.0, 5.0, 100.0, 1.0));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", false));
    private final BoolSetting mobs = this.add(new BoolSetting("Auch bei Mobs", false));
-   private final NumberSetting pairPause;
    private final List<Step> steps;
    private class_1309 target;
    private int index;
@@ -88,10 +87,10 @@ abstract class TapCombo extends Module {
    private Object aimed;
    private class_3965 aimedHit;
 
-   protected TapCombo(String name, String description, double pairPause, Step... steps) {
+   protected TapCombo(String name, String description, String place, Step... steps) {
       super(name, description, Category.COMBAT);
       this.steps = List.of(steps);
-      this.pairPause = this.add(new NumberSetting("Pause zwischen den 2 Kristallen (Ticks)", pairPause, 0.0, 30.0, 1.0));
+      this.side = this.add(new ModeSetting("Platz für Obsidian", place, "Beste Stelle", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
       if (ALL.isEmpty()) {
          ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
             for (TapCombo combo : ALL) {
@@ -195,15 +194,24 @@ abstract class TapCombo extends Module {
       me.method_5728(true);
    }
 
-   /** Laeuft dem Gegner bis zum letzten Schlag hinterher, damit er in Reichweite bleibt. */
+   /**
+    * Laeuft dem Gegner hinterher, damit er in Reichweite bleibt, und haelt rechtzeitig an. Weil die Kombi zum
+    * Obsidian schaut, wuerde man mit gedrueckter Vorwaerts-Taste sonst auf den Block laufen und den Kristall blockieren.
+    */
    private void chase() {
+      if (!this.follow.get()) return;
       boolean hitComing = false;
       for (int i = Math.max(1, this.index); i < this.steps.size(); i++) if (this.steps.get(i) == Step.HIT) hitComing = true;
-      if (this.follow.get() && hitComing && Aim.reachTo(this.target) > 1.8) {
-         mc.field_1690.field_1894.method_23481(true);
+      double distance = Aim.reachTo(this.target);
+      boolean atBlock = this.base != null && Math.hypot(this.base.method_10263() + 0.5 - mc.field_1724.method_23317(),
+         this.base.method_10260() + 0.5 - mc.field_1724.method_23321()) < 2.2;
+      double keep = hitComing ? 1.8 : 2.5;
+      if (atBlock || distance < keep) {
+         mc.field_1690.field_1894.method_23481(false);
          this.walking = true;
       } else {
-         this.stopWalking();
+         mc.field_1690.field_1894.method_23481(true);
+         this.walking = true;
       }
    }
 
@@ -217,11 +225,6 @@ abstract class TapCombo extends Module {
    /** Wie viele Schlaege der letzten Kombi wirklich rausgingen, fuer den Spieltest. */
    public int hits() {
       return this.hits;
-   }
-
-   /** Der naechste Schritt ist ein Schlag in die Luft. */
-   private boolean hitFollows() {
-      return this.index + 1 < this.steps.size() && this.steps.get(this.index + 1) == Step.HIT;
    }
 
    private void stop(String message) {
@@ -378,7 +381,8 @@ abstract class TapCombo extends Module {
       double ahead = hitLater ? 1.6 : 0.6;
       double wantX = this.target.method_23317() + sx + dx * ahead, wantZ = this.target.method_23321() + sz + dz * ahead;
       class_238 body = this.target.method_5829();
-      class_238 path = body.method_18804(new class_243((this.target.method_23317() - this.target.field_6014) * 3.0, 0.0,
+      // Direkt nach dem Schlag weiss der Client noch nichts vom Flug, deshalb mindestens gut einen Block in Schlagrichtung.
+      class_238 path = body.method_18804(new class_243(dx * 1.2, 0.0, dz * 1.2)).method_18804(new class_243((this.target.method_23317() - this.target.field_6014) * 3.0, 0.0,
          (this.target.method_23321() - this.target.field_5969) * 3.0));
       int cx = (int)Math.floor(this.target.method_23317()), cz = (int)Math.floor(this.target.method_23321());
       int feet = (int)Math.floor(Math.min(this.target.method_23318(), me.method_23318() + 1.0) + 0.01);
@@ -399,7 +403,13 @@ abstract class TapCombo extends Module {
                if (own > this.maxSelfDamage.get() || !totem && own >= CombatUtil.effectiveHealth(me) - 1.0) continue;
                double score = CombatUtil.explosionDamage(blast, this.target, 6.0);
                if (score < 3.0) continue;
-               score -= Math.hypot(blast.field_1352 - wantX, blast.field_1350 - wantZ) * 25.0;
+               if (this.side.is("Beste Stelle")) {
+                  // Meisten Schaden dort, wo der Gegner gleich ist. Neben oder hinter ihm ist gleich gut.
+                  double ax = this.target.method_23317() + dx * ahead, az = this.target.method_23321() + dz * ahead;
+                  score -= Math.hypot(blast.field_1352 - ax, blast.field_1350 - az) * 10.0;
+               } else {
+                  score -= Math.hypot(blast.field_1352 - wantX, blast.field_1350 - wantZ) * 25.0;
+               }
                if (!existing && path.method_994(new class_238(pos.method_10263(), pos.method_10264(), pos.method_10260(),
                   pos.method_10263() + 1.0, pos.method_10264() + 3.0, pos.method_10260() + 1.0))) score -= 40.0;
                if (score <= bestScore) continue;
@@ -414,6 +424,11 @@ abstract class TapCombo extends Module {
    }
 
    private void obsidian() {
+      // Nach dem Schlag in die Luft kurz warten, damit der Block dort steht, wo der Gegner runterkommt.
+      if (this.index > 1 && this.sinceDamage < this.crystalPause.getInt() - 5) {
+         Aim.look(Aim.center(this.target));
+         return;
+      }
       if (this.base != null && this.isBase(this.base) || this.placeBase()) this.next();
    }
 
@@ -469,14 +484,15 @@ abstract class TapCombo extends Module {
    private void crystal() {
       // Beim schnellen zweiten Kristall nicht erst einen neuen Block setzen, nur weil der Gegner etwas wegfliegt.
       boolean second = this.secondOfPair();
-      double enough = second && this.pairPause.getInt() < 5 ? 3.0 : 8.0;
+      double enough = second ? 3.0 : 8.0;
       // Ist der Gegner vom alten Block weggeflogen, naeher an ihm weitermachen.
-      if (!this.crystalPlaced && (this.base == null || !this.isBase(this.base) || this.damageAt(this.base) < enough)) {
+      if (!this.crystalPlaced && (this.base == null || !this.isBase(this.base) || this.damageAt(this.base) < enough
+         || !this.roomAbove(this.base) && this.findCrystal() == null)) {
          class_2338 near = this.findBase(true);
          if (near != null && this.damageAt(near) >= enough) {
             this.base = near;
          } else {
-            if (this.base != null && this.isBase(this.base)) this.base = null;
+            if (this.base != null && (this.isBase(this.base) || !this.roomAbove(this.base))) this.base = null;
             this.placeBase();
             return;
          }
@@ -492,9 +508,10 @@ abstract class TapCombo extends Module {
          // Erster Kristall: erst zuenden, wenn der Gegner hoch genug fliegt. Hebt er nicht ab, geht es nach 12 Ticks weiter.
          boolean first = this.steps.indexOf(Step.CRYSTAL) == this.index;
          if (first && this.sinceStart < 12 && !this.highEnough) return;
-         // Folgt gleich ein Schlag, erst kurz vor dem Ende der Schadenspause zuenden. Sonst fliegt der Gegner weg, bevor ich darf.
-         if (this.hitFollows() && this.sinceDamage < this.crystalPause.getInt() - 1) return;
-         if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < (second ? this.pairPause : this.crystalPause).getInt()) return;
+         // Erst kurz vor dem Ende der Schadenspause zuenden: Der Gegner faellt schon wieder und fliegt nicht so hoch und weit,
+         // und der naechste Kristall oder Schlag kommt direkt danach und zaehlt voll.
+         if (bonus && this.sinceDamage < this.crystalPause.getInt() - 2) return;
+         if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < this.crystalPause.getInt()) return;
          Aim.attack(crystal);
          this.exploded = crystal;
          this.sinceExploded = 0;

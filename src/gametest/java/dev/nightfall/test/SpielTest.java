@@ -217,6 +217,7 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
             server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
             context.waitTicks(30);
             enable(type);
             set(type, "Auch bei Mobs", true);
@@ -231,6 +232,7 @@ public final class SpielTest implements FabricClientGameTest {
             });
             String last = "";
             float health = 1000.0F;
+            double peak = 0.0;
             for (int i = 0; i < 160; i++) {
                String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
                float hp = context.computeOnClient(mc -> {
@@ -251,7 +253,14 @@ public final class SpielTest implements FabricClientGameTest {
             }
             if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
             say("  Schlaege: " + (run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
-            context.waitTicks(5);
+            for (int i = 0; i < 25; i++) {
+               context.waitTick();
+               peak = Math.max(peak, context.computeOnClient(mc -> {
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_23318() + 60.0;
+                  return 0.0;
+               }));
+            }
+            say("  Hoechster Punkt danach: " + peak);
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {
                for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
