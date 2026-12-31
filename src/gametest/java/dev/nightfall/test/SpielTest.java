@@ -247,7 +247,8 @@ public final class SpielTest implements FabricClientGameTest {
             StringBuilder line = new StringBuilder();
             for (int i = 0; i < 12; i++) {
                context.waitTick();
-               line.append(context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, " %.0f/%.0f", mc.field_1724.method_36454(), mc.field_1773.method_19418().method_19330())));
+               String step = context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, " %.0f/%.0f", mc.field_1724.method_36454(), mc.field_1773.method_19418().method_19330()));
+               line.append(step);
             }
             say("Kamera " + (run == 0 ? "Ich-Ansicht" : "F5") + " (Spieler/Kamera je Tick):" + line);
          }
