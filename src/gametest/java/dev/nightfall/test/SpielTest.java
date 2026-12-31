@@ -134,10 +134,11 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
          // ObsidianBox, wenn Stellen nicht erreichbar sind: zu weit weg, dann Gegner auf einem Podest.
-         for (int run = 0; run < 2; run++) {
+         for (int run = 0; run < 3; run++) {
+            set(ObiTrapBot.class, "Wenn ein Block nicht geht", run == 2 ? "Nur hüpfen" : "Hüpfen und hinlaufen");
             server(world, "kill @e[type=minecraft:zombie]");
             server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
-            if (run == 1) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
+            if (run > 0) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
             server(world, "summon minecraft:zombie 9.5 " + (run == 0 ? "-60" : "-58") + " 13.5 {NoAI:1b}");
             server(world, "tp @a 9.5 -60 " + (run == 0 ? "6.5" : "9.5") + " 0 10");
             context.waitTicks(10);
@@ -157,7 +158,7 @@ public final class SpielTest implements FabricClientGameTest {
                   if (mc.field_1687.method_8320(new net.minecraft.class_2338(p[0], height + p[1], p[2])).method_27852(net.minecraft.class_2246.field_10540)) walls++;
                return walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
             });
-            say("  Box " + (run == 0 ? "zu weit weg" : "auf Podest") + ": " + result + ", " + needed + " Ticks, Spruenge "
+            say("  Box " + (run == 0 ? "zu weit weg" : run == 1 ? "auf Podest" : "auf Podest, nur huepfen") + ": " + result + ", " + needed + " Ticks, Spruenge "
                + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);
             disable(ObiTrapBot.class);
          }
