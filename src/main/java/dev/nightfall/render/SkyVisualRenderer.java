@@ -57,7 +57,7 @@ public final class SkyVisualRenderer {
    }
 
    public static void register() {
-      WorldFx.register("SkyVisuals", SkyVisualRenderer::render);
+      WorldFx.registerBackground("SkyVisuals", SkyVisualRenderer::render);
    }
 
    public static void invalidate() {
@@ -327,7 +327,7 @@ public final class SkyVisualRenderer {
    }
 
    private static void drawBody(WorldFx fx, SkyVisuals sky, SkyVisuals.Look look, String body, double radius, double time, double alpha) {
-      double yaw = Math.toRadians(sky.bodyAngle.get()), pitch = Math.toRadians(sky.bodyHeight.get());
+      double yaw = Math.toRadians(sky.bodyAngle.get() + 90.0), pitch = Math.toRadians(sky.bodyHeight.get());
       if (body.equals("Synthsonne")) pitch = Math.toRadians(Math.min(sky.bodyHeight.get(), 90.0) * 0.45);
       double[] d = {Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)};
       double[][] b = basis(d);

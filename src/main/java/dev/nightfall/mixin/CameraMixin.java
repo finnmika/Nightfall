@@ -28,7 +28,7 @@ public abstract class CameraMixin {
       ordinal = 0
    )
    private boolean nightfall$renderLocalPlayer(boolean thirdPerson) {
-      return thirdPerson || FreecamController.isActive() || FreeLook.isActive();
+      return thirdPerson || FreecamController.showsBody() || FreeLook.isActive();
    }
 
    @Inject(

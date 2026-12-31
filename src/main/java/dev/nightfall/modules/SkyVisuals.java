@@ -34,7 +34,7 @@ public final class SkyVisuals extends Module {
    public final ModeSetting body = this.add(new ModeSetting("Himmelskörper", "Vom Stil", "Vom Stil", "Keiner", "Mond", "Planet", "Eclipse", "Sonne"));
    public final NumberSetting bodySize = this.add(new NumberSetting("Himmelskörper-Größe", 1.0, 0.1, 5.0, 0.05));
    public final NumberSetting bodyHeight = this.add(new NumberSetting("Himmelskörper-Höhe (Grad)", 28.0, -10.0, 90.0, 1.0));
-   public final NumberSetting bodyAngle = this.add(new NumberSetting("Himmelskörper-Richtung (Grad)", 180.0, 0.0, 360.0, 1.0));
+   public final NumberSetting bodyAngle = this.add(new NumberSetting("Himmelskörper-Richtung (180 = Norden)", 180.0, 0.0, 360.0, 1.0));
    public final ColorSetting bodyColor = this.add(new ColorSetting("Himmelskörper-Farbe", 0xFFFFFF));
    public final BoolSetting bodyOwnColor = this.add(new BoolSetting("Himmelskörper-Farbe benutzen", false));
    public final ColorSetting top = this.add(new ColorSetting("Eigene Farbe oben", 0x0A0626));

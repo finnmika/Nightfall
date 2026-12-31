@@ -59,6 +59,14 @@ public final class FreecamController extends Module {
       return active;
    }
 
+   /** Solange die Kamera noch im eigenen Kopf steckt, wird der Koerper nicht gezeichnet. */
+   public static boolean showsBody() {
+      if (!active || class_310.method_1551().field_1724 == null) return active;
+      class_243 eye = class_310.method_1551().field_1724.method_33571();
+      double dx = camX - eye.field_1352, dy = camY - eye.field_1351, dz = camZ - eye.field_1350;
+      return dx * dx + dy * dy + dz * dz > 0.64;
+   }
+
    public static class_243 cameraPosition() {
       return cam == null ? class_243.field_1353 : new class_243(camX, camY, camZ);
    }

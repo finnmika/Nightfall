@@ -10,6 +10,7 @@ import net.minecraft.class_243;
 import net.minecraft.class_310;
 import net.minecraft.class_4184;
 import net.minecraft.class_4588;
+import net.minecraft.class_4597;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -50,8 +51,21 @@ public final class WorldFx {
 
    /** Meldet einen Zeichner an. Ein Fehler darin schaltet nur diesen Zeichner ab und laesst das Spiel weiterlaufen. */
    public static void register(String name, Consumer<WorldRenderContext> renderer) {
+      WorldRenderEvents.AFTER_ENTITIES.register(guarded(name, renderer)::accept);
+   }
+
+   /** Wie register, aber vor allen Entities und sofort gezeichnet: fuer den Himmel, der hinter allem liegen muss. */
+   public static void registerBackground(String name, Consumer<WorldRenderContext> renderer) {
+      Consumer<WorldRenderContext> safe = guarded(name, renderer);
+      WorldRenderEvents.BEFORE_ENTITIES.register(context -> {
+         safe.accept(context);
+         if (context.consumers() instanceof class_4597.class_4598 immediate) immediate.method_22994(class_12249.method_76019());
+      });
+   }
+
+   private static Consumer<WorldRenderContext> guarded(String name, Consumer<WorldRenderContext> renderer) {
       boolean[] broken = new boolean[1];
-      WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+      return context -> {
          if (broken[0]) return;
          try {
             renderer.accept(context);
@@ -60,7 +74,7 @@ public final class WorldFx {
             Nightfall.LOGGER.error("Zeichenfehler in {}: bis zum Neustart ausgeschaltet", name, error);
             NotificationCenter.push(name, "Zeichenfehler, Effekt ausgeschaltet (siehe latest.log)");
          }
-      });
+      };
    }
 
    public static int argb(int rgb, double alpha) {
@@ -114,7 +128,8 @@ public final class WorldFx {
       if (length < 1.0E-9) return;
       double k = width * 0.5 / length;
       sx *= k; sy *= k; sz *= k;
-      this.quad(x0 - sx, y0 - sy, z0 - sz, c0, x0 + sx, y0 + sy, z0 + sz, c0, x1 + sx, y1 + sy, z1 + sz, c1, x1 - sx, y1 - sy, z1 - sz, c1);
+      // Vorderseite zur Kamera, die Rueckseite zeichnet Minecraft nicht.
+      this.quad(x1 - sx, y1 - sy, z1 - sz, c1, x1 + sx, y1 + sy, z1 + sz, c1, x0 + sx, y0 + sy, z0 + sz, c0, x0 - sx, y0 - sy, z0 - sz, c0);
    }
 
    /** Linie mit gleichbleibender Dicke auf dem Bildschirm, wie bei normalen Minecraft-Umrissen. */

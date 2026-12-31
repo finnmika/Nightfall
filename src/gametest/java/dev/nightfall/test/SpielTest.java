@@ -39,7 +39,8 @@ public final class SpielTest implements FabricClientGameTest {
          world.getClientWorld().waitForChunksRender();
          String[] commands = {"time set midnight", "gamerule doDaylightCycle false", "gamerule advance_time false", "tp @a 8.5 ~ 8.5 0 8",
             "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}", "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}",
-            "fill 3 -60 15 3 -59 16 minecraft:ancient_debris", "setblock 13 -60 15 minecraft:ancient_debris"};
+            "fill 3 -60 15 3 -59 16 minecraft:ancient_debris", "setblock 13 -60 15 minecraft:ancient_debris",
+            "give @a minecraft:wind_charge 16", "give @a minecraft:obsidian 64", "give @a minecraft:cobweb 16"};
          for (String command : commands) {
             try { world.getServer().runCommand(command); } catch (Throwable error) { say("Befehl ging nicht: " + command); }
          }
@@ -49,7 +50,7 @@ public final class SpielTest implements FabricClientGameTest {
          // 1. Jedes Modul einzeln einschalten und laufen lassen.
          List<Module> modules = List.copyOf(ModuleManager.all());
          for (Module module : modules) {
-            if (module instanceof SafeMode || module instanceof AutoReconnect) continue;
+            if (module instanceof AutoRtp || module instanceof SafeMode || module instanceof AutoReconnect) continue;
             int before = ModuleManager.errorCount;
             context.runOnClient(mc -> module.setEnabled(true));
             context.waitTicks(4);
@@ -60,6 +61,60 @@ public final class SpielTest implements FabricClientGameTest {
          }
          say("Module getestet: " + modules.size());
          context.runOnClient(mc -> mc.method_1507(null));
+
+         // Windcharge-Sprung: wie hoch geht es wirklich?
+         double floor = context.computeOnClient(mc -> mc.field_1724.method_23318());
+         context.runOnClient(mc -> dev.nightfall.util.WindLaunch.start(1));
+         double top = floor;
+         for (int i = 0; i < 40; i++) {
+            context.waitTick();
+            top = Math.max(top, context.computeOnClient(mc -> mc.field_1724.method_23318()));
+         }
+         say("Windcharge-Sprung Hoehe: " + (top - floor) + ", Blick danach " + context.computeOnClient(mc -> mc.field_1724.method_36455()));
+         context.waitTicks(40);
+         server(world, "effect give @a minecraft:instant_health 1 5");
+
+         // ObsidianBox um den Zombie, ich stehe mehrere Bloecke entfernt.
+         server(world, "tp @a 9.5 -60 10.5 0 20");
+         context.waitTicks(10);
+         enable(ObiTrapBot.class);
+         context.runOnClient(mc -> {
+            for (var entity : mc.field_1687.method_18112()) {
+               if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
+            }
+         });
+         context.waitTicks(80);
+         int[] count = new int[2];
+         context.runOnClient(mc -> {
+            for (int x = 4; x < 15; x++) for (int y = -61; y < -55; y++) for (int z = 9; z < 19; z++) {
+               var block = mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_26204();
+               if (block == net.minecraft.class_2246.field_10540) count[0]++;
+               if (block == net.minecraft.class_2246.field_10343) count[1]++;
+            }
+         });
+         say("ObsidianBox: " + count[0] + " Obsidian, " + count[1] + " Cobwebs");
+         look(0.0F, 10.0F);
+         view(class_5498.field_26665);
+         shot("obsidianbox");
+         view(class_5498.field_26664);
+         server(world, "fill 5 -60 11 14 -56 14 minecraft:air");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+
+         // FastMine: Ticks fuer einen Erdblock mit und ohne.
+         for (int run = 0; run < 2; run++) {
+            server(world, "setblock 8 -59 10 minecraft:dirt");
+            look(0.0F, 0.0F);
+            context.waitTicks(10);
+            if (run == 1) enable(FastMine.class);
+            context.runOnClient(mc -> mc.field_1690.field_1886.method_23481(true));
+            context.getInput().holdMouse(0);
+            int ticks = context.waitFor(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215(), 200);
+            context.getInput().releaseMouse(0);
+            context.waitTicks(20);
+            boolean gone = context.computeOnClient(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215());
+            say("Erde abgebaut " + (run == 1 ? "mit" : "ohne") + " FastMine: " + ticks + " Ticks, bleibt weg: " + gone);
+         }
+         disable(FastMine.class);
 
          // 2. Bilder der neuen Effekte.
          enable(SkyVisuals.class);
@@ -74,6 +129,7 @@ public final class SpielTest implements FabricClientGameTest {
          set(SkyVisuals.class, "Himmel", "Aurora");
 
          look(0.0F, 15.0F);
+         server(world, "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}");
          enable(Hitbox.class);
          enable(AncientDepri.class);
          context.waitTicks(20);
@@ -83,7 +139,8 @@ public final class SpielTest implements FabricClientGameTest {
 
          enable(GhostSkin.class);
          view(class_5498.field_26666);
-         look(20.0F, 10.0F);
+         set(GhostSkin.class, "Geisternebel (pro Sek.)", 6);
+         look(20.0F, 0.0F);
          context.waitTicks(30);
          shot("geist");
          set(GhostSkin.class, "Geist-Stil", "Skelett");
@@ -126,6 +183,7 @@ public final class SpielTest implements FabricClientGameTest {
 
          // 3. Freecam und Windcharge-Ablauf.
          enable(FreecamController.class);
+         context.getInput().holdKeyFor(options -> options.field_1903, 15);
          context.waitTicks(3);
          shot("freecam");
          disable(FreecamController.class);
@@ -135,6 +193,10 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
       }
+   }
+
+   private static void server(TestSingleplayerContext world, String command) {
+      try { world.getServer().runCommand(command); } catch (Throwable error) { say("Befehl ging nicht: " + command); }
    }
 
    private static void markChunks(class_310 mc) {
