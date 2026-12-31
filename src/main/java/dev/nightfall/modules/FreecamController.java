@@ -238,7 +238,8 @@ public final class FreecamController extends Module {
          double yawR = Math.toRadians(cam.method_36454());
 
          class_243 forwardVec = new class_243(-Math.sin(yawR), 0.0, Math.cos(yawR));
-         class_243 rightVec = new class_243(Math.cos(yawR), 0.0, Math.sin(yawR));
+         // Blick nach Sueden (Yaw 0): rechts ist Westen, also -X.
+         class_243 rightVec = new class_243(-Math.cos(yawR), 0.0, -Math.sin(yawR));
 
          if (forward) move = move.method_1019(forwardVec);
          if (back) move = move.method_1020(forwardVec);
