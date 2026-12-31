@@ -1,12 +1,12 @@
 package dev.nightfall.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.nightfall.modules.CalmCamera;
 import dev.nightfall.modules.FreeLook;
 import dev.nightfall.modules.FreecamController;
 import net.minecraft.class_1297;
 import net.minecraft.class_1937;
 import net.minecraft.class_243;
-import net.minecraft.class_310;
 import net.minecraft.class_4184;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,12 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CameraMixin {
    @Shadow
    public abstract void method_19327(double var1, double var3, double var5);
-
-   @Shadow
-   public abstract float method_19329();
-
-   @Shadow
-   public abstract float method_19330();
 
    @Shadow
    public abstract void method_19325(float var1, float var2);
@@ -74,8 +68,24 @@ public abstract class CameraMixin {
             class_243 position = FreeLook.cameraPosition(eye, yaw, pitch);
             this.method_19327(position.field_1352, position.field_1351, position.field_1350);
          }
-      } else if (CalmCamera.frame() && !thirdPerson && focusedEntity == class_310.method_1551().field_1724) {
-         this.method_19325(this.method_19330() + CalmCamera.yaw(), CalmCamera.pitch(this.method_19329()));
       }
+   }
+
+   @Inject(method = {"method_19321"}, at = {@At("HEAD")})
+   private void nightfall$calmFrame(
+      class_1937 area, class_1297 focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci
+   ) {
+      CalmCamera.frame();
+   }
+
+   /** Vor der Drehung der Kamera, damit sie auch in der F5-Ansicht um den Spieler herum ruhig bleibt. */
+   @ModifyExpressionValue(method = {"method_19321"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/class_1297;method_5705(F)F"))
+   private float nightfall$calmYaw(float yaw) {
+      return CalmCamera.active() ? yaw + CalmCamera.yaw() : yaw;
+   }
+
+   @ModifyExpressionValue(method = {"method_19321"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/class_1297;method_5695(F)F"))
+   private float nightfall$calmPitch(float pitch) {
+      return CalmCamera.active() ? CalmCamera.pitch(pitch) : pitch;
    }
 }

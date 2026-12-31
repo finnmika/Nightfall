@@ -80,13 +80,13 @@ public final class CalmCamera extends Module {
    }
 
    /** Pro Bild einmal, bevor yaw() und pitch() gelesen werden. */
-   public static boolean frame() {
+   public static void frame() {
       CalmCamera c = instance;
-      if (c == null || !c.isEnabled()) return false;
+      if (c == null || !c.isEnabled()) return;
       long now = System.nanoTime();
       double passed = Math.min(100.0, (now - c.lastFrame) / 1.0E6);
       c.lastFrame = now;
-      if (c.offsetYaw == 0.0F && c.offsetPitch == 0.0F) return false;
+      if (c.offsetYaw == 0.0F && c.offsetPitch == 0.0F) return;
       boolean hold = c.mode.is("Stehen bleiben") && c.sinceTurn < 8;
       if (!hold) {
          float left = (float)Math.exp(-passed / c.softness.get());
@@ -94,7 +94,11 @@ public final class CalmCamera extends Module {
          c.offsetPitch *= left;
          if (Math.abs(c.offsetYaw) < 0.02F && Math.abs(c.offsetPitch) < 0.02F) c.clear();
       }
-      return true;
+   }
+
+   public static boolean active() {
+      CalmCamera c = instance;
+      return c != null && c.isEnabled() && (c.offsetYaw != 0.0F || c.offsetPitch != 0.0F) && mc.method_1560() == mc.field_1724;
    }
 
    public static float yaw() {

@@ -6,6 +6,7 @@
     "PrivatSkinMixin",
     "HeldItemRendererMixin",
     "CameraMixin",
+    "CalmBodyMixin",
     "GameRendererAccessor",
     "CameraProjectionAccessor",
     "AbstractSignEditScreenMixin",

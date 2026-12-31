@@ -268,6 +268,9 @@ public final class SpielTest implements FabricClientGameTest {
             String last = "";
             float health = 1000.0F;
             double peak = 0.0;
+            view(run == 1 ? class_5498.field_26665 : class_5498.field_26664);
+            context.waitTicks(1);
+            float[] turn = {0.0F, 0.0F, context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330())};
             for (int i = 0; i < 160; i++) {
                String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
                float hp = context.computeOnClient(mc -> {
@@ -282,6 +285,13 @@ public final class SpielTest implements FabricClientGameTest {
                if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
                last = now;
                health = hp;
+               context.runOnClient(mc -> {
+                  float yaw = mc.field_1724.method_36454(), cam = mc.field_1773.method_19418().method_19330();
+                  turn[0] = Math.max(turn[0], Math.abs(yaw - turn[2]));
+                  turn[1] = Math.max(turn[1], Math.abs(cam - turn[3]));
+                  turn[2] = yaw;
+                  turn[3] = cam;
+               });
                if (i == 5 && run < 2) shot(run == 0 ? "dtap" : "tripletap");
                if (now.equals("fertig") && i > 2) break;
                context.waitTick();
@@ -296,6 +306,9 @@ public final class SpielTest implements FabricClientGameTest {
                }));
             }
             say("  Hoechster Punkt danach: " + peak);
+            say(String.format(java.util.Locale.ROOT, "  Groesster Ruck pro Tick%s: Spieler %.1f Grad, Kamera %.1f Grad, Unterschied am Ende %.2f", run == 1 ? " in F5" : "", turn[0], turn[1],
+               context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330() - mc.field_1724.method_36454())));
+            view(class_5498.field_26664);
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {
                for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)

@@ -114,6 +114,7 @@ public final class InvUtil {
    }
 
    public static boolean select(int slot) {
+      dev.nightfall.modules.CalmCamera.selected();
       class_746 p = class_310.method_1551().field_1724;
       if (p != null && slot >= 0 && slot <= 8) {
          if (p.method_31548().method_67532() != slot) {
