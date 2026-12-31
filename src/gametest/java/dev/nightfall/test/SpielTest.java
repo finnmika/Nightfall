@@ -35,7 +35,24 @@ public final class SpielTest implements FabricClientGameTest {
    @Override
    public void runTest(ClientGameTestContext context) {
       this.game = context;
+      // Bleibt das Laden der Welt haengen, zeigt das Protokoll, welche Programmteile gerade warten.
+      Thread watcher = new Thread(() -> {
+         try {
+            Thread.sleep(45000L);
+         } catch (InterruptedException done) {
+            return;
+         }
+         say("WELT HAENGT, Threads:");
+         Thread.getAllStackTraces().forEach((thread, stack) -> {
+            if (stack.length == 0 || !(thread.getName().contains("Server") || thread.getName().contains("Worker") || thread.getName().contains("Render") || thread.getName().contains("IO") || thread.getName().contains("Test"))) return;
+            say("THREAD " + thread.getName() + " " + thread.getState());
+            for (int i = 0; i < Math.min(14, stack.length); i++) say("   " + stack[i]);
+         });
+      });
+      watcher.setDaemon(true);
+      watcher.start();
       try (TestSingleplayerContext world = context.worldBuilder().create()) {
+         watcher.interrupt();
          world.getClientWorld().waitForChunksRender();
          String[] commands = {"time set midnight", "gamerule doDaylightCycle false", "gamerule advance_time false", "tp @a 8.5 ~ 8.5 0 8",
             "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}", "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}",

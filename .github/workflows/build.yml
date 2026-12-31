@@ -23,6 +23,10 @@ jobs:
           path: build/libs/*.jar
   spieltest:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        lauf: [1, 2, 3]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
