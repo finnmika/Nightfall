@@ -100,7 +100,23 @@ public final class SpielTest implements FabricClientGameTest {
                if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
             }
          });
-         context.waitTicks(80);
+         for (int i = 0, webs = 0; i < 80; i++) {
+            context.waitTick();
+            String now = context.computeOnClient(mc -> {
+               int n = 0;
+               for (int x = 4; x < 15; x++) for (int y = -61; y < -55; y++) for (int z = 9; z < 19; z++)
+                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10343)) n++;
+               String state = "";
+               for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie)
+                  state = String.format(java.util.Locale.ROOT, "Zombie %.2f %.2f %.2f Leben %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321(), zombie.method_6032());
+               return n + ";" + state;
+            });
+            int n = Integer.parseInt(now.split(";")[0]);
+            if (n != webs || i == 0 || i == 79) say("  Box Tick " + i + ": Cobwebs " + n + ", " + now.split(";")[1]);
+            webs = n;
+            if (!ModuleManager.get(ObiTrapBot.class).isEnabled()) { say("  Box fertig nach " + i + " Ticks, " + now.split(";")[1]); break; }
+         }
+         context.waitTicks(10);
          int[] count = new int[2];
          context.runOnClient(mc -> {
             for (int x = 4; x < 15; x++) for (int y = -61; y < -55; y++) for (int z = 9; z < 19; z++) {

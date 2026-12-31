@@ -109,6 +109,8 @@ abstract class TapCombo extends Module {
    }
 
    private boolean start(class_1297 entity) {
+      // Die ObsidianBox haelt Schlaege zurueck, damit der Gegner stehen bleibt.
+      if (dev.nightfall.module.ModuleManager.get(ObiTrapBot.class).isEnabled()) return false;
       if (mc.field_1724 == null || mc.field_1755 != null || anyRunning() || !(entity instanceof class_1309 living) || living instanceof class_1531 || !living.method_5805()) return false;
       if (living instanceof class_1657 player ? CombatUtil.isFriend(player) : !this.mobs.get()) return false;
       int crystals = 0;

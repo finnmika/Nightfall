@@ -23,8 +23,8 @@ import net.minecraft.class_1297;
 import net.minecraft.class_1309;
 import net.minecraft.class_1531;
 import net.minecraft.class_1657;
-import net.minecraft.class_1792;
 import net.minecraft.class_1802;
+import net.minecraft.class_2246;
 import net.minecraft.class_2338;
 import net.minecraft.class_2350;
 import net.minecraft.class_238;
@@ -48,13 +48,16 @@ public final class ObiTrapBot extends Module {
    private final BoolSetting realLook = this.add(new BoolSetting("Blöcke wirklich anschauen", true));
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", false));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", true));
-   private final BoolSetting webs = this.add(new BoolSetting("Danach Cobwebs", true));
+   private final ModeSetting webs = this.add(new ModeSetting("Cobwebs", "Zuerst", "Zuerst", "Danach", "Aus"));
+   private final BoolSetting blockHit = this.add(new BoolSetting("Schlag nicht durchlassen", true));
    private final BoolSetting stayOn = this.add(new BoolSetting("Danach angeschaltet lassen", false));
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Sek.)", 8.0, 2.0, 60.0, 1.0));
 
    private class_1309 target;
    private class_2338 aimedAt;
    private class_3965 aimedHit;
+   private class_2338 webAimed;
+   private int webTries;
    private boolean turned;
    private float yaw;
    private float pitch;
@@ -66,12 +69,14 @@ public final class ObiTrapBot extends Module {
    private final Map<class_2338, Integer> lastTry = new HashMap<>();
 
    public ObiTrapBot() {
-      super("ObsidianBox", "Schließt den Gegner so eng wie möglich in Obsidian ein. Stehst du direkt daneben, wirst du mit eingeboxt.", Category.COMBAT);
+      super("ObsidianBox", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Stehst du direkt daneben, wirst du mit eingeboxt.", Category.COMBAT);
       AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-         if (this.isEnabled() && this.trigger.is("Schlag") && world.method_8608() && hand == class_1268.field_5808 && player == mc.field_1724
+         if (this.isEnabled() && world.method_8608() && hand == class_1268.field_5808 && player == mc.field_1724
             && entity instanceof class_1309 living && !(entity instanceof class_1531)
             && !(entity instanceof class_1657 other && CombatUtil.isFriend(other))) {
-            this.begin(living);
+            if (this.trigger.is("Schlag")) this.begin(living);
+            // FAIL schickt den Schlag gar nicht erst an den Server, sonst fliegt der Gegner aus der Box.
+            if (this.blockHit.get()) return class_1269.field_5814;
          }
          return class_1269.field_5811;
       });
@@ -90,6 +95,8 @@ public final class ObiTrapBot extends Module {
       this.target = null;
       this.aimedAt = null;
       this.aimedHit = null;
+      this.webAimed = null;
+      this.webTries = 0;
       if (this.turned && this.restoreView.get() && mc.field_1724 != null) {
          mc.field_1724.method_36456(this.yaw);
          mc.field_1724.method_36457(this.pitch);
@@ -142,12 +149,15 @@ public final class ObiTrapBot extends Module {
          return;
       }
 
+      // Zuerst festhalten, dann in Ruhe zubauen.
+      if (this.webs.is("Zuerst") && this.placeWeb()) return;
+
       Set<class_2338> inside = this.interior();
       List<class_2338> open = this.openShell(inside);
       if (open.isEmpty()) {
          // Kurz warten: Lehnt der Server einen Block ab, taucht die Luecke wieder auf.
          if (++this.closedTicks < 5) return;
-         if (this.webs.get() && this.placeWeb()) return;
+         if (this.webs.is("Danach") && this.placeWeb()) return;
          this.finish("Box ist zu");
          return;
       }
@@ -224,11 +234,7 @@ public final class ObiTrapBot extends Module {
          }
       }
       if (next == null) return;
-      if (!this.turned) {
-         this.turned = true;
-         this.yaw = mc.field_1724.method_36454();
-         this.pitch = mc.field_1724.method_36455();
-      }
+      this.rememberView();
       Aim.look(nextHit.method_17784());
       this.aimedAt = next;
       this.aimedHit = nextHit;
@@ -423,30 +429,61 @@ public final class ObiTrapBot extends Module {
       return false;
    }
 
-   /** Liefert true, solange noch Cobwebs gesetzt werden. */
+   /**
+    * Cobwebs an Fuesse und Koerper des Gegners, damit er festhaengt. Liefert true, solange noch welche gesetzt werden.
+    */
    private boolean placeWeb() {
-      class_1792 web = class_1802.field_8786;
-      for (class_2338 pos : cells(this.target)) {
-         if (!mc.field_1687.method_8320(pos).method_26215()) continue;
+      if (this.webTries >= 6) return false;
+      Set<class_2338> body = this.standing(this.target);
+      int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+      for (class_2338 p : body) {
+         low = Math.min(low, p.method_10264());
+         high = Math.max(high, p.method_10264());
+      }
+      // Genau die Saeule, in der die Mitte des Gegners steht.
+      int x = (int)Math.floor(this.target.method_23317()), z = (int)Math.floor(this.target.method_23321());
+      Set<class_2338> mine = cells(mc.field_1724);
+      for (int y = low; y <= Math.min(high, low + 1); y++) {
+         class_2338 pos = new class_2338(x, y, z);
+         if (!this.replaceable(pos) || mine.contains(pos)) continue;
          Integer last = this.lastTry.get(pos);
-         if (last != null) continue;
-         int slot = InvUtil.ensureHotbar(web);
+         if (last != null && this.ticks - last < 4) continue;
+         class_3965 hit = this.webPlacement(pos);
+         if (hit == null) continue;
+         int slot = InvUtil.ensureHotbar(class_1802.field_8786);
          if (slot < 0) return false;
+         if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();
          InvUtil.select(slot);
-         for (class_2350 side : class_2350.values()) {
-            class_2338 neighbor = pos.method_10093(side);
-            if (!this.solid(neighbor)) continue;
-            class_2350 clicked = side.method_10153();
-            class_243 hit = class_243.method_24953(neighbor).method_1031(
-               clicked.method_10148() * 0.5, clicked.method_10164() * 0.5, clicked.method_10165() * 0.5);
-            this.lastTry.put(pos, this.ticks);
-            if (mc.field_1761.method_2896(mc.field_1724, class_1268.field_5808, new class_3965(hit, clicked, neighbor, false)).method_23665()) {
-               mc.field_1724.method_6104(class_1268.field_5808);
-               return true;
-            }
-            break;
+         if (this.realLook.get() && !pos.equals(this.webAimed)) {
+            // Erst anschauen, im naechsten Tick setzen.
+            this.rememberView();
+            Aim.look(hit.method_17784());
+            this.webAimed = pos;
+            return true;
          }
+         this.webAimed = null;
+         this.webTries++;
+         this.lastTry.put(pos, this.ticks);
+         if (Aim.use(hit)) this.lastProgress = this.ticks;
+         return true;
       }
       return false;
+   }
+
+   /** Das obere Cobweb wird an das untere geklickt, dafuer braucht es noch keine Wand. */
+   private class_3965 webPlacement(class_2338 pos) {
+      class_2338 below = pos.method_10074();
+      if (mc.field_1687.method_8320(below).method_27852(class_2246.field_10343)) {
+         class_3965 onWeb = Aim.visibleFace(below, class_2350.field_11036, this.reach.get());
+         if (onWeb != null) return onWeb;
+      }
+      return Aim.placement(pos, this.reach.get(), this.onlyVisible.get());
+   }
+
+   private void rememberView() {
+      if (this.turned) return;
+      this.turned = true;
+      this.yaw = mc.field_1724.method_36454();
+      this.pitch = mc.field_1724.method_36455();
    }
 }
