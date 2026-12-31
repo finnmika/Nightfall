@@ -4,106 +4,119 @@ import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Aim;
 import dev.nightfall.util.CombatUtil;
-import net.minecraft.class_1268;
+import dev.nightfall.util.InvUtil;
 import net.minecraft.class_1657;
 import net.minecraft.class_1743;
+import net.minecraft.class_1799;
 
+/** Nimmt bei blockenden Gegnern sichtbar die Axt in die Hand, bricht den Schild und wechselt danach zurueck. */
 public final class ShieldBreaker extends Module {
-   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 4.2, 2.0, 6.0, 0.2));
+   private final NumberSetting range = this.add(new NumberSetting("Reichweite", 3.0, 2.0, 6.0, 0.1));
    private final BoolSetting onlyLookedAt = this.add(new BoolSetting("Nur angeschautes Ziel", true));
+   private final BoolSetting turn = this.add(new BoolSetting("Gegner anschauen", false));
+   private final NumberSetting before = this.add(new NumberSetting("Axt halten vor dem Schlag (Ticks)", 1.0, 1.0, 20.0, 1.0));
+   private final NumberSetting after = this.add(new NumberSetting("Axt halten nach dem Schlag (Ticks)", 5.0, 0.0, 40.0, 1.0));
+   private final BoolSetting fromInventory = this.add(new BoolSetting("Axt auch aus dem Inventar holen", true));
+   private final BoolSetting back = this.add(new BoolSetting("Danach zurückwechseln", true));
    private final NumberSetting delay = this.add(new NumberSetting("Angriffsintervall (Ticks)", 3.0, 1.0, 12.0, 1.0));
-   private int cooldown;
    private int previousSlot = -1;
-   private int selectedAxeSlot = -1;
-   private class_1657 pendingTarget;
+   private int axeSlot = -1;
+   private int holding;
+   private int cooldown;
+   private boolean struck;
+   private class_1657 target;
 
    public ShieldBreaker() {
-      super("ShieldBreaker", "Wechselt bei blockenden Gegnern kurz zur Axt und greift an.", Category.COMBAT);
+      super("ShieldBreaker", "Nimmt bei blockenden Gegnern wirklich die Axt in die Hand, bricht den Schild und wechselt danach zurück.", Category.COMBAT);
    }
 
    @Override
    public void onTick() {
       if (mc.field_1724 == null || mc.field_1687 == null || mc.field_1761 == null || mc.field_1755 != null) {
-         this.restore();
-      } else if (this.previousSlot >= 0) {
-         class_1657 target = this.pendingTarget;
-         if (target != null
-            && target.method_5805()
-            && target.method_6039()
-            && mc.field_1724.method_5858(target) <= this.range.get() * this.range.get()
-            && mc.field_1724.method_6057(target)) {
-            mc.field_1761.method_2918(mc.field_1724, target);
-            mc.field_1724.method_6104(class_1268.field_5808);
-            this.cooldown = this.delay.getInt();
+         this.finish();
+         return;
+      }
+      if (this.axeSlot < 0) {
+         if (this.cooldown > 0) {
+            this.cooldown--;
+            return;
          }
+         class_1657 found = this.onlyLookedAt.get() ? mc.field_1692 instanceof class_1657 looked ? looked : null : CombatUtil.nearestPlayer(this.range.get() + 2.0);
+         if (!this.valid(found)) return;
+         int slot = this.findAxe();
+         if (slot < 0) return;
+         this.target = found;
+         this.previousSlot = InvUtil.selected();
+         this.axeSlot = slot;
+         this.holding = 0;
+         this.struck = false;
+         // Meldet den Wechsel sofort dem Server: alle sehen die Axt, und der Schlag zaehlt als Axtschlag.
+         InvUtil.select(slot);
+         if (this.turn.get()) Aim.look(Aim.center(found));
+         return;
+      }
 
-         this.restore();
-      } else if (this.cooldown > 0) {
-         this.cooldown--;
-      } else {
-         class_1657 target = this.onlyLookedAt.get() ? this.lookedAtPlayer() : CombatUtil.nearestPlayer(this.range.get());
-         if (target != null && target.method_6039() && mc.field_1724.method_6057(target)) {
-            int axeSlot = -1;
-
-            for (int i = 0; i < 9; i++) {
-               if (mc.field_1724.method_31548().method_5438(i).method_7909() instanceof class_1743) {
-                  axeSlot = i;
-                  break;
-               }
-            }
-
-            if (axeSlot >= 0) {
-               this.previousSlot = mc.field_1724.method_31548().method_67532();
-               this.selectedAxeSlot = axeSlot;
-               this.pendingTarget = target;
-               mc.field_1724.method_31548().method_61496(axeSlot);
-
-               // The looked-at target is already under the crosshair, so break
-               // its shield immediately in the same client tick after the swap.
-               if (this.onlyLookedAt.get()) {
-                  mc.field_1761.method_2918(mc.field_1724, target);
-                  mc.field_1724.method_6104(class_1268.field_5808);
-                  this.cooldown = 1;
-                  this.restore();
-               }
-            }
+      if (InvUtil.selected() != this.axeSlot) {
+         // Du hast selbst gewechselt, dann bleibt es dabei.
+         this.previousSlot = -1;
+         this.finish();
+         return;
+      }
+      this.holding++;
+      if (!this.struck) {
+         if (!this.valid(this.target)) {
+            this.finish();
+            return;
          }
+         if (this.turn.get()) Aim.look(Aim.center(this.target));
+         if (this.holding < this.before.getInt()) return;
+         Aim.attack(this.target);
+         this.struck = true;
+         this.holding = 0;
+      } else if (this.holding >= this.after.getInt()) {
+         this.finish();
       }
    }
 
-   private class_1657 lookedAtPlayer() {
-      if (!(mc.field_1692 instanceof class_1657 target) || target == mc.field_1724
-         || !target.method_5805()
-         || mc.field_1724.method_5858(target) > this.range.get() * this.range.get()
-         || !mc.field_1724.method_6057(target)) {
-         return null;
-      }
-      return target;
+   private boolean valid(class_1657 player) {
+      return player != null && player != mc.field_1724 && player.method_5805() && player.method_6039() && !CombatUtil.isFriend(player)
+         && Aim.reachTo(player) <= this.range.get() && mc.field_1724.method_6057(player);
    }
 
-   private void restore() {
-      if (this.previousSlot >= 0 && this.previousSlot < 9 && this.selectedAxeSlot >= 0
-         && mc.field_1724 != null && mc.field_1724.method_31548().method_67532() == this.selectedAxeSlot) {
-         // Restore only while the slot selected by this module is still active.
-         // A manual hotbar change belongs to the player and must not be overwritten.
-         mc.field_1724.method_31548().method_61496(this.previousSlot);
+   private int findAxe() {
+      for (int i = 0; i < 9; i++) if (InvUtil.hotbarStack(i).method_7909() instanceof class_1743) return i;
+      if (!this.fromInventory.get()) return -1;
+      for (int i = 9; i < 36; i++) {
+         class_1799 stack = mc.field_1724.method_31548().method_5438(i);
+         if (stack.method_7909() instanceof class_1743) return InvUtil.ensureHotbar(stack.method_7909());
       }
+      return -1;
+   }
 
+   private void finish() {
+      if (this.axeSlot >= 0) {
+         if (this.back.get() && this.previousSlot >= 0 && mc.field_1724 != null && InvUtil.selected() == this.axeSlot) InvUtil.select(this.previousSlot);
+         this.cooldown = this.delay.getInt();
+      }
       this.previousSlot = -1;
-      this.selectedAxeSlot = -1;
-      this.pendingTarget = null;
+      this.axeSlot = -1;
+      this.target = null;
+      this.struck = false;
    }
 
    @Override
    protected void onDisable() {
-      this.restore();
+      this.finish();
       this.cooldown = 0;
    }
 
    @Override
    public void onWorldLeave() {
-      this.restore();
+      this.previousSlot = -1;
+      this.axeSlot = -1;
+      this.target = null;
       this.cooldown = 0;
    }
 }

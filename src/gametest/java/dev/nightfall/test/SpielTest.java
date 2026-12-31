@@ -35,6 +35,10 @@ public final class SpielTest implements FabricClientGameTest {
    @Override
    public void runTest(ClientGameTestContext context) {
       this.game = context;
+      net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+         say("  Schlag auf " + entity.method_5864() + " client=" + level.method_8608() + " Modus " + player.method_68876());
+         return net.minecraft.class_1269.field_5811;
+      });
       // Bleibt das Laden der Welt haengen, zeigt das Protokoll, welche Programmteile gerade warten.
       Thread watcher = new Thread(() -> {
          try {
@@ -162,7 +166,9 @@ public final class SpielTest implements FabricClientGameTest {
                // Wie ein Mausklick: erst das Ereignis vor dem Schlag, sonst der normale Schlag.
                boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
                if (!taken) {
+                  say("  Ergebnis der Ereignisse: " + net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.invoker().interact(mc.field_1724, mc.field_1687, net.minecraft.class_1268.field_5808, mc.field_1692, null));
                   mc.field_1761.method_2918(mc.field_1724, mc.field_1692);
+                  say("  Ladung direkt danach " + mc.field_1724.method_7261(0.5F));
                   mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
                }
                say("  uebernommen: " + taken);

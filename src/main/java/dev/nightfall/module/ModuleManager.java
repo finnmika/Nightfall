@@ -126,6 +126,8 @@ public final class ModuleManager {
       MODULES.add(new AutoShield());
       MODULES.add(new ShieldBreaker());
       MODULES.add(new CrystalAura());
+      MODULES.add(new dev.nightfall.modules.DTap());
+      MODULES.add(new dev.nightfall.modules.TripleTap());
       MODULES.add(new AutoAnchor());
       MODULES.add(new MaceAssist());
       MODULES.add(new dev.nightfall.modules.KnockDisplacement());

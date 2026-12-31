@@ -5,6 +5,7 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Aim;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
 import dev.nightfall.util.NotificationCenter;
@@ -44,11 +45,19 @@ public final class ObiTrapBot extends Module {
    private final NumberSetting perTick = this.add(new NumberSetting("Blöcke pro Tick", 2.0, 1.0, 20.0, 1.0));
    private final NumberSetting delay = this.add(new NumberSetting("Pause (Ticks)", 0.0, 0.0, 20.0, 1.0));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
+   private final BoolSetting realLook = this.add(new BoolSetting("Blöcke wirklich anschauen", true));
+   private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", false));
+   private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", true));
    private final BoolSetting webs = this.add(new BoolSetting("Danach Cobwebs", true));
    private final BoolSetting stayOn = this.add(new BoolSetting("Danach angeschaltet lassen", false));
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Sek.)", 8.0, 2.0, 60.0, 1.0));
 
    private class_1309 target;
+   private class_2338 aimedAt;
+   private class_3965 aimedHit;
+   private boolean turned;
+   private float yaw;
+   private float pitch;
    private int previousSlot = -1;
    private int ticks;
    private int wait;
@@ -79,6 +88,13 @@ public final class ObiTrapBot extends Module {
       if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.select(this.previousSlot);
       this.previousSlot = -1;
       this.target = null;
+      this.aimedAt = null;
+      this.aimedHit = null;
+      if (this.turned && this.restoreView.get() && mc.field_1724 != null) {
+         mc.field_1724.method_36456(this.yaw);
+         mc.field_1724.method_36457(this.pitch);
+      }
+      this.turned = false;
       this.ticks = 0;
       this.wait = 0;
       this.closedTicks = 0;
@@ -145,6 +161,10 @@ public final class ObiTrapBot extends Module {
       if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();
       InvUtil.select(slot);
 
+      if (this.realLook.get()) {
+         this.placeLooking(open, inside);
+         return;
+      }
       int placed = 0;
       for (class_2338 pos : open) {
          if (placed >= this.perTick.getInt()) break;
@@ -165,6 +185,60 @@ public final class ObiTrapBot extends Module {
          this.lastProgress = this.ticks;
          this.wait = this.delay.getInt();
       }
+   }
+
+   /** Pro Tick ein Block: den im vorigen Tick angeschauten setzen, dann den naechsten anschauen. */
+   private void placeLooking(List<class_2338> open, Set<class_2338> inside) {
+      if (this.aimedAt != null) {
+         class_2338 pos = this.aimedAt;
+         class_3965 hit = this.aimedHit;
+         this.aimedAt = null;
+         this.aimedHit = null;
+         if (this.replaceable(pos) && !this.occupied(pos)) {
+            this.lastTry.put(pos, this.ticks);
+            if (Aim.use(hit)) {
+               this.lastProgress = this.ticks;
+               this.wait = this.delay.getInt();
+            }
+         }
+      }
+      class_2338 next = null;
+      class_3965 nextHit = null;
+      for (class_2338 pos : open) {
+         nextHit = this.canAim(pos);
+         if (nextHit != null) {
+            next = pos;
+            break;
+         }
+      }
+      if (next == null) {
+         // Decke oder Boden haengen ohne Kanten in der Luft: dann genau einen Stuetzblock setzen.
+         for (class_2338 pos : open) {
+            if (this.hasSupport(pos) || this.occupied(pos)) continue;
+            class_2338 helper = this.findHelper(pos, inside);
+            nextHit = helper == null ? null : this.canAim(helper);
+            if (nextHit != null) {
+               next = helper;
+               break;
+            }
+         }
+      }
+      if (next == null) return;
+      if (!this.turned) {
+         this.turned = true;
+         this.yaw = mc.field_1724.method_36454();
+         this.pitch = mc.field_1724.method_36455();
+      }
+      Aim.look(nextHit.method_17784());
+      this.aimedAt = next;
+      this.aimedHit = nextHit;
+   }
+
+   private class_3965 canAim(class_2338 pos) {
+      if (!this.replaceable(pos) || this.occupied(pos)) return null;
+      Integer last = this.lastTry.get(pos);
+      if (last != null && this.ticks - last < 4) return null;
+      return Aim.placement(pos, this.reach.get(), this.onlyVisible.get());
    }
 
    // ---------------------------------------------------------------- Form der Box
