@@ -37,6 +37,9 @@ java {
 
 // Nur fuer den automatischen Spieltest auf GitHub (gradle runClientGameTest -Pspieltest).
 if (project.hasProperty('spieltest')) {
+    dependencies {
+        modLocalRuntime files('src/main/resources/META-INF/jars/seedcrackerX-2.15.6.jar')
+    }
     fabricApi {
         configureTests {
             createSourceSet = true
