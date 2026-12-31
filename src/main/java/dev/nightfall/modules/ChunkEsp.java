@@ -31,10 +31,13 @@ public final class ChunkEsp extends Module {
    private final ModeSetting style = this.add(new ModeSetting("Marker-Design", "Ring", "Ring", "Pulse", "Beacon", "Box", "Filled", "Wave"));
    private static ChunkEsp instance;
    private static boolean registered;
-   private final BoolSetting marker = this.add(new BoolSetting("Marker anzeigen", true));
+   private final BoolSetting marker = this.add(new BoolSetting("Alte Kreis-Marker anzeigen", false));
    private final BoolSetting outline = this.add(new BoolSetting("Chunk-Ränder leuchten", true));
-   private final ModeSetting outlineHeight = this.add(new ModeSetting("Ränder-Höhe", "Am Boden", "Am Boden", "Meine Höhe", "Welt-Unterkante"));
-   private final NumberSetting outlineRise = this.add(new NumberSetting("Glow nach oben (Blöcke)", 2.5, 0.0, 64.0, 0.25));
+   private final ModeSetting outlineHeight = this.add(new ModeSetting("Ränder-Höhe", "Automatisch", "Automatisch", "Am Boden", "Meine Höhe", "Welt-Unterkante"));
+   private final NumberSetting outlineRise = this.add(new NumberSetting("Glow-Höhe (Blöcke)", 5.0, 0.0, 64.0, 0.25));
+   private final BoolSetting outlineThrough = this.add(new BoolSetting("Durch Wände sichtbar", true));
+   private final NumberSetting outlinePillar = this.add(new NumberSetting("Ecksäulen-Höhe (Blöcke)", 14.0, 0.0, 128.0, 1.0));
+   private final NumberSetting outlineFloor = this.add(new NumberSetting("Chunk-Fläche füllen", 0.10, 0.0, 1.0, 0.02));
    private final NumberSetting outlineSpread = this.add(new NumberSetting("Glow auf dem Boden (Blöcke)", 1.6, 0.0, 16.0, 0.1));
    private final NumberSetting outlinePulse = this.add(new NumberSetting("Glow-Bewegung", 0.35, 0.0, 1.0, 0.05));
    private final BoolSetting outlineMerge = this.add(new BoolSetting("Nachbar-Chunks verbinden", true));
@@ -66,6 +69,7 @@ public final class ChunkEsp extends Module {
 
    private final Map<Long, List<double[]>> edges = new HashMap<>();
    private long edgesBuilt;
+   private boolean onGround;
    private List<Region> cachedRegions = List.of();
    private long lastRegionBuildNanos;
    private int cachedPlayerChunkX = Integer.MIN_VALUE;
@@ -180,7 +184,7 @@ public final class ChunkEsp extends Module {
    private List<double[]> edgeRuns(int cx, int cz, int side, double feet) {
       List<double[]> runs = new ArrayList<>();
       class_2818 chunk = mc.field_1687.method_2935().method_21730(cx, cz);
-      boolean follow = this.outlineHeight.is("Am Boden") && chunk != null && !Storage.dim().contains("nether");
+      boolean follow = this.onGround && chunk != null;
       if (!follow) {
          runs.add(new double[]{0.0, 16.0, this.outlineHeight.is("Welt-Unterkante") ? mc.field_1687.method_31607() : feet});
          return runs;
@@ -196,10 +200,16 @@ public final class ChunkEsp extends Module {
       return runs;
    }
 
+   private boolean underground() {
+      class_2818 chunk = mc.field_1687.method_2935().method_21730(mc.field_1724.method_31477() >> 4, mc.field_1724.method_31479() >> 4);
+      return chunk != null && chunk.method_12005(class_2902.class_2903.field_13202, mc.field_1724.method_31477() & 15, mc.field_1724.method_31479() & 15)
+         > mc.field_1724.method_23318() + 4.0;
+   }
+
    private static void renderWorld(WorldRenderContext context) {
       ChunkEsp m = instance;
       if (m == null || !m.isEnabled() || !m.outline.get()) return;
-      WorldFx fx = WorldFx.begin(context);
+      WorldFx fx = WorldFx.begin(context, m.outlineThrough.get());
       if (fx == null) return;
       m.drawOutlines(fx);
    }
@@ -234,6 +244,12 @@ public final class ChunkEsp extends Module {
       chunks.sort(Comparator.comparingInt(c -> c[2]));
 
       long now = System.nanoTime();
+      // Unter der Erde und im Nether waere die Oberflaeche nicht zu sehen: dann auf Hoehe des Spielers zeichnen.
+      boolean ground = !Storage.dim().contains("nether") && (this.outlineHeight.is("Am Boden") || this.outlineHeight.is("Automatisch") && !this.underground());
+      if (ground != this.onGround) {
+         this.onGround = ground;
+         this.edges.clear();
+      }
       if (now - this.edgesBuilt > 2_000_000_000L) {
          this.edges.clear();
          this.edgesBuilt = now;
@@ -246,16 +262,31 @@ public final class ChunkEsp extends Module {
          int rgb = marked.get(key(chunk[0], chunk[1]));
          double distance = Math.sqrt(chunk[2]) / Math.max(1.0, limit);
          double fade = this.fadeDistance.get() ? Math.max(0.25, 1.0 - distance * 0.75) : 1.0;
+         if (this.outlineFloor.get() > 0.0 && !ground) {
+            int fill = WorldFx.argb(rgb, this.outlineFloor.get() * strength * fade);
+            double fy = this.outlineHeight.is("Welt-Unterkante") ? mc.field_1687.method_31607() + 0.02 : feet + 0.01;
+            fx.floor(chunk[0] * 16.0, chunk[1] * 16.0, chunk[0] * 16.0 + 16.0, chunk[1] * 16.0 + 16.0, fy, fill, fill, fill, fill);
+         }
          for (int side = 0; side < 4; side++) {
             int nx = side == 1 ? 1 : side == 3 ? -1 : 0, nz = side == 0 ? -1 : side == 2 ? 1 : 0;
             // Gleichfarbige Nachbarn verschmelzen zu einer Flaeche mit gemeinsamem Rand.
             Integer neighbour = marked.get(key(chunk[0] + nx, chunk[1] + nz));
             if (this.outlineMerge.get() && neighbour != null && neighbour == rgb) continue;
             long id = key(chunk[0], chunk[1]) * 4L + side;
-            List<double[]> runs = this.outlineHeight.is("Meine Höhe") ? this.edgeRuns(chunk[0], chunk[1], side, feet) : this.edges.get(id);
+            List<double[]> runs = !ground ? this.edgeRuns(chunk[0], chunk[1], side, feet) : this.edges.get(id);
             if (runs == null) this.edges.put(id, runs = this.edgeRuns(chunk[0], chunk[1], side, feet));
             double bx = chunk[0] * 16.0, bz = chunk[1] * 16.0;
             double before = Double.NaN;
+            double pillar = this.outlinePillar.get();
+            if (pillar > 0.0 && !runs.isEmpty()) {
+               // Lichtsaeulen an beiden Enden der Kante, nach oben auslaufend.
+               for (int end = 0; end < 2; end++) {
+                  double px = side == 1 ? bx + 16 : side == 3 ? bx : bx + end * 16, pz = side == 0 ? bz : side == 2 ? bz + 16 : bz + end * 16;
+                  double py = runs.get(end == 0 ? 0 : runs.size() - 1)[2];
+                  fx.line(px, py, pz, px, py + pillar, pz, thick * 2.0, WorldFx.argb(Theme.lerp(rgb, 0xFFFFFF, 0.5F), strength * fade * 0.8), rgb);
+                  fx.line(px, py, pz, px, py + pillar * 0.8, pz, thick * 9.0, WorldFx.argb(rgb, strength * fade * 0.25), rgb);
+               }
+            }
             for (double[] run : runs) {
                if ((budget -= 7) < 0) return;
                double x0 = side == 1 ? bx + 16 : side == 3 ? bx : bx + run[0], x1 = side == 1 ? bx + 16 : side == 3 ? bx : bx + run[1];

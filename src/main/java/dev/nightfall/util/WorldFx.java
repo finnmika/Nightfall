@@ -22,6 +22,7 @@ import org.joml.Vector3f;
 public final class WorldFx {
    private final class_4588 out;
    private final Matrix4f matrix;
+   private final boolean seeThrough;
    public final double camX;
    public final double camY;
    public final double camZ;
@@ -29,8 +30,9 @@ public final class WorldFx {
    public final Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
    public final Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
 
-   private WorldFx(class_4588 out, Matrix4f matrix, class_243 camera, Quaternionf rotation) {
+   private WorldFx(class_4588 out, Matrix4f matrix, class_243 camera, Quaternionf rotation, boolean seeThrough) {
       this.out = out;
+      this.seeThrough = seeThrough;
       this.matrix = matrix;
       this.camX = camera.field_1352;
       this.camY = camera.field_1351;
@@ -41,12 +43,17 @@ public final class WorldFx {
 
    /** Liefert null, wenn gerade nichts gezeichnet werden kann. Nach anderen Render-Layern neu anfordern. */
    public static WorldFx begin(WorldRenderContext context) {
+      return begin(context, false);
+   }
+
+   /** seeThrough zeichnet durch Waende hindurch sichtbar. */
+   public static WorldFx begin(WorldRenderContext context, boolean seeThrough) {
       class_310 mc = class_310.method_1551();
       if (mc.field_1687 == null || mc.field_1724 == null || context.matrices() == null || context.consumers() == null) return null;
       class_4184 camera = mc.field_1773.method_19418();
       if (camera == null || !camera.method_19332()) return null;
-      return new WorldFx(context.consumers().method_73477(class_12249.method_76019()),
-         context.matrices().method_23760().method_23761(), camera.method_71156(), new Quaternionf(camera.method_23767()));
+      return new WorldFx(context.consumers().method_73477(seeThrough ? class_12249.method_76001() : class_12249.method_76019()),
+         context.matrices().method_23760().method_23761(), camera.method_71156(), new Quaternionf(camera.method_23767()), seeThrough);
    }
 
    /** Meldet einen Zeichner an. Ein Fehler darin setzt nur diesen Zeichner kurz aus und laesst das Spiel weiterlaufen. */
@@ -90,8 +97,9 @@ public final class WorldFx {
 
    /** Ecke mit Koordinaten relativ zur Kamera. */
    private void put(double x, double y, double z, int argb) {
-      this.out.method_22918(this.matrix, (float)x, (float)y, (float)z)
+      class_4588 vertex = this.out.method_22918(this.matrix, (float)x, (float)y, (float)z)
          .method_22915((argb >> 16 & 255) / 255.0F, (argb >> 8 & 255) / 255.0F, (argb & 255) / 255.0F, (argb >>> 24) / 255.0F);
+      if (this.seeThrough) vertex.method_60803(15728880);
    }
 
    /** Viereck in Weltkoordinaten, jede Ecke mit eigener Farbe. Reihenfolge gegen den Uhrzeigersinn aus Sicht des Betrachters. */

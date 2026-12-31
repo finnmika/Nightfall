@@ -194,12 +194,29 @@ public final class SpielTest implements FabricClientGameTest {
 
          enable(BaseFinder.class);
          enable(ChunkEsp.class);
-         context.runOnClient(SpielTest::markChunks);
-         look(0.0F, 25.0F);
-         context.waitTicks(10);
-         context.runOnClient(SpielTest::markChunks);
-         context.waitTicks(2);
-         shot("chunk-raender");
+         // Echte Test-Basis bauen, die der BaseFinder selbst finden muss.
+         server(world, "fill 2 -60 18 9 -59 19 minecraft:chest");
+         server(world, "fill 2 -60 21 9 -60 21 minecraft:hopper");
+         server(world, "fill 2 -60 23 9 -60 23 minecraft:furnace");
+         server(world, "fill 2 -60 25 9 -60 25 minecraft:redstone_block");
+         server(world, "fill 2 -60 26 9 -60 26 minecraft:piston");
+         server(world, "fill 18 -60 18 25 -60 19 minecraft:barrel");
+         server(world, "fill 18 -60 21 25 -60 21 minecraft:hopper");
+         server(world, "fill 18 -60 23 25 -60 23 minecraft:furnace");
+         server(world, "tp @a 8.5 -55 4.5 0 25");
+         context.waitTicks(60);
+         context.runOnClient(mc -> say("SUS vom BaseFinder: " + ModuleManager.get(BaseFinder.class).suspects().size()));
+         server(world, "tp @a 12.5 -60 2.5 0 5");
+         context.waitTicks(20);
+         context.runOnClient(mc -> { if (ModuleManager.get(BaseFinder.class).suspects().isEmpty()) markChunks(mc); });
+         shot("chunk-raender-oben");
+         // Jetzt unter einer Steindecke mit einer Wand davor.
+         server(world, "fill 0 -52 -8 31 -46 10 minecraft:stone");
+         server(world, "fill 0 -60 8 31 -47 9 minecraft:stone");
+         context.waitTicks(20);
+         context.runOnClient(mc -> { if (ModuleManager.get(BaseFinder.class).suspects().isEmpty()) markChunks(mc); });
+         shot("chunk-raender-unter-der-erde");
+         server(world, "fill 0 -60 -8 31 -46 10 minecraft:air");
          disable(ChunkEsp.class);
          disable(BaseFinder.class);
 
