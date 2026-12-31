@@ -29,7 +29,15 @@ public abstract class EspBase extends Module {
    protected final NumberSetting fadeStart = this.add(new NumberSetting("Fade ab (Anteil)", 0.9, 0.1, 0.9, 0.05));
    protected final ModeSetting style = this.add(new ModeSetting("Box", "3D", "3D", "2D", "Aus"));
    protected final BoolSetting tracers = this.add(new BoolSetting("Tracer", false));
-   protected final ModeSetting origin = this.add(new ModeSetting("Tracer-Start", "Mitte", "Mitte", "Unten"));
+   protected final ModeSetting origin = this.add(new ModeSetting("Tracer-Start", "Mitte", "Mitte", "Unten", "Oben"));
+   protected final ModeSetting tracerTarget = this.add(new ModeSetting("Tracer-Ziel", "Mitte", "Mitte", "Füße", "Kopf"));
+   protected final NumberSetting tracerWidth = this.add(new NumberSetting("Tracer-Dicke", 1.5, 0.5, 8.0, 0.25));
+   protected final NumberSetting tracerGap = this.add(new NumberSetting("Tracer-Abstand zum Fadenkreuz", 8.0, 0.0, 100.0, 1.0));
+   protected final BoolSetting tracerFade = this.add(new BoolSetting("Tracer-Verlauf", true));
+   protected final BoolSetting tracerOutline = this.add(new BoolSetting("Tracer-Rand", true));
+   protected final BoolSetting tracerTip = this.add(new BoolSetting("Tracer-Punkt und Pfeil", true));
+   protected final BoolSetting tracerDistance = this.add(new BoolSetting("Tracer-Farbe nach Distanz", false));
+   protected final BoolSetting tracerOffscreen = this.add(new BoolSetting("Tracer nur außerhalb vom Bild", false));
    protected final BoolSetting names = this.add(new BoolSetting("Name", true));
    protected final BoolSetting distance = this.add(new BoolSetting("Distanz", true));
    protected final ColorSetting color;
@@ -67,46 +75,55 @@ public abstract class EspBase extends Module {
    }
 
 
-   /**
-    * Draws a tracer that follows world height: targets above the camera always
-    * point to the top edge, targets below it to the bottom edge.
-    */
+   /** Einheitlicher Tracer fuer Module ohne eigene Tracer-Einstellungen (Waypoints, LogoutSpots, FakeBases). */
    public static void drawHeightAwareTracer(class_332 ctx, double x, double y, double z,
          int color, int lineWidth, boolean antialias, float startY) {
-      if (!Projection.valid()) return;
-      double heightDelta = y - Projection.eyeY();
+      drawTracer(ctx, x, y, z, color, lineWidth, startY, 8.0F, true, true, true, false);
+   }
+
+   /**
+    * Zieht eine Linie zum Ziel. Ist es nicht im Bild, endet sie mit einem Pfeil an dem Rand,
+    * zu dem man sich drehen muss, auch wenn das Ziel hinter einem liegt.
+    */
+   protected static void drawTracer(class_332 ctx, double x, double y, double z, int color, float width, float startY,
+         float gap, boolean fade, boolean outline, boolean tip, boolean onlyOffscreen) {
+      if (!Projection.valid() || color >>> 24 == 0) return;
       double[] screen = TRACER_SCREEN;
-      boolean projected = Projection.project(x, y, z, screen);
-      boolean onScreen = projected
+      boolean onScreen = Projection.project(x, y, z, screen)
          && screen[0] >= 0.0 && screen[0] <= Projection.width()
          && screen[1] >= 0.0 && screen[1] <= Projection.height();
-
-      // As soon as the target is inside the visible screen area, connect the
-      // tracer directly to its actual projected position again.
+      if (onScreen && onlyOffscreen) return;
+      if (!onScreen && !Projection.projectToEdge(x, y, z, screen)) return;
+      float endX = (float)screen[0];
+      float endY = (float)screen[1];
+      float startX = Projection.width() / 2.0F;
+      float dx = endX - startX;
+      float dy = endY - startY;
+      float length = (float)Math.sqrt(dx * dx + dy * dy);
+      if (length < 1.0F) return;
+      dx /= length;
+      dy /= length;
+      if (length > gap + 1.0F) {
+         int from = fade ? color & 0xFFFFFF | (color >>> 24) / 6 << 24 : color;
+         Draw.tracer(ctx, startX + dx * gap, startY + dy * gap, endX, endY, from, color, width, outline);
+      }
+      if (!tip) return;
+      float size = 2.0F + width;
       if (onScreen) {
-         Draw.line(ctx, Projection.width() / 2.0F, startY, (float)screen[0], (float)screen[1],
-            color, lineWidth, antialias);
-         return;
-      }
-
-      // Outside the screen, keep an edge direction marker. Use the projected
-      // edge X coordinate where possible, while preserving the height-aware
-      // top/bottom behavior for targets above or below the camera.
-      boolean edgeProjected = Projection.projectToEdge(x, y, z, screen);
-      if (!edgeProjected && !projected) return;
-      float endX = edgeProjected ? (float)screen[0] : Projection.width() / 2.0F;
-      float endY;
-      if (heightDelta > 0.25) {
-         endY = 6.0F;
-      } else if (heightDelta < -0.25) {
-         endY = Projection.height() - 6.0F;
-      } else if (edgeProjected) {
-         endY = (float)screen[1];
+         Draw.tracer(ctx, endX - dx * size / 2.0F, endY - dy * size / 2.0F, endX + dx * size / 2.0F, endY + dy * size / 2.0F,
+            color, color, size, outline);
       } else {
-         return;
+         // Pfeilspitze aus zwei kurzen Strichen in Blickrichtung zum Rand.
+         float ax = endX - startX;
+         float ay = endY - Projection.height() / 2.0F;
+         double angle = Math.atan2(ay, ax);
+         for (int side = -1; side <= 1; side += 2) {
+            double wing = angle + side * Math.toRadians(148.0);
+            float reach = 5.0F + width * 1.5F;
+            Draw.tracer(ctx, endX, endY, endX + (float)Math.cos(wing) * reach, endY + (float)Math.sin(wing) * reach,
+               color, color, Math.max(1.5F, width), outline);
+         }
       }
-      endX = Math.max(6.0F, Math.min(Projection.width() - 6.0F, endX));
-      Draw.line(ctx, Projection.width() / 2.0F, startY, endX, endY, color, lineWidth, antialias);
    }
 
    protected void drawTarget(class_332 ctx, class_238 box, String label, int rgb) {
@@ -162,8 +179,22 @@ public abstract class EspBase extends Module {
             }
 
             if (this.tracers.get()) {
-               float sy = this.origin.is("Mitte") ? Projection.height() / 2.0F : Projection.height();
-               drawHeightAwareTracer(ctx, cx, cy, cz, col, this.effectiveThickness(), this.smoothing.get(), sy);
+               boolean center = this.origin.is("Mitte");
+               float sy = center ? Projection.height() / 2.0F : this.origin.is("Oben") ? 0.0F : Projection.height();
+               double ty = this.tracerTarget.is("Füße") ? box.field_1322 + offsetY
+                  : this.tracerTarget.is("Kopf") ? box.field_1325 + offsetY : cy;
+               int tracerColor = col;
+               if (this.tracerDistance.get()) {
+                  double dx = cx - Projection.eyeX();
+                  double dy = cy - Projection.eyeY();
+                  double dz = cz - Projection.eyeZ();
+                  // nah = rot, fern = gruen
+                  float far = (float)Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / Math.max(8.0, Math.min(128.0, this.range.get())));
+                  tracerColor = this.argb(java.awt.Color.HSBtoRGB(far / 3.0F, 0.9F, 1.0F) & 0xFFFFFF, fade);
+               }
+               drawTracer(ctx, cx, ty, cz, tracerColor, this.tracerWidth.get().floatValue(), sy,
+                  center ? this.tracerGap.get().floatValue() : 0.0F, this.tracerFade.get(), this.tracerOutline.get(),
+                  this.tracerTip.get(), this.tracerOffscreen.get());
                shown = true;
             }
 

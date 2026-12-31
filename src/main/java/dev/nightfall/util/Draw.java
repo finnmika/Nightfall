@@ -51,6 +51,33 @@ public final class Draw {
       }
    }
 
+   /** Weiche Linie mit freier Dicke, eigenem Anfangs- und Endton und optional dunklem Rand. */
+   public static void tracer(class_332 ctx, float x1, float y1, float x2, float y2, int from, int to, float width, boolean outline) {
+      if (!clipLine(x1, y1, x2, y2, Projection.width(), Projection.height(), CLIPPED_LINE)) return;
+      x1 = CLIPPED_LINE[0];
+      y1 = CLIPPED_LINE[1];
+      float dx = CLIPPED_LINE[2] - x1;
+      float dy = CLIPPED_LINE[3] - y1;
+      int length = Math.round((float)Math.sqrt(dx * dx + dy * dy));
+      if (length < 1) return;
+      Matrix3x2fStack m = ctx.method_51448();
+      m.pushMatrix();
+      try {
+         m.translate(x1, y1);
+         m.rotate((float)(Math.atan2(dy, dx) - Math.PI / 2.0));
+         if (outline) {
+            m.pushMatrix();
+            m.scale((width + 1.0F) / 2.0F, 1.0F);
+            ctx.method_25296(-1, 0, 1, length, (from >>> 24) * 110 / 255 << 24, (to >>> 24) * 110 / 255 << 24);
+            m.popMatrix();
+         }
+         m.scale(width / 2.0F, 1.0F);
+         ctx.method_25296(-1, 0, 1, length, from, to);
+      } finally {
+         m.popMatrix();
+      }
+   }
+
    public static boolean box(class_332 ctx, class_238 b, int argb, int th, boolean threeD) {
       return box(ctx, b, argb, th, threeD, true);
    }

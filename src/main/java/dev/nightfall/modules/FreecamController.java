@@ -8,6 +8,7 @@ import net.minecraft.class_1531;
 import net.minecraft.class_243;
 import net.minecraft.class_332;
 import net.minecraft.class_310;
+import net.minecraft.class_315;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.class_304;
 import net.minecraft.class_3532;
@@ -51,7 +52,7 @@ public final class FreecamController extends Module {
       this.add(new dev.nightfall.module.setting.BoolSetting("Maus Y-Achse umkehren", false));
 
    public FreecamController() {
-      super("Freecam", "Loest die Kamera vom Spielerkoerper und bewegt sie frei durch die Welt.", Category.VISUALS);
+      super("Freecam", "Löst die Kamera vom Spieler. Bewegungstasten steuern die Kamera, Maustasten benutzt weiter der Spieler.", Category.VISUALS);
    }
 
    public static boolean isActive() {
@@ -131,7 +132,6 @@ public final class FreecamController extends Module {
       cam.method_5814(camX, camY - eyeOffset, camZ);
 
       active = true;
-      mc.field_1692 = cam;
    }
 
    @Override
@@ -148,13 +148,17 @@ public final class FreecamController extends Module {
       cam = null;
       camWorld = null;
 
-      if (mc.field_1724 != null) {
-         mc.field_1692 = mc.field_1724;
-      }
+   }
+
+   /** Diese Tasten gehoeren waehrend der Freecam der Kamera und nicht dem Spieler. */
+   public static boolean isMovementKey(class_304 key) {
+      class_315 o = class_310.method_1551().field_1690;
+      return o != null && (key == o.field_1894 || key == o.field_1881 || key == o.field_1913 || key == o.field_1849
+         || key == o.field_1903 || key == o.field_1832 || key == o.field_1867);
    }
 
    /**
-    * Liest die belegte Taste direkt vom Fenster. method_1434 liefert waehrend der Freecam immer false,
+    * Liest die belegte Taste direkt vom Fenster. method_1434 liefert dafuer waehrend der Freecam false,
     * weil FreecamInputMixin damit den echten Spieler stillhaelt.
     */
    private static boolean held(long window, class_304 binding) {
@@ -175,7 +179,6 @@ public final class FreecamController extends Module {
          active = false;
          cam = null;
          camWorld = null;
-         if (mc.field_1724 != null) mc.field_1692 = mc.field_1724;
          return;
       }
 
@@ -184,9 +187,6 @@ public final class FreecamController extends Module {
          return;
       }
 
-      if (mc.field_1692 != cam) {
-         mc.field_1692 = cam;
-      }
 
       // The camera entity is only a client-side render proxy. It never controls
       // the real player's collision box, so camera movement remains noclip.
@@ -264,7 +264,6 @@ public final class FreecamController extends Module {
       cam = null;
       camWorld = null;
       velX = velY = velZ = 0.0;
-      if (mc.field_1724 != null) mc.field_1692 = mc.field_1724;
    }
 
    @Override

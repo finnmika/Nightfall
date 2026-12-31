@@ -7,6 +7,7 @@ import net.minecraft.class_243;
 import net.minecraft.class_310;
 import net.minecraft.class_3959;
 import net.minecraft.class_4184;
+import net.minecraft.class_4587;
 import net.minecraft.class_239.class_240;
 import net.minecraft.class_3959.class_242;
 import net.minecraft.class_3959.class_3960;
@@ -65,15 +66,20 @@ public final class Projection {
             ey = cameraPos.field_1351;
             ez = cameraPos.field_1350;
             GameRendererAccessor renderer = (GameRendererAccessor)mc.field_1773;
+            // true = eingestelltes Sichtfeld samt Sprint-Effekt, wie beim Zeichnen der Welt (false gilt nur fuer die Hand).
             // Use Minecraft's exact render-time FOV for this camera/tickDelta. Rebuilding
             // the FOV from the camera projection plane can introduce tiny scale changes
             // while the camera is rotating, which become visible as ESP jitter.
-            float renderFov = renderer.nightfall$invokeGetFov(camera, tickDelta, false);
+            float renderFov = renderer.nightfall$invokeGetFov(camera, frameTickDelta, true);
             if (Float.isFinite(renderFov) && renderFov > 0.0F) {
                Matrix4f projection = renderer.nightfall$invokeGetProjectionMatrix(renderFov);
                Quaternionf inverseCameraRotation = camera.method_23767().conjugate(new Quaternionf());
                Matrix4f view = new Matrix4f().rotation(inverseCameraRotation);
-               viewProjection = projection.mul(view);
+               // Laufwackeln und Treffer-Kippen gehoeren zur Weltansicht, sonst zittern Boxen und Tracer dagegen.
+               class_4587 sway = new class_4587();
+               renderer.nightfall$invokeTiltViewWhenHurt(sway, frameTickDelta);
+               if (mc.field_1690.method_42448().method_41753()) renderer.nightfall$invokeBobView(sway, frameTickDelta);
+               viewProjection = projection.mul(sway.method_23760().method_23761()).mul(view);
                sw = width;
                sh = height;
                tickDelta = Math.max(0.0F, Math.min(1.0F, frameTickDelta));
@@ -114,13 +120,9 @@ public final class Projection {
          float clipY = viewProjection.m01() * dx + viewProjection.m11() * dy + viewProjection.m21() * dz;
          float clipW = viewProjection.m03() * dx + viewProjection.m13() * dy + viewProjection.m23() * dz;
          if (Float.isFinite(clipX) && Float.isFinite(clipY) && Float.isFinite(clipW)) {
-            if (clipW < 0.0F) {
-               clipX = -clipX;
-               clipY = -clipY;
-            }
-
-            double vx = clipX;
-            double vy = -clipY;
+            // clipX und clipY behalten hinter der Kamera ihre Seite: rechts hinten bleibt rechts.
+            double vx = clipX * sw;
+            double vy = -clipY * sh;
             double length = Math.hypot(vx, vy);
             if (length < 1.0E-6) {
                vx = 0.0;
