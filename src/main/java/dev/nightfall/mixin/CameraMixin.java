@@ -1,10 +1,12 @@
 package dev.nightfall.mixin;
 
+import dev.nightfall.modules.CalmCamera;
 import dev.nightfall.modules.FreeLook;
 import dev.nightfall.modules.FreecamController;
 import net.minecraft.class_1297;
 import net.minecraft.class_1937;
 import net.minecraft.class_243;
+import net.minecraft.class_310;
 import net.minecraft.class_4184;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CameraMixin {
    @Shadow
    public abstract void method_19327(double var1, double var3, double var5);
+
+   @Shadow
+   public abstract float method_19329();
+
+   @Shadow
+   public abstract float method_19330();
 
    @Shadow
    public abstract void method_19325(float var1, float var2);
@@ -66,6 +74,8 @@ public abstract class CameraMixin {
             class_243 position = FreeLook.cameraPosition(eye, yaw, pitch);
             this.method_19327(position.field_1352, position.field_1351, position.field_1350);
          }
+      } else if (CalmCamera.frame() && !thirdPerson && focusedEntity == class_310.method_1551().field_1724) {
+         this.method_19325(this.method_19330() + CalmCamera.yaw(), CalmCamera.pitch(this.method_19329()));
       }
    }
 }

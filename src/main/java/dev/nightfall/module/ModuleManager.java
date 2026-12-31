@@ -162,6 +162,7 @@ public final class ModuleManager {
       MODULES.add(new Atmosphere());
       MODULES.add(new SkyVisuals());
       MODULES.add(new ChinaHat());
+      MODULES.add(new dev.nightfall.modules.CalmCamera());
       MODULES.add(new FirstPersonStyle());
       MODULES.add(new SlowSwing());
       MODULES.add(new InvSee());
@@ -213,6 +214,7 @@ public final class ModuleManager {
       MODULES.add(new TextHuds.BiomeHud());
       for (Module module : MODULES) MODULE_LOOKUP.put(module.getClass(), module);
       get(FirstPersonStyle.class).setEnabled(true);
+      get(dev.nightfall.modules.CalmCamera.class).setEnabled(true);
    }
 
    public static boolean isSafeModeActive() {

@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
 
 public class Nightfall implements ClientModInitializer {
    public static final String NAME = "Nightfall";
-   public static final String VERSION = "0.5.31";
+   public static final String VERSION = "0.5.32";
    public static final Logger LOGGER = LoggerFactory.getLogger("nightfall");
    private boolean prevGui;
    private boolean prevHud;
@@ -138,6 +138,7 @@ public class Nightfall implements ClientModInitializer {
       }
 
       ModuleManager.tick();
+      dev.nightfall.modules.CalmCamera.afterTick();
    }
 
    private static void open(class_310 mc, class_437 s) {

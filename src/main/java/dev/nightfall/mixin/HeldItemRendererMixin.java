@@ -1,6 +1,7 @@
 package dev.nightfall.mixin;
 
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.modules.CalmCamera;
 import dev.nightfall.modules.FirstPersonStyle;
 import dev.nightfall.modules.WeaponAnimations;
 import net.minecraft.class_11659;
@@ -8,11 +9,14 @@ import net.minecraft.class_1268;
 import net.minecraft.class_1306;
 import net.minecraft.class_1747;
 import net.minecraft.class_1799;
+import net.minecraft.class_310;
 import net.minecraft.class_4587;
 import net.minecraft.class_742;
+import net.minecraft.class_746;
 import net.minecraft.class_759;
 import net.minecraft.class_7923;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,6 +27,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class HeldItemRendererMixin {
    @Unique
    private int nightfall$matrixDepth;
+   @Shadow
+   private float field_4043;
+   @Shadow
+   private float field_4053;
+   @Shadow
+   private class_1799 field_4047;
+
+   /** Wechselt ein Modul schnell durch die Slots, taucht die Hand nicht jedes Mal ab. */
+   @Inject(method = {"method_3220"}, at = {@At("TAIL")})
+   private void nightfall$calmHand(CallbackInfo ci) {
+      class_746 me = class_310.method_1551().field_1724;
+      if (me == null || !CalmCamera.handCalm()) return;
+      this.field_4047 = me.method_6047();
+      this.field_4043 = 1.0F;
+      this.field_4053 = 1.0F;
+   }
 
    @ModifyVariable(
       method = {"method_3228"},
