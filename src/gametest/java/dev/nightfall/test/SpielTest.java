@@ -35,10 +35,6 @@ public final class SpielTest implements FabricClientGameTest {
    @Override
    public void runTest(ClientGameTestContext context) {
       this.game = context;
-      net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-         say("  Schlag auf " + entity.method_5864() + " client=" + level.method_8608() + " Modus " + player.method_68876());
-         return net.minecraft.class_1269.field_5811;
-      });
       // Bleibt das Laden der Welt haengen, zeigt das Protokoll, welche Programmteile gerade warten.
       Thread watcher = new Thread(() -> {
          try {
@@ -166,23 +162,11 @@ public final class SpielTest implements FabricClientGameTest {
                // Wie ein Mausklick: erst das Ereignis vor dem Schlag, sonst der normale Schlag.
                boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
                if (!taken) {
-                  say("  Ergebnis der Ereignisse: " + net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.invoker().interact(mc.field_1724, mc.field_1687, net.minecraft.class_1268.field_5808, mc.field_1692, null));
                   mc.field_1761.method_2918(mc.field_1724, mc.field_1692);
-                  say("  Ladung direkt danach " + mc.field_1724.method_7261(0.5F));
                   mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
                }
-               say("  uebernommen: " + taken);
             });
-            for (int i = 0; i < 4; i++) {
-               context.waitTick();
-               int step = i;
-               context.runOnClient(mc -> {
-                  var cow = mc.field_1687.method_8469((int)data[4]);
-                  say("  Tick " + step + ": Ziel " + (mc.field_1765 == null ? "null" : mc.field_1765.getClass().getSimpleName()) + ", Sprint " + mc.field_1724.method_5624()
-                     + ", Ladung " + mc.field_1724.method_7261(0.5F) + ", Yaw " + mc.field_1724.method_36454()
-                     + (cow == null ? ", Kuh weg" : ", Kuh " + cow.method_23317() + "/" + cow.method_23318() + "/" + cow.method_23321() + " Leben " + ((net.minecraft.class_1309)cow).method_6032()));
-               });
-            }
+            context.waitTicks(4);
             context.getInput().releaseKey(options -> options.field_1894);
             context.getInput().releaseKey(options -> options.field_1867);
             context.waitTicks(6);
@@ -199,6 +183,61 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "kill @e[type=minecraft:item]");
          }
          server(world, "fill 4 -61 -14 13 -61 2 minecraft:grass_block");
+         server(world, "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(10);
+
+         // D-Tap und Triple-Tap an einem zaehen Zombie.
+         for (int run = 0; run < 2; run++) {
+            Class<? extends Module> type = run == 0 ? DTap.class : TripleTap.class;
+            server(world, "gamerule mob_griefing false");
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
+            server(world, "fill 0 -60 -20 20 -55 4 minecraft:air");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "give @a minecraft:obsidian 64");
+            server(world, "give @a minecraft:end_crystal 64");
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "tp @a 8.5 -60 -9.5 0 12");
+            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            context.waitTicks(30);
+            enable(type);
+            set(type, "Auch bei Mobs", true);
+            set(type, "Höchster Eigenschaden", 40);
+            context.runOnClient(mc -> {
+               boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
+               say("  Combo gestartet: " + taken + ", Ziel " + mc.field_1692);
+            });
+            String last = "";
+            float health = 1000.0F;
+            for (int i = 0; i < 160; i++) {
+               String now = run == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               float hp = context.computeOnClient(mc -> {
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
+                  return -1.0F;
+               });
+               if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp);
+               last = now;
+               health = hp;
+               if (i == 14) shot(run == 0 ? "dtap" : "tripletap");
+               if (now.equals("fertig") && i > 2) break;
+               context.waitTick();
+            }
+            context.waitTicks(5);
+            int[] obsidian = new int[1];
+            context.runOnClient(mc -> {
+               for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
+                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) obsidian[0]++;
+            });
+            say(type.getSimpleName() + ": Obsidian " + obsidian[0] + ", Stand " + last);
+            disable(type);
+         }
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "clear @a");
+         server(world, "effect clear @a");
+         server(world, "fill 0 -61 -20 20 -61 4 minecraft:grass_block");
+         server(world, "fill 0 -60 -20 20 -58 4 minecraft:air");
          server(world, "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}");
          server(world, "tp @a 8.5 -60 8.5 0 8");
          context.waitTicks(10);

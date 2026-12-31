@@ -73,7 +73,7 @@ public final class ObiTrapBot extends Module {
             && !(entity instanceof class_1657 other && CombatUtil.isFriend(other))) {
             this.begin(living);
          }
-         return class_1269.field_5812;
+         return class_1269.field_5811;
       });
    }
 
