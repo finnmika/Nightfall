@@ -121,6 +121,10 @@ public final class SpielTest implements FabricClientGameTest {
          set(SkyVisuals.class, "Himmel", "Planet");
          look(180.0F, -22.0F);
          shot("himmel-planet");
+         for (String style : new String[]{"Nebula", "Eclipse", "Blutmond", "Sonnenuntergang", "Kirschblüte", "Tiefsee"}) {
+            set(SkyVisuals.class, "Himmel", style);
+            shot("himmel-" + style.replace("ü", "ue").toLowerCase());
+         }
          set(SkyVisuals.class, "Himmel", "Galaxie");
          shot("himmel-galaxie");
          set(SkyVisuals.class, "Himmel", "Synthwave");
@@ -182,6 +186,11 @@ public final class SpielTest implements FabricClientGameTest {
          disable(BaseFinder.class);
 
          // 3. Freecam und Windcharge-Ablauf.
+         enable(ParticleTrail.class);
+         look(0.0F, 20.0F);
+         context.getInput().holdKeyFor(options -> options.field_1894, 14);
+         shot("partikelspur");
+         disable(ParticleTrail.class);
          enable(FreecamController.class);
          context.getInput().holdKeyFor(options -> options.field_1903, 15);
          context.waitTicks(3);

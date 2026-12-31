@@ -275,7 +275,10 @@ public final class SkyVisualRenderer {
    }
 
    private static double[] at(double[] d, double[][] b, double u, double v) {
-      return new double[]{d[0] + b[0][0] * u + b[1][0] * v, d[1] + b[0][1] * u + b[1][1] * v, d[2] + b[0][2] * u + b[1][2] * v};
+      double x = d[0] + b[0][0] * u + b[1][0] * v, y = d[1] + b[0][1] * u + b[1][1] * v, z = d[2] + b[0][2] * u + b[1][2] * v;
+      // Auf die Kugel legen, sonst ragen grosse Formen am Rand hinter die Himmelskuppel.
+      double length = Math.sqrt(x * x + y * y + z * z);
+      return new double[]{x / length, y / length, z / length};
    }
 
    /** Fuer kleine und runde Formen beide Richtungen zeichnen, dann ist die Reihenfolge der Ecken egal. */
