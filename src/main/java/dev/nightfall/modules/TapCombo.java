@@ -50,7 +50,7 @@ abstract class TapCombo extends Module {
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
-   private final NumberSetting crystalPause = this.add(new NumberSetting("Abstand der Explosionen (Ticks)", 10.0, 0.0, 30.0, 1.0));
+   private final NumberSetting crystalPause = this.add(new NumberSetting("Schadenspause (Ticks)", 10.0, 0.0, 30.0, 1.0));
    private final NumberSetting maxSelfDamage = this.add(new NumberSetting("Höchster Eigenschaden", 12.0, 0.0, 40.0, 1.0));
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Ticks pro Schritt)", 30.0, 5.0, 100.0, 1.0));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", false));
@@ -185,6 +185,8 @@ abstract class TapCombo extends Module {
       this.stepTicks = 0;
       this.crystalPlaced = false;
       this.wait = this.stepDelay.getInt();
+      // Jeder Obsidian-Schritt sucht einen frischen Platz, passend zur neuen Position des Gegners.
+      if (this.index < this.steps.size() && this.steps.get(this.index) == Step.OBSIDIAN) this.base = null;
       if (this.index >= this.steps.size()) this.stop(null);
       // Gleich auf das naechste Ziel schauen, dann geht kein Tick verloren.
       else if (this.wait == 0) this.run();
@@ -207,7 +209,7 @@ abstract class TapCombo extends Module {
          this.stop("Gegner besiegt");
          return;
       }
-      if (me.method_5739(this.target) > 9.0F) {
+      if (me.method_5739(this.target) > 14.0F) {
          this.stop("Gegner ist zu weit weg");
          return;
       }
@@ -235,7 +237,11 @@ abstract class TapCombo extends Module {
    }
 
    private void hit() {
-      if (this.index > 0 && this.stepTicks <= 1 && this.knockWeapon.get()) this.selectKnockback();
+      if (this.index > 0 && this.stepTicks <= 1) {
+         // Fuer den Schlag in der Luft wieder die Waffe in die Hand nehmen.
+         if (this.previousSlot >= 0) InvUtil.select(this.previousSlot);
+         if (this.knockWeapon.get()) this.selectKnockback();
+      }
       boolean ready = this.aim(this.target, Aim.center(this.target));
       // Vor dem zweiten Schlag die Schadenspause abwarten, sonst zaehlt er nicht.
       if (!ready || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
@@ -303,32 +309,42 @@ abstract class TapCombo extends Module {
    }
 
    private void obsidian() {
-      if (this.base != null && this.isBase(this.base)) {
-         this.next();
-         return;
+      if (this.base != null && this.isBase(this.base) || this.placeBase()) this.next();
+   }
+
+   private double damageAt(class_2338 pos) {
+      return CombatUtil.explosionDamage(new class_243(pos.method_10263() + 0.5, pos.method_10264() + 1.0, pos.method_10260() + 0.5), this.target, 6.0);
+   }
+
+   /** Der Kristall direkt nach einem Schlag ist staerker als der Schlag und zaehlt deshalb trotz Schadenspause. */
+   private boolean followsHit() {
+      for (int i = this.index - 1; i >= 0; i--) {
+         if (this.steps.get(i) == Step.HIT) return true;
+         if (this.steps.get(i) == Step.CRYSTAL) return false;
       }
+      return false;
+   }
+
+   /** Schaut den besten Platz an und setzt dort Obsidian. true, sobald ein Block zum Bebauen da ist. */
+   private boolean placeBase() {
       // Einen schon gesetzten Block kurz abwarten, sonst jedes Mal neu suchen, weil der Gegner fliegt.
       class_2338 fresh = this.findBase(false);
       if (fresh == null) {
          fresh = this.findBase(true);
-         if (fresh != null) {
-            this.base = fresh;
-            this.next();
-         }
-         return;
+         if (fresh != null) this.base = fresh;
+         return fresh != null;
       }
       if (this.base == null || !this.base.equals(fresh) && !(this.aimed instanceof class_2338)) this.base = fresh;
       class_3965 hit = Aim.placement(this.base, this.reach.get(), this.onlyVisible.get());
       if (hit == null || !this.free(new class_238(this.base))) {
          this.base = null;
          this.aimed = null;
-         return;
+         return false;
       }
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
-      if (slot < 0) return;
+      if (slot < 0) return false;
       InvUtil.select(slot);
-      if (!this.aim(this.base, hit.method_17784())) return;
-      if (Aim.use(hit)) this.next();
+      return this.aim(this.base, hit.method_17784()) && Aim.use(hit);
    }
 
    private class_1511 findCrystal() {
@@ -341,17 +357,26 @@ abstract class TapCombo extends Module {
    }
 
    private void crystal() {
-      if (this.base == null || !this.isBase(this.base)) {
-         this.base = this.findBase(true);
-         if (this.base == null) return;
+      // Ist der Gegner vom alten Block weggeflogen, naeher an ihm weitermachen.
+      if (!this.crystalPlaced && (this.base == null || !this.isBase(this.base) || this.damageAt(this.base) < 8.0)) {
+         class_2338 near = this.findBase(true);
+         if (near != null && this.damageAt(near) >= 8.0) {
+            this.base = near;
+         } else {
+            if (this.base != null && this.isBase(this.base)) this.base = null;
+            this.placeBase();
+            return;
+         }
       }
+      if (this.base == null || !this.isBase(this.base)) return;
       class_1511 crystal = this.findCrystal();
       if (crystal != null) {
          this.crystalPlaced = true;
          if (!this.aim(crystal, Aim.center(crystal))) return;
-         if (Aim.reachTo(crystal) > this.reach.get() || this.sinceDamage < this.crystalPause.getInt()) return;
+         boolean bonus = this.followsHit();
+         if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < this.crystalPause.getInt()) return;
          Aim.attack(crystal);
-         this.sinceDamage = 0;
+         if (!bonus) this.sinceDamage = 0;
          this.next();
          return;
       }

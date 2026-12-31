@@ -200,7 +200,7 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "give @a minecraft:end_crystal 64");
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
-            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:explosion_knockback_resistance\",base:0.6},{id:\"minecraft:movement_speed\",base:0.0}]}");
             context.waitTicks(30);
             enable(type);
             set(type, "Auch bei Mobs", true);
@@ -220,7 +220,7 @@ public final class SpielTest implements FabricClientGameTest {
                if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp);
                last = now;
                health = hp;
-               if (i == 14) shot(run == 0 ? "dtap" : "tripletap");
+               if (i == 60) shot(run == 0 ? "dtap" : "tripletap");
                if (now.equals("fertig") && i > 2) break;
                context.waitTick();
             }
