@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "nightfall-test",
+  "version": "1.0.0",
+  "name": "Nightfall Test",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["dev.nightfall.test.SpielTest"] }
+}

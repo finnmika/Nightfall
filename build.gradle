@@ -34,3 +34,15 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Nur fuer den automatischen Spieltest auf GitHub (gradle runClientGameTest -Pspieltest).
+if (project.hasProperty('spieltest')) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = 'nightfall-test'
+            enableGameTests = false
+            enableClientGameTests = true
+        }
+    }
+}
