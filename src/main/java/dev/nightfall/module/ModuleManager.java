@@ -131,6 +131,7 @@ public final class ModuleManager {
       MODULES.add(new AutoAnchor());
       MODULES.add(new MaceAssist());
       MODULES.add(new dev.nightfall.modules.KnockDisplacement());
+      MODULES.add(new dev.nightfall.modules.AntiKnockback());
       MODULES.add(new Hitbox());
       MODULES.add(new AutoTotem());
       MODULES.add(new Fly());

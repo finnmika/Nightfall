@@ -73,7 +73,7 @@ public final class AutoAnchor extends Module {
       if (charges < 1) {
          int glowstone = InvUtil.ensureHotbar(class_1802.field_8801);
          if (glowstone < 0) return;
-         InvUtil.select(glowstone);
+         if (!InvUtil.press(glowstone)) return;
          this.use(player, this.pendingAnchor, class_2350.field_11036, top);
          this.timer = this.delay.getInt();
          return;
@@ -88,7 +88,7 @@ public final class AutoAnchor extends Module {
          }
       }
       if (activationSlot < 0) return;
-      InvUtil.select(activationSlot);
+      if (!InvUtil.press(activationSlot)) return;
       this.use(player, this.pendingAnchor, class_2350.field_11036, top);
       this.resetSequence();
       this.timer = this.delay.getInt();
@@ -131,7 +131,7 @@ public final class AutoAnchor extends Module {
          class_2350 face = direction.method_10153();
          class_243 hit = class_243.method_24953(support).method_1031(
             face.method_10148() * 0.5, face.method_10164() * 0.5, face.method_10165() * 0.5);
-         InvUtil.select(anchorSlot);
+         if (!InvUtil.press(anchorSlot)) return;
          this.use(player, support, face, hit);
          this.pendingAnchor = candidate.method_10062();
          this.pendingWait = 0;

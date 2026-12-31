@@ -52,8 +52,8 @@ public final class ShieldBreaker extends Module {
          this.axeSlot = slot;
          this.holding = 0;
          this.struck = false;
-         // Meldet den Wechsel sofort dem Server: alle sehen die Axt, und der Schlag zaehlt als Axtschlag.
-         InvUtil.select(slot);
+         // Drueckt die Hotbar-Taste: Die Axt ist im naechsten Tick wirklich in der Hand.
+         InvUtil.press(slot);
          if (this.turn.get()) Aim.look(Aim.center(found));
          return;
       }
@@ -71,7 +71,7 @@ public final class ShieldBreaker extends Module {
             return;
          }
          if (this.turn.get()) Aim.look(Aim.center(this.target));
-         if (this.holding < this.before.getInt()) return;
+         if (this.holding <= this.before.getInt()) return;
          Aim.attack(this.target);
          this.struck = true;
          this.holding = 0;
@@ -97,7 +97,7 @@ public final class ShieldBreaker extends Module {
 
    private void finish() {
       if (this.axeSlot >= 0) {
-         if (this.back.get() && this.previousSlot >= 0 && mc.field_1724 != null && InvUtil.selected() == this.axeSlot) InvUtil.select(this.previousSlot);
+         if (this.back.get() && this.previousSlot >= 0 && mc.field_1724 != null && InvUtil.selected() == this.axeSlot) InvUtil.press(this.previousSlot);
          this.cooldown = this.delay.getInt();
       }
       this.previousSlot = -1;

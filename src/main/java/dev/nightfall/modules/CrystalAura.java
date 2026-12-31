@@ -123,15 +123,36 @@ public class CrystalAura extends Module {
       return null;
    }
 
+   private int restoreSlot = -1;
+   private int heldSlot = -1;
+   private int sinceHeld;
+   private boolean waitingForHand;
+
+   /** Nimmt den Slot per Hotbar-Taste in die Hand. true erst, wenn er wirklich gehalten wird. */
+   private boolean hold(int slot) {
+      if (this.restoreSlot < 0 && InvUtil.selected() != slot) this.restoreSlot = InvUtil.selected();
+      this.heldSlot = slot;
+      this.sinceHeld = 0;
+      boolean ready = InvUtil.press(slot);
+      if (!ready) this.waitingForHand = true;
+      return ready;
+   }
+
+   /** Erst wieder zurueckwechseln, wenn eine halbe Sekunde nichts mehr zu setzen war. */
+   private void switchBack() {
+      this.waitingForHand = false;
+      if (this.restoreSlot < 0 || ++this.sinceHeld < 10) return;
+      if (InvUtil.selected() == this.heldSlot) InvUtil.press(this.restoreSlot);
+      this.restoreSlot = -1;
+   }
+
    private boolean placeObsidianAt(class_746 player, class_2338 base) {
       if (mc.field_1687.method_8320(base).method_27852(class_2246.field_9987)) return true;
+      if (mc.field_1687.method_8320(base).method_27852(class_2246.field_10540)) return true;
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) return false;
-      int previousSlot = InvUtil.selected();
-      boolean switched = slot != previousSlot;
-      if (switched) InvUtil.select(slot);
+      if (!this.hold(slot)) return false;
       boolean accepted = false;
-      try {
          for (class_2350 face : class_2350.values()) {
             class_2338 neighbor = base.method_10093(face);
             class_2680 neighborState = mc.field_1687.method_8320(neighbor);
@@ -146,9 +167,6 @@ public class CrystalAura extends Module {
                break;
             }
          }
-      } finally {
-         if (switched) InvUtil.select(previousSlot);
-      }
       return accepted;
    }
 
@@ -191,6 +209,7 @@ public class CrystalAura extends Module {
       if (p != null && mc.field_1687 != null && mc.field_1761 != null && mc.field_1755 == null) {
          AutoPvp autoPvp = ModuleManager.get(AutoPvp.class);
          if (autoPvp != null && autoPvp.isCrystalComboEnabled()) return;
+         this.switchBack();
          if (this.placeT > 0) {
             this.placeT--;
          }
@@ -262,12 +281,10 @@ public class CrystalAura extends Module {
                }
             }
 
-            if (target != null && this.isCrystalHeight(p, target)) {
+            if (target != null && !this.waitingForHand && this.isCrystalHeight(p, target)) {
                class_1268 hand = p.method_6079().method_31574(class_1802.field_8301)
                   ? class_1268.field_5810
                   : (p.method_6047().method_31574(class_1802.field_8301) ? class_1268.field_5808 : null);
-               int previousSlot = InvUtil.selected();
-               boolean switchedForCrystal = false;
                if (hand == null) {
                   if (!this.autoSwitch.get()) {
                      return;
@@ -278,10 +295,7 @@ public class CrystalAura extends Module {
                      return;
                   }
 
-                  if (slot != previousSlot) {
-                     InvUtil.select(slot);
-                     switchedForCrystal = true;
-                  }
+                  if (!this.hold(slot)) return;
                   hand = class_1268.field_5808;
                }
 
@@ -331,7 +345,6 @@ public class CrystalAura extends Module {
                }
 
                boolean placedAny = false;
-               try {
                   for (class_2338 bestPos : bestPositions) {
                      if (bestPos == null) continue;
                      class_3965 hitResult = new class_3965(
@@ -343,10 +356,6 @@ public class CrystalAura extends Module {
                         placedAny = true;
                      }
                   }
-               } finally {
-                  // Restore the selected slot even if one of the placement attempts fails.
-                  if (switchedForCrystal) InvUtil.select(previousSlot);
-               }
                if (placedAny) this.placeT = this.placeDelay.getInt();
                }
             }

@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface KeyBindingAccessor {
    @Accessor("field_1655")
    class_3675.class_306 nightfall$getBoundKey();
+
+   @Accessor("field_1661")
+   void nightfall$setTimesPressed(int times);
 }

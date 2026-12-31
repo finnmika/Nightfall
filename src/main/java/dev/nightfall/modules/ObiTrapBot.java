@@ -99,7 +99,7 @@ public final class ObiTrapBot extends Module {
    }
 
    private void reset() {
-      if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.select(this.previousSlot);
+      if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.press(this.previousSlot);
       this.previousSlot = -1;
       this.target = null;
       this.aimedAt = null;
@@ -182,7 +182,9 @@ public final class ObiTrapBot extends Module {
          return;
       }
       if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();
-      InvUtil.select(slot);
+      // Noch nicht in der Hand: schon hinschauen geht, gesetzt wird erst danach.
+      boolean inHand = InvUtil.press(slot);
+      if (!inHand && (!this.realLook.get() || this.aimedAt != null)) return;
 
       if (this.realLook.get()) {
          this.placeLooking(open, inside);
@@ -524,7 +526,7 @@ public final class ObiTrapBot extends Module {
          int slot = InvUtil.ensureHotbar(class_1802.field_8786);
          if (slot < 0) return false;
          if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();
-         InvUtil.select(slot);
+         boolean inHand = InvUtil.press(slot);
          if (this.realLook.get() && !pos.equals(this.webAimed)) {
             // Erst anschauen, im naechsten Tick setzen.
             this.rememberView();
@@ -532,6 +534,7 @@ public final class ObiTrapBot extends Module {
             this.webAimed = pos;
             return true;
          }
+         if (!inHand) return true;
          this.webAimed = null;
          this.webTries++;
          this.lastTry.put(pos, this.ticks);

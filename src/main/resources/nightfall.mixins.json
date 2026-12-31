@@ -33,7 +33,8 @@
     "KeyBindingAccessor",
     "GhostSkinBodyMixin",
     "BlockBreakingAccessor",
-    "ServerPositionMixin"
+    "ServerPositionMixin",
+    "KnockbackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -16,7 +16,7 @@ public final class CalmCamera extends Module {
    private static CalmCamera instance;
    private final ModeSetting mode = this.add(new ModeSetting("Kamera", "Weich mitdrehen", "Weich mitdrehen", "Stehen bleiben", "Normal"));
    private final NumberSetting softness = this.add(new NumberSetting("Weichheit (ms)", 120.0, 20.0, 600.0, 10.0));
-   private final BoolSetting calmHand = this.add(new BoolSetting("Ruhige Hand beim Item-Wechsel", true));
+   private final BoolSetting calmHand = this.add(new BoolSetting("Hand beim Wechsel nicht absenken", false));
    private float startYaw;
    private float startPitch;
    private boolean started;

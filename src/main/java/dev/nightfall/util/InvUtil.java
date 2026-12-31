@@ -113,6 +113,24 @@ public final class InvUtil {
       return p == null ? 0 : p.method_31548().method_67532();
    }
 
+   /**
+    * Drueckt die Hotbar-Taste fuer diesen Slot. Minecraft wechselt dann selbst, im naechsten Tick und mit der normalen
+    * Hand-Animation. Liefert true, sobald der Slot wirklich in der Hand ist; vorher darf nichts benutzt werden.
+    */
+   public static boolean press(int slot) {
+      class_310 mc = class_310.method_1551();
+      if (mc.field_1724 == null || slot < 0 || slot > 8) return false;
+      if (selected() == slot) return true;
+      // Mit offenem Fenster verarbeitet Minecraft keine Tasten.
+      if (mc.field_1755 != null) return select(slot);
+      net.minecraft.class_304[] keys = mc.field_1690.field_1852;
+      for (int i = 0; i < keys.length; i++) {
+         ((dev.nightfall.mixin.KeyBindingAccessor)(Object)keys[i]).nightfall$setTimesPressed(i == slot ? 1 : 0);
+      }
+      dev.nightfall.modules.CalmCamera.selected();
+      return false;
+   }
+
    public static boolean select(int slot) {
       dev.nightfall.modules.CalmCamera.selected();
       class_746 p = class_310.method_1551().field_1724;

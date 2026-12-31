@@ -7,6 +7,7 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.Setting;
+import dev.nightfall.modules.AntiKnockback;
 import dev.nightfall.modules.*;
 import dev.nightfall.scanner.ChunkResult;
 import java.awt.Graphics2D;
@@ -235,6 +236,41 @@ public final class SpielTest implements FabricClientGameTest {
          }
          server(world, "fill 4 -61 -14 13 -61 2 minecraft:grass_block");
          server(world, "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(10);
+
+         // AntiKnockback: Treffer von einem Zombie und eine Explosion, gemessen wird, wie weit und hoch es mich wegschleudert.
+         String[][] knocks = {{"aus", "", "0", "0"}, {"0 Prozent", "Verringern", "0", "0"}, {"50 Prozent", "Verringern", "50", "50"}, {"Gegenspringen", "Gegenspringen", "0", "0"},
+            {"Explosion aus", "", "0", "0"}, {"Explosion an", "Verringern", "0", "0"}};
+         for (int run = 0; run < knocks.length; run++) {
+            String[] k = knocks[run];
+            disable(AntiKnockback.class);
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "effect give @a minecraft:instant_health 1 5");
+            server(world, "tp @a 8.5 -60 8.5 0 8");
+            server(world, "summon minecraft:zombie 8.5 -60 10.5 {NoAI:1b}");
+            context.waitTicks(25);
+            if (!k[1].isEmpty()) {
+               enable(AntiKnockback.class);
+               set(AntiKnockback.class, "Art", k[1]);
+               set(AntiKnockback.class, "Rückstoß zur Seite (%)", Integer.parseInt(k[2]));
+               set(AntiKnockback.class, "Rückstoß nach oben (%)", Integer.parseInt(k[3]));
+            }
+            float hp = context.computeOnClient(mc -> mc.field_1724.method_6032());
+            if (run < 4) server(world, "execute as @a run damage @s 1 minecraft:mob_attack by @e[type=minecraft:zombie,limit=1]");
+            else server(world, "summon minecraft:wind_charge 8.5 -58.9 9.2 {Motion:[0.0d,-1.0d,0.0d]}");
+            double far = 0.0, high = 0.0;
+            for (int i = 0; i < 20; i++) {
+               context.waitTick();
+               double[] at = context.computeOnClient(mc -> new double[]{Math.hypot(mc.field_1724.method_23317() - 8.5, mc.field_1724.method_23321() - 8.5), mc.field_1724.method_23318() + 60.0});
+               far = Math.max(far, at[0]);
+               high = Math.max(high, at[1]);
+            }
+            say(String.format(java.util.Locale.ROOT, "Rueckstoss %s: %.2f weit, %.2f hoch, Leben %.1f -> %.1f", k[0], far, high, hp, context.computeOnClient(mc -> mc.field_1724.method_6032())));
+         }
+         disable(AntiKnockback.class);
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "effect give @a minecraft:instant_health 1 5");
          server(world, "tp @a 8.5 -60 8.5 0 8");
          context.waitTicks(10);
 

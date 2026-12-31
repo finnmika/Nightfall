@@ -69,6 +69,7 @@ abstract class TapCombo extends Module {
    private int wait;
    private int sinceDamage;
    private int previousSlot = -1;
+   private int weaponSlot = -1;
    private float yaw;
    private float pitch;
    private class_2338 base;
@@ -141,7 +142,8 @@ abstract class TapCombo extends Module {
       this.previousSlot = InvUtil.selected();
       this.yaw = mc.field_1724.method_36454();
       this.pitch = mc.field_1724.method_36455();
-      this.selectWeapon(true);
+      this.weaponSlot = this.weaponSlot(true);
+      InvUtil.press(this.weaponSlot);
       // Der erste Schlag geht am Ende dieses Ticks raus, das Ziel ist ja schon im Fadenkreuz.
       this.aim(living, Aim.center(living));
       return true;
@@ -157,11 +159,12 @@ abstract class TapCombo extends Module {
    }
 
    /** Waffe fuer den Schlag. Nach oben geht es mit jeder gleich hoch, der Knockback-Zauber schiebt nur weiter weg. */
-   private void selectWeapon(boolean firstHit) {
-      if (this.weapon.is("In der Hand")) return;
+   private int weaponSlot(boolean firstHit) {
+      int own = this.previousSlot;
+      if (this.weapon.is("In der Hand")) return own;
       boolean far = this.weapon.is("Knockback-Waffe");
       class_6880<class_1887> knockback = mc.field_1687.method_30349().method_46751(class_7924.field_41265).method_46747(class_1893.field_9121);
-      int held = class_1890.method_8225(knockback, mc.field_1724.method_6047());
+      int held = class_1890.method_8225(knockback, InvUtil.hotbarStack(own));
       int best = -1, level = held;
       for (int i = 0; i < 9; i++) {
          class_1799 stack = InvUtil.hotbarStack(i);
@@ -171,12 +174,13 @@ abstract class TapCombo extends Module {
          level = value;
          best = i;
       }
-      if (best >= 0) InvUtil.select(best);
+      if (best >= 0) return best;
       // Nur eine Knockback-Waffe dabei: der erste Schlag muss bloss hochwerfen, das geht auch mit dem Obsidian.
-      else if (!far && firstHit && held > 0) {
+      if (!far && firstHit && held > 0) {
          int slot = InvUtil.ensureHotbar(class_1802.field_8281);
-         if (slot >= 0) InvUtil.select(slot);
+         if (slot >= 0) return slot;
       }
+      return own;
    }
 
    /** Schlaegt zu. Ohne Sprint fliegt der Gegner genauso hoch, aber nicht so weit weg. */
@@ -230,7 +234,7 @@ abstract class TapCombo extends Module {
    private void stop(String message) {
       if (message != null) NotificationCenter.push(this.getName(), message);
       if (this.target != null && mc.field_1724 != null) {
-         if (this.previousSlot >= 0) InvUtil.select(this.previousSlot);
+         if (this.previousSlot >= 0) InvUtil.press(this.previousSlot);
          if (this.restoreView.get()) {
             mc.field_1724.method_36456(this.yaw);
             mc.field_1724.method_36457(this.pitch);
@@ -327,9 +331,9 @@ abstract class TapCombo extends Module {
    private void hit() {
       if (this.index > 0 && this.stepTicks <= 1) {
          // Fuer den Schlag in der Luft wieder die Waffe in die Hand nehmen.
-         if (this.previousSlot >= 0) InvUtil.select(this.previousSlot);
-         this.selectWeapon(false);
+         this.weaponSlot = this.weaponSlot(false);
       }
+      boolean inHand = InvUtil.press(this.weaponSlot);
       boolean ready = this.aim(this.target, Aim.center(this.target));
       // Ist der Gegner in der Luft nicht mehr zu erreichen, ohne den Schlag mit Obsidian und Kristallen weitermachen.
       if (this.index > 0 && Aim.reachTo(this.target) > this.hitReach.get() && this.sinceDamage >= this.crystalPause.getInt() + 2) {
@@ -338,7 +342,7 @@ abstract class TapCombo extends Module {
       }
       // Der erste Schlag wartet nie auf die Aufladung: hoch fliegt der Gegner auch ohne.
       // Vor dem zweiten Schlag die Schadenspause abwarten, sonst zaehlt er nicht.
-      if (!ready || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
+      if (!ready || !inHand || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
       this.strike();
       this.hits++;
       this.sinceDamage = 0;
@@ -468,8 +472,8 @@ abstract class TapCombo extends Module {
       }
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) return false;
-      InvUtil.select(slot);
-      return this.aim(this.base, hit.method_17784()) && Aim.use(hit);
+      boolean inHand = InvUtil.press(slot);
+      return this.aim(this.base, hit.method_17784()) && inHand && Aim.use(hit);
    }
 
    private class_1511 findCrystal() {
@@ -533,8 +537,8 @@ abstract class TapCombo extends Module {
       }
       int slot = InvUtil.ensureHotbar(class_1802.field_8301);
       if (slot < 0) return;
-      InvUtil.select(slot);
-      if (!this.aim(this.base, hit.method_17784()) || !this.roomAbove(this.base)) return;
+      boolean inHand = InvUtil.press(slot);
+      if (!this.aim(this.base, hit.method_17784()) || !inHand || !this.roomAbove(this.base)) return;
       // Steht der gezuendete Kristall hier noch, lehnt der Client ab, das Paket geht aber raus und der Server setzt.
       boolean ghost = this.exploded != null && !this.exploded.method_31481();
       if (Aim.use(hit) || ghost) {
