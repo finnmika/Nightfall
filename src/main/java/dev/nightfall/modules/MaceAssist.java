@@ -9,8 +9,10 @@ import dev.nightfall.util.InvUtil;
 import net.minecraft.class_1268;
 import net.minecraft.class_1297;
 import net.minecraft.class_1309;
+import net.minecraft.class_1531;
 import net.minecraft.class_1657;
 import net.minecraft.class_1802;
+import net.minecraft.class_238;
 import net.minecraft.class_243;
 import net.minecraft.class_3532;
 import net.minecraft.class_746;
@@ -25,6 +27,7 @@ public class MaceAssist extends Module {
    private final BoolSetting autoSwitch = this.add(new BoolSetting("Auto-Switch zur Mace", true));
    private final BoolSetting switchBack = this.add(new BoolSetting("Zurueckwechseln", true));
    private final BoolSetting autoAttack = this.add(new BoolSetting("Auto-Angriff", true));
+   private final BoolSetting withoutLooking = this.add(new BoolSetting("Treffen ohne Hinsehen", false));
    private final BoolSetting players = this.add(new BoolSetting("Spieler", true));
    private final BoolSetting mobs = this.add(new BoolSetting("Mobs", false));
 
@@ -32,6 +35,7 @@ public class MaceAssist extends Module {
    private int prevSlot = -1;
    private int maceSlot = -1;
    private boolean swapActive = false;
+   private int hitPause;
 
    public MaceAssist() {
       super("MaceAssist", "Mace-Smash: Ziel erkennen, beim Fallen auf das Ziel snappen und automatisch zur Mace wechseln.", Category.COMBAT);
@@ -93,6 +97,36 @@ public class MaceAssist extends Module {
       }
 
       return null;
+   }
+
+   /** Abstand vom Auge bis zum naechsten Punkt der Hitbox, so misst auch Minecraft die Reichweite. */
+   private static double reachTo(class_746 me, class_1297 target) {
+      class_243 eye = me.method_33571();
+      class_238 box = target.method_5829();
+      double dx = Math.max(0.0, Math.max(box.field_1323 - eye.field_1352, eye.field_1352 - box.field_1320));
+      double dy = Math.max(0.0, Math.max(box.field_1322 - eye.field_1351, eye.field_1351 - box.field_1325));
+      double dz = Math.max(0.0, Math.max(box.field_1321 - eye.field_1350, eye.field_1350 - box.field_1324));
+      return Math.sqrt(dx * dx + dy * dy + dz * dz);
+   }
+
+   /** Naechstes erlaubtes Ziel rundum, unabhaengig von der Blickrichtung. */
+   private class_1309 findTargetAround(class_746 me) {
+      class_1309 best = null;
+      double bestDistance = this.aimRange.get();
+      for (class_1297 entity : mc.field_1687.method_18112()) {
+         if (!(entity instanceof class_1309 living) || living == me || living instanceof class_1531 || !living.method_5805()) continue;
+         if (living instanceof class_1657 player) {
+            if (!this.players.get() || !this.validPlayerTarget(player, me)) continue;
+         } else if (!this.mobs.get() || this.visibleOnly.get() && !me.method_6057(living)) {
+            continue;
+         }
+         double distance = reachTo(me, living);
+         if (distance <= bestDistance) {
+            bestDistance = distance;
+            best = living;
+         }
+      }
+      return best;
    }
 
    private void aimAt(class_1309 target, class_746 me) {
@@ -162,6 +196,7 @@ public class MaceAssist extends Module {
    public void onTick() {
       class_746 me = mc.field_1724;
       this.estimate = 0.0;
+      if (this.hitPause > 0) this.hitPause--;
 
       if (me == null || mc.field_1755 != null || mc.field_1761 == null || mc.field_1687 == null) {
          return;
@@ -181,15 +216,28 @@ public class MaceAssist extends Module {
          return;
       }
 
-      class_1309 target = this.findFallingTarget(me);
+      boolean free = this.withoutLooking.get();
+      class_1309 target = free ? this.findTargetAround(me) : this.findFallingTarget(me);
       if (target == null) return;
 
-      this.aimAt(target, me);
+      // Ohne Hinsehen bleibt die eigene Blickrichtung unberuehrt.
+      if (!free) this.aimAt(target, me);
 
       if (fall >= this.maceSwapHeight.get()) {
          this.switchToMace(me);
       }
       this.estimate = smashDamage(fall);
+
+      if (free) {
+         if (this.autoAttack.get() && this.hitPause <= 0
+            && reachTo(me, target) <= this.range.get()
+            && me.method_6047().method_31574(class_1802.field_49814)) {
+            mc.field_1761.method_2918(me, target);
+            me.method_6104(class_1268.field_5808);
+            this.hitPause = 10;
+         }
+         return;
+      }
 
       class_1309 crosshairTarget = mc.field_1692 instanceof class_1309 entity ? entity : null;
       boolean lookingAtTarget = crosshairTarget != null
