@@ -122,7 +122,10 @@ abstract class TapCombo extends Module {
       if (living instanceof class_1657 player ? CombatUtil.isFriend(player) : !this.mobs.get()) return false;
       int crystals = 0;
       for (Step step : this.steps) if (step == Step.CRYSTAL) crystals++;
-      if (this.count(class_1802.field_8301) < crystals || this.count(class_1802.field_8281) < 1) {
+      this.target = living;
+      boolean obsidian = this.count(class_1802.field_8281) > 0 || this.readyObsidian() != null;
+      this.target = null;
+      if (this.count(class_1802.field_8301) < crystals || !obsidian) {
          NotificationCenter.push(this.getName(), "Du brauchst Obsidian und " + crystals + " End-Kristalle");
          return false;
       }
@@ -371,6 +374,20 @@ abstract class TapCombo extends Module {
     * er das Setzen nicht blockiert. Plaetze mit zu viel Eigenschaden fallen weg.
     */
    private class_2338 findBase(boolean existing) {
+      return this.findBase(existing, false);
+   }
+
+   private static boolean isObsidian(class_2338 pos) {
+      return mc.field_1687.method_8320(pos).method_27852(class_2246.field_10540);
+   }
+
+   /** Schon vorhandenes Obsidian, auf dem ein Kristall Platz hat und den Gegner gut trifft. */
+   private class_2338 readyObsidian() {
+      class_2338 pos = this.findBase(true, true);
+      return pos != null && this.damageAt(pos) >= 8.0 ? pos : null;
+   }
+
+   private class_2338 findBase(boolean existing, boolean onlyObsidian) {
       class_746 me = mc.field_1724;
       double dx = this.target.method_23317() - me.method_23317(), dz = this.target.method_23321() - me.method_23321();
       double length = Math.max(0.01, Math.hypot(dx, dz));
@@ -399,6 +416,9 @@ abstract class TapCombo extends Module {
             for (int y = 1; y >= -4; y--) {
                class_2338 pos = new class_2338(cx + x, feet + y, cz + z);
                if (existing ? !this.isBase(pos) : !Aim.replaceable(pos) || !Aim.solid(pos.method_10074())) continue;
+               if (onlyObsidian && !isObsidian(pos)) continue;
+               // Nie Obsidian auf Obsidian stapeln.
+               if (!existing && isObsidian(pos.method_10074())) continue;
                if (!existing && !this.free(new class_238(pos))) continue;
                if (!this.roomAbove(pos)) continue;
                class_243 blast = new class_243(pos.method_10263() + 0.5, pos.method_10264() + 1.0, pos.method_10260() + 0.5);
@@ -414,7 +434,7 @@ abstract class TapCombo extends Module {
                } else {
                   score -= Math.hypot(blast.field_1352 - wantX, blast.field_1350 - wantZ) * 25.0;
                }
-               if (!existing && path.method_994(new class_238(pos.method_10263(), pos.method_10264(), pos.method_10260(),
+               if (path.method_994(new class_238(pos.method_10263(), pos.method_10264(), pos.method_10260(),
                   pos.method_10263() + 1.0, pos.method_10264() + 3.0, pos.method_10260() + 1.0))) score -= 40.0;
                if (score <= bestScore) continue;
                if (existing ? Aim.visibleFace(pos, class_2350.field_11036, this.reach.get()) == null && this.onlyVisible.get()
@@ -433,7 +453,18 @@ abstract class TapCombo extends Module {
          Aim.look(Aim.center(this.target));
          return;
       }
-      if (this.base != null && this.isBase(this.base) || this.placeBase()) this.next();
+      if (this.base != null && this.isBase(this.base)) {
+         this.next();
+         return;
+      }
+      // Liegt schon passendes Obsidian da, nichts setzen, sondern gleich dort weitermachen.
+      class_2338 ready = this.readyObsidian();
+      if (ready != null) {
+         this.base = ready;
+         this.next();
+         return;
+      }
+      if (this.placeBase()) this.next();
    }
 
    private double damageAt(class_2338 pos) {

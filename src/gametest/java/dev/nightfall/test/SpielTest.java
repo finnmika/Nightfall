@@ -292,7 +292,7 @@ public final class SpielTest implements FabricClientGameTest {
          look(0.0F, 8.0F);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 4; run++) {
+         for (int run = 0; run < 8; run++) {
             Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
@@ -305,13 +305,16 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
             server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            if (run == 4 || run == 5) server(world, "setblock 7 -60 -6 minecraft:obsidian");
+            if (run > 5) server(world, "fill 0 -61 -20 20 -61 4 minecraft:obsidian");
             if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
             context.waitTicks(30);
             enable(type);
             enable(dev.nightfall.modules.CalmCamera.class);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
-            boolean weak = run > 1;
+            boolean weak = run == 2 || run == 3;
+            if (run > 3) say(run < 6 ? "  (Obsidian liegt schon rechts)" : "  (Boden ist komplett Obsidian)");
             say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
             if (weak) { context.getInput().holdKey(options -> options.field_1867); context.getInput().holdKey(options -> options.field_1894); context.waitTicks(2); }
             context.runOnClient(mc -> {
@@ -365,12 +368,13 @@ public final class SpielTest implements FabricClientGameTest {
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {
                for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
-                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) { obsidian[0]++; say("  Obsidian bei " + x + " " + y + " " + z); }
+                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) { obsidian[0]++; if (y > -61) say("  Obsidian bei " + x + " " + y + " " + z); }
             });
             float end = context.computeOnClient(mc -> {
                for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
                return -1.0F;
             });
+            say("  Obsidian im Inventar uebrig: " + context.computeOnClient(mc -> mc.field_1724.method_31548().method_18861(net.minecraft.class_1802.field_8281)) + " von 64");
             say(type.getSimpleName() + ": Obsidian " + obsidian[0] + ", Stand " + last + ", Leben vor dem letzten Kristall " + health + ", danach " + end);
             disable(type);
          }
