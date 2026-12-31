@@ -82,6 +82,10 @@ public class TriggerBot extends Module {
                   }
                }
 
+               if (KnockDisplacement.takesOver(le)) {
+                  this.wait = this.delay.getInt();
+                  return;
+               }
                mc.field_1761.method_2918(p, le);
                p.method_6104(class_1268.field_5808);
                this.wait = this.delay.getInt();

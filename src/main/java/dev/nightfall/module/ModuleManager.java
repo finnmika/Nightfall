@@ -128,6 +128,7 @@ public final class ModuleManager {
       MODULES.add(new CrystalAura());
       MODULES.add(new AutoAnchor());
       MODULES.add(new MaceAssist());
+      MODULES.add(new dev.nightfall.modules.KnockDisplacement());
       MODULES.add(new Hitbox());
       MODULES.add(new AutoTotem());
       MODULES.add(new Fly());

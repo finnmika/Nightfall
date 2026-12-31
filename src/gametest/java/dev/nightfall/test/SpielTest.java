@@ -117,6 +117,51 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "fill 5 -60 11 14 -56 14 minecraft:air");
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
+         // KnockDisplacement: Flugrichtung einer Kuh messen. Positiv = nach rechts.
+         String[][] cases = {{"aus", "0"}, {"Rechts", "60"}, {"Links", "60"}, {"Rechts", "90"}, {"Links", "120"}, {"Zur Gefahr (Lava, Abgrund)", "60"}};
+         server(world, "kill @e[type=minecraft:cow]");
+         for (int run = 0; run < cases.length; run++) {
+            String[] test = cases[run];
+            server(world, "fill 4 -61 -14 13 -61 2 minecraft:stone");
+            if (run == 5) server(world, "fill 9 -61 -5 13 -61 2 minecraft:lava");
+            server(world, "tp @a 8.5 -60 -9.5 0 12");
+            server(world, "summon minecraft:cow 8.5 -60 -5.5 {Health:10f,attributes:[{id:\"minecraft:movement_speed\",base:0.0}]}");
+            context.waitTicks(25);
+            if (run > 0) {
+               enable(KnockDisplacement.class);
+               set(KnockDisplacement.class, "Richtung", test[0]);
+               set(KnockDisplacement.class, "Winkel (Grad)", Double.parseDouble(test[1]));
+            }
+            context.getInput().holdKey(options -> options.field_1894);
+            context.getInput().holdKey(options -> options.field_1867);
+            context.waitFor(mc -> mc.field_1692 instanceof net.minecraft.class_1430 && mc.field_1724.method_5739(mc.field_1692) < 2.6F, 60);
+            double[] data = new double[5];
+            context.runOnClient(mc -> {
+               data[0] = mc.field_1692.method_23317(); data[1] = mc.field_1692.method_23321();
+               data[2] = data[0] - mc.field_1724.method_23317(); data[3] = data[1] - mc.field_1724.method_23321();
+               data[4] = mc.field_1692.method_5628();
+            });
+            context.getInput().pressMouse(0);
+            context.getInput().releaseKey(options -> options.field_1894);
+            context.getInput().releaseKey(options -> options.field_1867);
+            context.waitTicks(9);
+            context.runOnClient(mc -> {
+               var cow = mc.field_1687.method_8469((int)data[4]);
+               if (cow == null) { say("Kuh weg"); return; }
+               double fx = cow.method_23317() - data[0], fz = cow.method_23321() - data[1];
+               double turn = Math.toDegrees(Math.atan2(-fx, fz) - Math.atan2(-data[2], data[3]));
+               turn -= 360.0 * Math.round(turn / 360.0);
+               say(String.format(java.util.Locale.ROOT, "Knock %s %s: Flugwinkel %.0f Grad, Weite %.2f, Blick danach %.1f", test[0], test[1], turn, Math.hypot(fx, fz), mc.field_1724.method_36454()));
+            });
+            if (run > 0) disable(KnockDisplacement.class);
+            server(world, "kill @e[type=minecraft:cow]");
+            server(world, "kill @e[type=minecraft:item]");
+         }
+         server(world, "fill 4 -61 -14 13 -61 2 minecraft:grass_block");
+         server(world, "summon minecraft:cow 6.0 -60 13.0 {NoAI:1b}");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(10);
+
          // FastMine: Ticks fuer einen Erdblock mit und ohne.
          for (int run = 0; run < 3; run++) {
             server(world, "setblock 8 -59 10 minecraft:dirt");
