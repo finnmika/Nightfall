@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
+import dev.nightfall.module.FxSettings;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
@@ -51,7 +52,7 @@ public final class HitParticles extends Module {
    private static HitParticles instance;
    private static boolean rendererRegistered;
 
-   private final ModeSetting style = this.add(new ModeSetting("Partikelstil", "Crit", "Crit", "Herzen", "Flamme", "Witch", "Soul", "Enchant"));
+   private final ModeSetting style = this.add(new ModeSetting("Partikel-Stil", "Eigene", "Eigene", "Aus", "Crit", "Herzen", "Flamme", "Witch", "Soul", "Enchant"));
    private final NumberSetting amount = this.add(new NumberSetting("Partikelmenge", 8.0, 1.0, 150.0, 1.0));
    private final NumberSetting range = this.add(new NumberSetting("Reichweite", 8.0, 1.0, 64.0, 1.0));
    private final BoolSetting playersOnly = this.add(new BoolSetting("Nur Spieler", false));
@@ -105,6 +106,8 @@ public final class HitParticles extends Module {
          }
       }
    }
+
+   private final FxSettings fx = new FxSettings(this, "Eigene", "Stern", 0xFF4FA0, 0xFFD24F, 0.09, 0.7, 4.0);
 
    public HitParticles() {
       super("HitParticles", "Trefferpartikel mit Kern, Schlagring, Strahlen, Schockwelle und Scherben (lokal).", Category.VISUALS);
@@ -195,6 +198,16 @@ public final class HitParticles extends Module {
    }
 
    private void spawnVanillaParticles(class_1309 entity) {
+      if (this.style.is("Aus")) return;
+      if (this.style.is("Eigene")) {
+         int n = this.amount.getInt() * 3;
+         for (int i = 0; i < n; i++) {
+            double a = Math.random() * Math.PI * 2.0, v = Math.random() * 1.6 - 0.5, force = 1.8 + Math.random() * 3.2;
+            this.fx.spawn(entity.method_23317(), entity.method_23318() + entity.method_17682() * (0.4 + Math.random() * 0.4), entity.method_23321(),
+               Math.cos(a) * force, v * force, Math.sin(a) * force, i / (double)n, 1.0);
+         }
+         return;
+      }
       if (mc.field_1713 == null) return;
       class_2394 particle = switch (this.style.get()) {
          case "Herzen" -> class_2398.field_11201;

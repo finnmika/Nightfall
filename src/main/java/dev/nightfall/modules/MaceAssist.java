@@ -3,9 +3,12 @@ package dev.nightfall.modules;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.module.setting.KeySetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.Keys;
+import dev.nightfall.util.WindLaunch;
 import net.minecraft.class_1268;
 import net.minecraft.class_1297;
 import net.minecraft.class_1309;
@@ -28,6 +31,8 @@ public class MaceAssist extends Module {
    private final BoolSetting switchBack = this.add(new BoolSetting("Zurueckwechseln", true));
    private final BoolSetting autoAttack = this.add(new BoolSetting("Auto-Angriff", true));
    private final BoolSetting withoutLooking = this.add(new BoolSetting("Treffen ohne Hinsehen", false));
+   private final KeySetting windKey = this.add(new KeySetting("Windcharge-Sprung Taste", 82));
+   private final NumberSetting windDelay = this.add(new NumberSetting("Windcharge-Wurf nach (Ticks)", 1.0, 0.0, 6.0, 1.0));
    private final BoolSetting players = this.add(new BoolSetting("Spieler", true));
    private final BoolSetting mobs = this.add(new BoolSetting("Mobs", false));
 
@@ -36,6 +41,7 @@ public class MaceAssist extends Module {
    private int maceSlot = -1;
    private boolean swapActive = false;
    private int hitPause;
+   private boolean windKeyDown;
 
    public MaceAssist() {
       super("MaceAssist", "Mace-Smash: Ziel erkennen, beim Fallen auf das Ziel snappen und automatisch zur Mace wechseln.", Category.COMBAT);
@@ -197,6 +203,11 @@ public class MaceAssist extends Module {
       class_746 me = mc.field_1724;
       this.estimate = 0.0;
       if (this.hitPause > 0) this.hitPause--;
+      boolean down = me != null && mc.field_1755 == null && this.windKey.get() >= 32
+         && Keys.down(mc.method_22683().method_4490(), this.windKey.get());
+      if (down && !this.windKeyDown) WindLaunch.start(this.windDelay.getInt());
+      this.windKeyDown = down;
+      if (WindLaunch.isActive()) return;
 
       if (me == null || mc.field_1755 != null || mc.field_1761 == null || mc.field_1687 == null) {
          return;

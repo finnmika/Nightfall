@@ -1,26 +1,34 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
+import dev.nightfall.module.FxSettings;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Theme;
+import dev.nightfall.util.WorldFx;
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.class_12249;
 import net.minecraft.class_1657;
+import net.minecraft.class_2338;
 import net.minecraft.class_2394;
 import net.minecraft.class_2398;
 import net.minecraft.class_243;
 import net.minecraft.class_4184;
 import net.minecraft.class_4587;
 import net.minecraft.class_4588;
+import net.minecraft.class_4608;
+import net.minecraft.class_2680;
+import net.minecraft.class_761;
 import org.joml.Matrix4f;
 
 /**
@@ -64,7 +72,38 @@ public final class JumpCircles extends Module {
    private final BoolSetting debris = this.add(new BoolSetting("Trümmer", true));
    private final BoolSetting groundRing = this.add(new BoolSetting("Bodenring + Schockwelle", true));
    private final BoolSetting fallScaling = this.add(new BoolSetting("Fallhöhe skaliert", true));
-   private final ModeSetting particles = this.add(new ModeSetting("Partikel", "Aus", "Aus", "Cloud", "Enchant", "Soul", "Flamme", "Herzen"));
+   private final ModeSetting particles = this.add(new ModeSetting("Landungs-Partikel", "Eigene", "Eigene", "Aus", "Cloud", "Enchant", "Soul", "Flamme", "Herzen"));
+
+   // --- Angehobene Bloecke unter dem Spieler
+   private final BoolSetting ringBlocks = this.add(new BoolSetting("Ring aus kleinen Würfeln", true));
+   private final ModeSetting liftMode = this.add(new ModeSetting("Blöcke anheben", "Landen + Stehen", "Aus", "Landen", "Stehen", "Landen + Stehen"));
+   private final BoolSetting liftJump = this.add(new BoolSetting("Auch beim Abspringen", true));
+   private final NumberSetting liftRadius = this.add(new NumberSetting("Anheben im Umkreis", 2.2, 0.0, 12.0, 0.1));
+   private final NumberSetting liftHeight = this.add(new NumberSetting("Hubhöhe beim Landen", 0.45, 0.02, 4.0, 0.01));
+   private final NumberSetting standHeight = this.add(new NumberSetting("Hubhöhe beim Stehen", 0.10, 0.0, 1.0, 0.01));
+   private final NumberSetting liftTime = this.add(new NumberSetting("Hubdauer (Sek.)", 0.65, 0.1, 5.0, 0.05));
+   private final NumberSetting liftDelay = this.add(new NumberSetting("Wellen-Verzögerung (Sek. pro Block)", 0.07, 0.0, 1.0, 0.01));
+   private final BoolSetting liftReal = this.add(new BoolSetting("Echte Blöcke zeigen", true));
+   private final ColorSetting glowColor = this.add(new ColorSetting("Block-Glow Farbe", 0x9B5CFF));
+   private final ColorSetting glowColor2 = this.add(new ColorSetting("Block-Glow Farbe außen", 0x2BE3D0));
+   private final BoolSetting glowRainbow = this.add(new BoolSetting("Block-Glow Regenbogen", false));
+   private final NumberSetting glowStrength = this.add(new NumberSetting("Glow-Stärke", 0.8, 0.0, 1.0, 0.05));
+   private final NumberSetting glowEdge = this.add(new NumberSetting("Glow-Kantendicke", 0.035, 0.0, 0.3, 0.005));
+   private final NumberSetting glowWidth = this.add(new NumberSetting("Glow-Breite", 0.45, 0.0, 3.0, 0.05));
+   private final NumberSetting glowHeight = this.add(new NumberSetting("Glow-Höhe", 0.6, 0.0, 6.0, 0.05));
+   private final NumberSetting glowFill = this.add(new NumberSetting("Glow-Fläche", 0.25, 0.0, 1.0, 0.05));
+   private final FxSettings fx = new FxSettings(this, "Eigene", "Raute", 0x9B5CFF, 0x2BE3D0, 0.08, 0.9, 2.5);
+   private final Map<class_2338, Lift> lifts = new HashMap<>();
+   private long lastLiftFrame;
+
+   private static final class Lift {
+      double stand;
+      boolean standing;
+      long start;
+      double delay;
+      double power;
+      double distance;
+   }
 
    private final List<Ring> rings = new ArrayList<>();
    private boolean wasOnGround = true;
@@ -109,11 +148,11 @@ public final class JumpCircles extends Module {
    }
 
    public JumpCircles() {
-      super("JumpCircles", "Aufprall-Animation beim Landen: Ring aus Blöcken, Trümmer und Schockwelle (nur lokal).", Category.VISUALS);
+      super("JumpCircles", "Hebt die Blöcke unter dir mit farbigem Glow an, dazu Ring, Trümmer und Schockwelle beim Landen (nur du siehst es).", Category.VISUALS);
       instance = this;
       if (!rendererRegistered) {
          rendererRegistered = true;
-         WorldRenderEvents.AFTER_ENTITIES.register(JumpCircles::renderWorld);
+         WorldFx.register("JumpCircles", JumpCircles::renderWorld);
       }
    }
 
@@ -136,6 +175,7 @@ public final class JumpCircles extends Module {
 
    private void reset() {
       this.rings.clear();
+      this.lifts.clear();
       this.wasOnGround = true;
       this.airTicks = 0;
       this.peakY = 0.0;
@@ -157,6 +197,8 @@ public final class JumpCircles extends Module {
 
       boolean onGround = player.method_24828();
       double y = player.method_23318();
+      this.updateStanding(player, onGround);
+      if (this.liftJump.get() && this.wasOnGround && !onGround && player.method_18798().field_1351 > 0.05) this.liftAround(player.method_23317(), y, player.method_23321(), 0.6);
 
       if (!onGround) {
          if (this.wasOnGround) {
@@ -182,12 +224,21 @@ public final class JumpCircles extends Module {
          this.rings.remove(0);
       }
       this.rings.add(new Ring(x, y, z, System.nanoTime(), scale));
+      if (this.liftMode.get().startsWith("Landen")) this.liftAround(x, y, z, scale);
       this.spawnParticles(x, y, z, scale);
    }
 
    private void spawnParticles(double x, double y, double z, double scale) {
       String mode = this.particles.get();
       if ("Aus".equals(mode)) {
+         return;
+      }
+      if ("Eigene".equals(mode)) {
+         int n = (int)(28 * scale);
+         for (int i = 0; i < n; i++) {
+            double angle = TWO_PI * i / n, force = (1.6 + Math.random() * 1.4) * scale;
+            this.fx.spawn(x + Math.cos(angle) * 0.35, y + 0.08, z + Math.sin(angle) * 0.35, Math.cos(angle) * force, 1.2 + Math.random() * 1.8, Math.sin(angle) * force, i / (double)n, 1.0);
+         }
          return;
       }
 
@@ -203,6 +254,137 @@ public final class JumpCircles extends Module {
          double angle = TWO_PI * i / 18.0;
          double r = this.radius.get() * scale;
          mc.field_1713.method_3056(particle, x + Math.cos(angle) * r, y + 0.08, z + Math.sin(angle) * r, Math.cos(angle) * 0.025, 0.025, Math.sin(angle) * 0.025);
+      }
+   }
+
+   // ------------------------------------------------------------------ Angehobene Blöcke
+
+   private static boolean solid(class_2338 pos) {
+      return !mc.field_1687.method_8320(pos).method_26220(mc.field_1687, pos).method_1110();
+   }
+
+   /** Oberster fester Block in dieser Spalte, hoechstens zwei Bloecke unter oder einen ueber den Fuessen. */
+   private static class_2338 surface(int x, double feet, int z) {
+      int base = (int)Math.floor(feet - 0.01);
+      for (int dy = 1; dy >= -2; dy--) {
+         class_2338 pos = new class_2338(x, base + dy, z);
+         if (solid(pos) && !solid(pos.method_10084())) return pos;
+      }
+      return null;
+   }
+
+   private void updateStanding(class_1657 player, boolean onGround) {
+      for (Lift lift : this.lifts.values()) lift.standing = false;
+      if (!onGround || !this.liftMode.get().endsWith("Stehen")) return;
+      double half = 0.29;
+      for (int i = 0; i < 4; i++) {
+         class_2338 pos = surface((int)Math.floor(player.method_23317() + (i % 2 == 0 ? -half : half)), player.method_23318(),
+            (int)Math.floor(player.method_23321() + (i < 2 ? -half : half)));
+         if (pos != null) this.lifts.computeIfAbsent(pos, key -> new Lift()).standing = true;
+      }
+   }
+
+   private void liftAround(double x, double y, double z, double power) {
+      double radius = this.liftRadius.get();
+      int r = (int)Math.ceil(radius);
+      int cx = (int)Math.floor(x), cz = (int)Math.floor(z);
+      long now = System.nanoTime();
+      for (int dx = -r; dx <= r; dx++) {
+         for (int dz = -r; dz <= r; dz++) {
+            // Abstand zum Rand des Blocks: der Block unter den Fuessen hat immer 0.
+            double ex = Math.max(0.0, Math.abs(cx + dx + 0.5 - x) - 0.5), ez = Math.max(0.0, Math.abs(cz + dz + 0.5 - z) - 0.5);
+            double distance = Math.sqrt(ex * ex + ez * ez);
+            if (distance > radius) continue;
+            class_2338 pos = surface(cx + dx, y, cz + dz);
+            if (pos == null) continue;
+            Lift lift = this.lifts.computeIfAbsent(pos, key -> new Lift());
+            lift.start = now;
+            lift.distance = distance;
+            lift.delay = distance * this.liftDelay.get();
+            lift.power = power * (1.0 - 0.75 * distance / (radius + 0.6));
+         }
+      }
+   }
+
+   private int glowColor(double mix) {
+      if (this.glowRainbow.get()) return Color.HSBtoRGB((float)(System.nanoTime() / 5.0E9 % 1.0 + mix * 0.4), 0.8F, 1.0F) & 0xFFFFFF;
+      return Theme.lerp(this.glowColor.rgb(), this.glowColor2.rgb(), (float)mix) & 0xFFFFFF;
+   }
+
+   private void renderLifts(WorldRenderContext context) {
+      long now = System.nanoTime();
+      double dt = Math.min(0.1, Math.max(0.0, (now - this.lastLiftFrame) / 1.0E9));
+      this.lastLiftFrame = now;
+      if (this.lifts.isEmpty() || context.matrices() == null || context.consumers() == null || mc.field_1687 == null) return;
+      class_4184 camera = mc.field_1773.method_19418();
+      if (camera == null) return;
+      class_243 eye = camera.method_71156();
+      double time = this.liftTime.get(), radius = this.liftRadius.get() + 0.6;
+      Map<class_2338, double[]> visible = new HashMap<>();
+      for (Iterator<Map.Entry<class_2338, Lift>> it = this.lifts.entrySet().iterator(); it.hasNext();) {
+         Map.Entry<class_2338, Lift> entry = it.next();
+         Lift lift = entry.getValue();
+         lift.stand += ((lift.standing ? 1.0 : 0.0) - lift.stand) * (1.0 - Math.exp(-10.0 * dt));
+         double t = lift.start == 0L ? 1.0 : ((now - lift.start) / 1.0E9 - lift.delay) / time;
+         double hump = t <= 0.0 || t >= 1.0 ? 0.0 : Math.sin(Math.PI * Math.pow(t, 0.75)) * lift.power;
+         if (t >= 1.0 && !lift.standing && lift.stand < 0.01) {
+            it.remove();
+            continue;
+         }
+         double up = hump * this.liftHeight.get() + lift.stand * this.standHeight.get();
+         double shine = Math.min(1.0, Math.max(hump, lift.stand));
+         if (shine > 0.01) visible.put(entry.getKey(), new double[]{up, shine, Math.min(1.0, lift.distance / radius)});
+      }
+      if (visible.isEmpty()) return;
+
+      // Zuerst die echten Bloecke, danach der Glow: beide benutzen verschiedene Zeichen-Ebenen.
+      if (this.liftReal.get()) {
+         class_4587 matrices = context.matrices();
+         for (Map.Entry<class_2338, double[]> entry : visible.entrySet()) {
+            class_2338 pos = entry.getKey();
+            class_2680 state = mc.field_1687.method_8320(pos);
+            if (state.method_26215()) continue;
+            matrices.method_22903();
+            try {
+               matrices.method_22904(pos.method_10263() + 0.5 - eye.field_1352, pos.method_10264() + 0.5 + entry.getValue()[0] - eye.field_1351, pos.method_10260() + 0.5 - eye.field_1350);
+               matrices.method_22905(1.003F, 1.003F, 1.003F);
+               matrices.method_22904(-0.5, -0.5, -0.5);
+               mc.method_1541().method_3353(state, matrices, context.consumers(), class_761.method_23794(mc.field_1687, pos.method_10084()), class_4608.field_21444);
+            } finally {
+               matrices.method_22909();
+            }
+         }
+      }
+      WorldFx fx = WorldFx.begin(context);
+      if (fx == null || this.glowStrength.get() <= 0.0) return;
+      double strength = this.glowStrength.get(), edge = this.glowEdge.get(), wide = this.glowWidth.get(), high = this.glowHeight.get();
+      for (Map.Entry<class_2338, double[]> entry : visible.entrySet()) {
+         class_2338 pos = entry.getKey();
+         double[] v = entry.getValue();
+         double x = pos.method_10263(), z = pos.method_10260();
+         double top = pos.method_10264() + mc.field_1687.method_8320(pos).method_26220(mc.field_1687, pos).method_1107().field_1325 + v[0] + 0.006;
+         double base = pos.method_10264() + 1.0 + 0.012;
+         int rgb = this.glowColor(v[2]);
+         double shine = v[1] * strength;
+         int line = WorldFx.argb(Theme.lerp(rgb, 0xFFFFFF, 0.45F), shine), soft = WorldFx.argb(rgb, shine * 0.55), none = rgb;
+         int fill = WorldFx.argb(rgb, shine * this.glowFill.get());
+         if (this.glowFill.get() > 0.0) fx.floor(x, z, x + 1.0, z + 1.0, top, fill, fill, fill, fill);
+         for (int side = 0; side < 4; side++) {
+            double nx = side == 0 ? 1.0 : side == 1 ? -1.0 : 0.0, nz = side == 2 ? 1.0 : side == 3 ? -1.0 : 0.0;
+            // Zwischen zwei gleich hohen Nachbarn keine Kante: so leuchtet die Gruppe als eine Form.
+            double[] neighbour = visible.get(new class_2338(pos.method_10263() + (int)nx, pos.method_10264(), pos.method_10260() + (int)nz));
+            if (neighbour != null && neighbour[0] > v[0] - 0.03) continue;
+            double cx = x + 0.5 + nx * 0.5, cz = z + 0.5 + nz * 0.5, tx = nz * 0.5, tz = nx * 0.5;
+            double x0 = cx - tx, z0 = cz - tz, x1 = cx + tx, z1 = cz + tz;
+            if (edge > 0.0) fx.line(x0, top, z0, x1, top, z1, edge, line, line);
+            if (high > 0.0) fx.wall(x0, z0, x1, z1, top, top + high * v[1], soft, none);
+            fx.wall(x0 + nx * 0.004, z0 + nz * 0.004, x1 + nx * 0.004, z1 + nz * 0.004, top - Math.max(0.15, v[0]), top, none, soft);
+            if (wide > 0.0) {
+               double ox = nx * wide, oz = nz * wide;
+               fx.quad(x0, base, z0, soft, x1, base, z1, soft, x1 + ox, base, z1 + oz, none, x0 + ox, base, z0 + oz, none);
+               fx.quad(x0 + ox, base, z0 + oz, none, x1 + ox, base, z1 + oz, none, x1, base, z1, soft, x0, base, z0, soft);
+            }
+         }
       }
    }
 
@@ -230,7 +412,8 @@ public final class JumpCircles extends Module {
 
    private static void renderWorld(WorldRenderContext context) {
       JumpCircles m = instance;
-      if (m == null || !m.isEnabled() || m.rings.isEmpty()) {
+      if (m != null && m.isEnabled()) m.renderLifts(context);
+      if (m == null || !m.isEnabled() || m.rings.isEmpty() || !m.ringBlocks.get()) {
          return;
       }
       if (mc.field_1687 == null || mc.field_1724 == null || context.matrices() == null || context.consumers() == null) {

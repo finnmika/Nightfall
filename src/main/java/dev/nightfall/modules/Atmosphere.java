@@ -1,155 +1,204 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
+import dev.nightfall.module.FxSettings;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
+import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.FxParticles;
+import dev.nightfall.util.Theme;
+import dev.nightfall.util.WorldFx;
 import java.awt.Color;
-import net.minecraft.class_310;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.minecraft.class_2338;
 import net.minecraft.class_332;
 
+/** Stimmung in der Welt: schwebende Partikel, Lichtsaeulen, Bodennebel und ein sanfter Bildrand. */
 public final class Atmosphere extends Module {
-   private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x14DC14));
-   private final NumberSetting density = this.add(new NumberSetting("Nebeldichte", 0.40, 0.0, 1.0, 0.01));
-   private final NumberSetting vignette = this.add(new NumberSetting("Vignette", 0.60, 0.0, 1.0, 0.01));
-   private final BoolSetting particles = this.add(new BoolSetting("Partikel", true));
-   private final NumberSetting particleAmount = this.add(new NumberSetting("Partikel-Anzahl", 70.0, 0.0, 1000.0, 5.0));
+   private static Atmosphere instance;
+   private static boolean registered;
+   private final ModeSetting mood = this.add(new ModeSetting("Stimmung", "Glühwürmchen",
+      "Glühwürmchen", "Sternenstaub", "Schnee", "Blütenregen", "Glut", "Unterwasser", "Eigene Partikel"));
+   private final NumberSetting amount = this.add(new NumberSetting("Partikel gleichzeitig", 160.0, 0.0, 1500.0, 10.0));
+   private final NumberSetting radius = this.add(new NumberSetting("Partikel-Umkreis", 14.0, 3.0, 64.0, 1.0));
+   private final NumberSetting wind = this.add(new NumberSetting("Wind", 0.4, 0.0, 8.0, 0.1));
+   private final BoolSetting ownColors = this.add(new BoolSetting("Eigene Farben statt Stimmung", false));
+   private final ColorSetting color = this.add(new ColorSetting("Farbe", 0x7CFFB2));
+   private final ColorSetting color2 = this.add(new ColorSetting("Farbe 2", 0x3FA9FF));
    private final BoolSetting rainbow = this.add(new BoolSetting("Regenbogen", false));
-   private final BoolSetting breathing = this.add(new BoolSetting("Atmen", true));
-   private final BoolSetting lightRays = this.add(new BoolSetting("Lichtstrahlen", true));
    private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.25, 0.02, 8.0, 0.01));
+   private final NumberSetting ground = this.add(new NumberSetting("Bodennebel", 0.35, 0.0, 1.0, 0.05));
+   private final NumberSetting groundHeight = this.add(new NumberSetting("Bodennebel-Höhe", 1.6, 0.2, 10.0, 0.1));
+   private final NumberSetting shafts = this.add(new NumberSetting("Lichtsäulen", 7.0, 0.0, 40.0, 1.0));
+   private final NumberSetting shaftStrength = this.add(new NumberSetting("Lichtsäulen-Stärke", 0.35, 0.0, 1.0, 0.05));
+   private final NumberSetting edge = this.add(new NumberSetting("Bildrand", 0.35, 0.0, 1.0, 0.05));
+   private final NumberSetting tint = this.add(new NumberSetting("Farbton über dem Bild", 0.06, 0.0, 0.5, 0.01));
+   private final FxSettings fx = new FxSettings(this, "Eigene", "Leuchtkugel", 0x7CFFB2, 0x3FA9FF, 0.07, 6.0, 0.0);
 
    public Atmosphere() {
-      super("Atmosphere", "Farbiger Nebel mit wandernden Dunstbändern, Lichtstrahlen, Vignette und Leuchtpartikeln.", Category.VISUALS);
+      super("Atmosphere", "Stimmung um dich herum: Glühwürmchen, Sternenstaub, Schnee, Blüten oder Glut, dazu Bodennebel und Lichtsäulen.", Category.VISUALS);
+      instance = this;
+      if (!registered) {
+         registered = true;
+         WorldFx.register("Atmosphere", Atmosphere::renderWorld);
+      }
    }
 
-   public void renderAtmosphere(class_332 context) {
-      class_310 mc = class_310.method_1551();
-      if (!this.isEnabled() || mc.field_1724 == null || mc.field_1690.field_1842 || mc.field_1755 != null) return;
+   private int first() {
+      if (this.rainbow.get()) return rainbow(0.0F);
+      if (this.ownColors.get()) return this.color.rgb();
+      return switch (this.mood.get()) {
+         case "Sternenstaub" -> 0xBFA8FF;
+         case "Schnee" -> 0xFFFFFF;
+         case "Blütenregen" -> 0xFFB7D9;
+         case "Glut" -> 0xFFB347;
+         case "Unterwasser" -> 0x7FF4FF;
+         case "Eigene Partikel" -> this.color.rgb();
+         default -> 0xD8FF6B;
+      };
+   }
 
-      int width = context.method_51421();
-      int height = context.method_51443();
-      double time = (System.nanoTime() % 1_000_000_000_000L) / 1.0E9;
-      int rgb = this.currentColor();
-      float breath = this.breathing.get() ? 0.85F + 0.15F * (float)Math.sin(time * 0.8) : 1.0F;
-      float fog = this.density.get().floatValue() * breath;
+   private int second() {
+      if (this.rainbow.get()) return rainbow(0.2F);
+      if (this.ownColors.get()) return this.color2.rgb();
+      return switch (this.mood.get()) {
+         case "Sternenstaub" -> 0x5CC8FF;
+         case "Schnee" -> 0xBFDFFF;
+         case "Blütenregen" -> 0xFF7FB6;
+         case "Glut" -> 0xFF3B1F;
+         case "Unterwasser" -> 0x2B7BFF;
+         case "Eigene Partikel" -> this.color2.rgb();
+         default -> 0x5CFF8A;
+      };
+   }
 
-      // Soft global color wash.
-      context.method_25294(0, 0, width, height, argb(fog * 0.30F, rgb));
+   private int rainbow(float offset) {
+      return Color.HSBtoRGB((float)(System.nanoTime() / 1.0E9 * this.rainbowSpeed.get() % 1.0) + offset, 0.8F, 1.0F) & 0xFFFFFF;
+   }
 
-      // Five wide, slowly travelling mist bands.
-      int clear = argb(0.0F, rgb);
-      int haze = argb(fog * 0.24F, rgb);
-      for (int i = 0; i < 5; i++) {
-         float centerY = height * (0.10F + 0.20F * i)
-            + (float)Math.sin(time * 0.35 + i * 1.7) * height * 0.06F;
-         int half = (int)(height * 0.22F);
-         int top = (int)centerY - half;
-         int middle = (int)centerY;
-         int bottom = (int)centerY + half;
-         context.method_25296(0, top, width, middle, clear, haze);
-         context.method_25296(0, middle, width, bottom, haze, clear);
+   @Override
+   public void onTick() {
+      if (mc.field_1724 == null || mc.field_1687 == null) return;
+      int missing = this.amount.getInt() - FxParticles.count(this);
+      int spawn = Math.min(missing, Math.max(1, this.amount.getInt() / 40));
+      double r = this.radius.get();
+      double time = System.nanoTime() / 1.0E9;
+      double windX = Math.cos(time * 0.03) * this.wind.get(), windZ = Math.sin(time * 0.03) * this.wind.get();
+      for (int i = 0; i < spawn; i++) {
+         double a = Math.random() * Math.PI * 2.0, d = Math.sqrt(Math.random()) * r;
+         double x = mc.field_1724.method_23317() + Math.cos(a) * d, z = mc.field_1724.method_23321() + Math.sin(a) * d;
+         double y = mc.field_1724.method_23318() + (Math.random() - 0.25) * Math.min(12.0, r);
+         if (!mc.field_1687.method_8320(class_2338.method_49637(x, y, z)).method_26215()) continue;
+         this.spawn(x, y, z, windX, windZ);
       }
+   }
 
-      // Vertical soft light shafts, strongest near the top.
-      if (this.lightRays.get()) {
-         int bright = mix(rgb, 0xFFFFFF, 0.35F);
-         int subBands = 8;
-         for (int i = 0; i < 5; i++) {
-            float centerX = width * (0.12F + 0.76F * hash(i * 11 + 5))
-               + (float)Math.sin(time * 0.25 + i * 2.0) * width * 0.05F;
-            int halfWidth = (int)(width * (0.035F + 0.03F * hash(i * 3 + 1)));
-            float flicker = 0.6F + 0.4F * (float)Math.sin(time * 0.9 + i * 1.9);
-            int stripeWidth = Math.max(1, halfWidth * 2 / subBands);
-            for (int j = 0; j < subBands; j++) {
-               float distance = (j + 0.5F - subBands / 2.0F) / (subBands / 2.0F);
-               float profile = (float)Math.exp(-distance * distance * 2.2);
-               int x = (int)centerX - halfWidth + j * stripeWidth;
-               context.method_25296(
-                  x, 0, x + stripeWidth, (int)(height * 0.85F),
-                  argb(fog * 0.30F * profile * flicker, bright),
-                  argb(0.0F, bright)
-               );
+   private void spawn(double x, double y, double z, double windX, double windZ) {
+      int c1 = this.first(), c2 = this.second();
+      double mix = Math.random();
+      int from = Theme.lerp(c1, c2, (float)mix) & 0xFFFFFF;
+      switch (this.mood.get()) {
+         case "Sternenstaub" -> this.particle(1, x, y, z, windX * 0.4, 0.05, windZ * 0.4, 5.0, 0.05, from, c2, 0.0, 0.25, 1.0, 0.8F, 0.8F);
+         case "Schnee" -> this.particle(8, x, y + 3.0, z, windX, -0.9, windZ, 7.0, 0.07, from, c2, 0.75, 0.35, 0.8, 0.25F, 0.4F);
+         case "Blütenregen" -> this.particle(7, x, y + 3.0, z, windX, -0.6, windZ, 7.0, 0.075, from, c2, 0.6, 0.7, 1.6, 0.2F, 0.35F);
+         case "Glut" -> this.particle(mix < 0.4 ? 2 : 0, x, y - 1.0, z, windX, 0.9, windZ, 3.5, 0.045, from, c2, -0.6, 0.6, 0.0, 0.9F, 0.7F);
+         case "Unterwasser" -> this.particle(5, x, y - 1.0, z, windX * 0.3, 0.4, windZ * 0.3, 5.0, 0.06, from, c2, -0.35, 0.5, 0.0, 0.3F, 0.6F);
+         case "Eigene Partikel" -> this.fx.spawn(x, y, z, windX, 0.0, windZ, mix, 1.0);
+         default -> this.particle(0, x, y, z, windX * 0.3, 0.05, windZ * 0.3, 5.0, 0.05, from, c2, 0.0, 0.7, 0.0, 1.1F, 0.8F);
+      }
+   }
+
+   private void particle(int shape, double x, double y, double z, double vx, double vy, double vz, double life, double size, int from, int to,
+         double gravity, double swirl, double spin, float glow, float core) {
+      FxParticles.add(new FxParticles.Particle(this, shape, x, y, z, vx, vy, vz, life * (0.7 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8),
+         from, to, gravity, swirl, (Math.random() - 0.5) * 3.0 * spin, glow, core, 0.95F, false));
+   }
+
+   // ---------------------------------------------------------------- Welt
+
+   private static void renderWorld(WorldRenderContext context) {
+      Atmosphere m = instance;
+      if (m == null || !m.isEnabled()) return;
+      WorldFx fx = WorldFx.begin(context);
+      if (fx == null) return;
+      double time = System.nanoTime() / 1.0E9 % 100000.0;
+      double px = mc.field_1724.method_23317(), py = mc.field_1724.method_23318(), pz = mc.field_1724.method_23321();
+      int c1 = m.first(), c2 = m.second();
+
+      if (m.ground.get() > 0.01) {
+         // Grosse weiche Nebelflecken, die langsam ueber den Boden ziehen und an der Weltposition haengen.
+         double r = Math.min(20.0, m.radius.get()), cell = 4.0;
+         int n = (int)Math.ceil(r / cell);
+         int baseX = (int)Math.floor(px / cell), baseZ = (int)Math.floor(pz / cell);
+         for (int i = -n; i <= n; i++) {
+            for (int j = -n; j <= n; j++) {
+               double h = hash(baseX + i, baseZ + j);
+               double x = (baseX + i + h) * cell + Math.sin(time * 0.11 + h * 40.0) * 1.8, z = (baseZ + j + 1.0 - h) * cell + Math.cos(time * 0.09 + h * 25.0) * 1.8;
+               double distance = Math.hypot(x - px, z - pz);
+               double fade = Math.max(0.0, 1.0 - distance / (r + cell)) * Math.min(1.0, distance / 2.5);
+               if (fade < 0.03) continue;
+               double shine = m.ground.get() * fade * (0.6 + 0.4 * Math.sin(time * 0.4 + h * 12.0)) * 0.32;
+               fx.glow(x, py + 0.25 + h * m.groundHeight.get(), z, 2.2 + h * 2.4, WorldFx.argb(Theme.lerp(c1, c2, (float)h), shine));
             }
          }
       }
-
-      // Darkened edges with soft horizontal and vertical fades.
-      float edgeStrength = this.vignette.get().floatValue() * 0.75F;
-      if (this.breathing.get()) edgeStrength *= 0.9F + 0.1F * (float)Math.sin(time * 0.8 + 1.0);
-      if (edgeStrength > 0.001F) {
-         int dark = scale(rgb, 0.55F);
-         int bandX = (int)(width * 0.24F);
-         int bandY = (int)(height * 0.24F);
-         context.method_25296(0, 0, width, bandY, argb(edgeStrength, dark), argb(0.0F, dark));
-         context.method_25296(0, height - bandY, width, height, argb(0.0F, dark), argb(edgeStrength, dark));
-
-         int steps = 20;
-         for (int i = 0; i < steps; i++) {
-            float fade = 1.0F - i / (float)steps;
-            int edgeColor = argb(edgeStrength * fade * fade, dark);
-            int x0 = i * bandX / steps;
-            int x1 = (i + 1) * bandX / steps;
-            context.method_25294(x0, 0, x1, height, edgeColor);
-            context.method_25294(width - x1, 0, width - x0, height, edgeColor);
-         }
-      }
-
-      // Floating particles with tiny halos and pulsing brightness.
-      if (this.particles.get()) {
-         int count = this.particleAmount.getInt();
-         int bright = mix(rgb, 0xFFFFFF, 0.5F);
-         for (int i = 0; i < count; i++) {
-            float startX = hash(i * 2 + 1);
-            float startY = hash(i * 2 + 2);
-            float speed = 0.02F + hash(i * 7 + 3) * 0.05F;
-            int size = 1 + (int)(hash(i * 5 + 4) * 2.5F);
-            int x = (int)(startX * width + (float)Math.sin(time * 0.6 + i) * 14.0F);
-            int y = (int)((((startY - (float)(time * speed)) % 1.0F) + 1.0F) % 1.0F * height);
-            float twinkle = 0.5F + 0.5F * (float)Math.sin(time * 2.0 + i * 1.3);
-            context.method_25294(x - 2, y - 2, x + size + 2, y + size + 2, argb(0.10F * twinkle, rgb));
-            context.method_25294(x, y, x + size, y + size, argb(0.15F + 0.55F * twinkle, bright));
+      int count = m.shafts.getInt();
+      double strength = m.shaftStrength.get();
+      for (int i = 0; i < count && strength > 0.01; i++) {
+         double h = hash(i, 77), a = Math.PI * 2.0 * i / count + h + time * 0.01, d = 5.0 + h * Math.max(3.0, m.radius.get() - 4.0);
+         double x = Math.floor(px / 24.0) * 24.0 + 12.0 + Math.cos(a) * d * 1.4, z = Math.floor(pz / 24.0) * 24.0 + 12.0 + Math.sin(a) * d * 1.4;
+         double shine = strength * (0.5 + 0.5 * Math.sin(time * 0.5 + h * 20.0)) * 0.3;
+         int color = WorldFx.argb(Theme.lerp(Theme.lerp(c1, c2, (float)h), 0xFFFFFF, 0.35F), shine);
+         double w = 0.5 + h * 1.1;
+         // Zwei gekreuzte, zum Rand weich auslaufende Baender.
+         for (int k = 0; k < 2; k++) {
+            double ux = k == 0 ? w : 0.0, uz = k == 0 ? 0.0 : w, lean = 2.5;
+            for (int side = -1; side <= 1; side += 2) {
+               shaft(fx, x, z, x + ux * side, z + uz * side, lean, py - 3.0, py + 16.0, color);
+            }
          }
       }
    }
 
-   private int currentColor() {
-      if (!this.rainbow.get()) return this.color.rgb();
-      double time = System.nanoTime() / 1_000_000_000.0;
-      return Color.HSBtoRGB((float)(time * this.rainbowSpeed.get()), 0.85F, 1.0F) & 0xFFFFFF;
+   private static void shaft(WorldFx fx, double x0, double z0, double x1, double z1, double lean, double y0, double y1, int color) {
+      int none = color & 0xFFFFFF, top = WorldFx.fade(color, 0.15);
+      fx.quad(x0, y0, z0, none, x1, y0, z1, none, x1 + lean, y1, z1, none, x0 + lean, y1, z0, top);
+      fx.quad(x0 + lean, y1, z0, top, x1 + lean, y1, z1, none, x1, y0, z1, none, x0, y0, z0, none);
+      double middle = y0 + (y1 - y0) * 0.45, l = lean * 0.45;
+      fx.quad(x0, y0, z0, none, x1, y0, z1, none, x1 + l, middle, z1, none, x0 + l, middle, z0, color);
+      fx.quad(x0 + l, middle, z0, color, x1 + l, middle, z1, none, x1, y0, z1, none, x0, y0, z0, none);
+      fx.quad(x0 + l, middle, z0, color, x1 + l, middle, z1, none, x1 + lean, y1, z1, none, x0 + lean, y1, z0, top);
+      fx.quad(x0 + lean, y1, z0, top, x1 + lean, y1, z1, none, x1 + l, middle, z1, none, x0 + l, middle, z0, color);
    }
 
-   private static float hash(int value) {
-      double x = Math.sin(value * 12.9898) * 43758.5453;
-      return (float)(x - Math.floor(x));
+   private static double hash(int x, int z) {
+      double v = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+      return v - Math.floor(v);
    }
 
-   private static int scale(int rgb, float factor) {
-      return rgb(
-         Math.round((rgb >> 16 & 0xFF) * factor),
-         Math.round((rgb >> 8 & 0xFF) * factor),
-         Math.round((rgb & 0xFF) * factor)
-      );
-   }
+   // ---------------------------------------------------------------- Bild
 
-   private static int mix(int first, int second, float amount) {
-      int red = Math.round((first >> 16 & 0xFF) + ((second >> 16 & 0xFF) - (first >> 16 & 0xFF)) * amount);
-      int green = Math.round((first >> 8 & 0xFF) + ((second >> 8 & 0xFF) - (first >> 8 & 0xFF)) * amount);
-      int blue = Math.round((first & 0xFF) + ((second & 0xFF) - (first & 0xFF)) * amount);
-      return rgb(red, green, blue);
-   }
-
-   private static int argb(float alpha, int rgb) {
-      int a = Math.max(0, Math.min(255, Math.round(alpha * 255.0F)));
-      return a << 24 | (rgb & 0xFFFFFF);
-   }
-
-   private static int rgb(int red, int green, int blue) {
-      return clamp(red) << 16 | clamp(green) << 8 | clamp(blue);
-   }
-
-   private static int clamp(int value) {
-      return Math.max(0, Math.min(255, value));
+   public void renderAtmosphere(class_332 context) {
+      if (!this.isEnabled() || mc.field_1724 == null || mc.field_1690.field_1842) return;
+      int width = context.method_51421(), height = context.method_51443();
+      int c1 = this.first(), c2 = this.second();
+      double wash = this.tint.get();
+      if (wash > 0.004) context.method_25296(0, 0, width, height, WorldFx.argb(c1, wash), WorldFx.argb(c2, wash));
+      double strength = this.edge.get() * 0.6;
+      if (strength < 0.01) return;
+      int dark1 = Theme.lerp(c1, 0, 0.72F), dark2 = Theme.lerp(c2, 0, 0.72F);
+      int bandY = height / 3, bandX = width / 4;
+      context.method_25296(0, 0, width, bandY, WorldFx.argb(dark1, strength), dark1 & 0xFFFFFF);
+      context.method_25296(0, height - bandY, width, height, dark2 & 0xFFFFFF, WorldFx.argb(dark2, strength));
+      int steps = 40;
+      for (int i = 0; i < steps; i++) {
+         double fade = 1.0 - i / (double)steps;
+         double a = strength * fade * fade * 0.8;
+         int x0 = i * bandX / steps, x1 = (i + 1) * bandX / steps;
+         context.method_25296(x0, 0, x1, height, WorldFx.argb(dark1, a), WorldFx.argb(dark2, a));
+         context.method_25296(width - x1, 0, width - x0, height, WorldFx.argb(dark1, a), WorldFx.argb(dark2, a));
+      }
    }
 }

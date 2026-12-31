@@ -196,7 +196,7 @@ public enum MenuTheme {
    static {
       String[] pairs = {
          "Safe Mode", "barrier", "TriggerBot", "bow", "FriendManager", "name_tag", "AutoPvP", "netherite_sword", "ObsidianBox", "obsidian",
-         "AutoShield", "shield", "ShieldBreaker", "iron_axe", "CrystalAura", "end_crystal", "AutoAnchor", "respawn_anchor", "MaceAssist", "mace",
+         "AutoShield", "shield", "ShieldBreaker", "iron_axe", "CrystalAura", "end_crystal", "AutoAnchor", "respawn_anchor", "MaceAssist", "mace", "FastMine", "golden_pickaxe",
          "Hitbox", "target", "AutoTotem", "totem_of_undying", "Fly", "feather", "ElytraFly", "elytra", "BoatFly", "oak_boat", "Speed", "sugar",
          "LongJump", "rabbit_foot", "Freecam", "ender_eye", "NoFall", "hay_block", "FreeLook", "spyglass", "Privat", "carved_pumpkin",
          "PlayerESP", "player_head", "LogoutSpots", "red_bed", "EntityESP", "armor_stand", "EntityESP 2D", "item_frame", "ItemESP", "diamond",

@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.KeySetting;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.WindLaunch;
 import net.minecraft.class_1268;
 import net.minecraft.class_1657;
 import net.minecraft.class_1802;
@@ -77,14 +78,7 @@ public class AutoPvp extends Module {
    private int shieldPreviousSlot = -1;
    private int shieldAxeSlot = -1;
    private int shieldTargetId = -1;
-   private AutoPvp.WindchargeMacePhase windchargeMacePhase = AutoPvp.WindchargeMacePhase.NONE;
-   private class_1657 windchargeMaceTarget;
    private class_1657 currentTarget;
-   private int windchargeMaceTicks;
-   private int originalSlot = -1;
-   private int windSlot = -1;
-   private int maceSlot = -1;
-   private boolean windchargeMaceRequested;
    private boolean windchargeMaceKeyDown;
    private int critJumpDelayTicks;
    private boolean wasAirborne;
@@ -117,10 +111,7 @@ public class AutoPvp extends Module {
       this.driveByTimer = 0;
       this.resetCrystalCombo();
       this.windchargeMaceKeyDown = false;
-      this.windchargeMaceRequested = false;
       this.windchargeMaceKeyDown = false;
-      this.windchargeMaceRequested = false;
-      this.cancelWindchargeMace(true);
       this.releaseShieldAxe();
       this.release();
       this.disableOwnedAssistModules();
@@ -446,142 +437,6 @@ public class AutoPvp extends Module {
       }
    }
 
-   private void cancelWindchargeMace(boolean restoreSlot) {
-      boolean wasActive = this.windchargeMacePhase != AutoPvp.WindchargeMacePhase.NONE;
-      if (wasActive && mc.field_1690 != null) {
-         mc.field_1690.field_1903.method_23481(this.wasJump);
-      }
-
-      // Restore only if the current slot is still one selected by this sequence.
-      if (wasActive && restoreSlot && this.originalSlot >= 0 && mc.field_1724 != null
-         && (InvUtil.selected() == this.windSlot || InvUtil.selected() == this.maceSlot)) {
-         InvUtil.select(this.originalSlot);
-      }
-
-      this.windchargeMacePhase = AutoPvp.WindchargeMacePhase.NONE;
-      this.windchargeMaceTarget = null;
-      this.windchargeMaceTicks = 0;
-      this.windchargeMaceRequested = false;
-      this.originalSlot = this.windSlot = this.maceSlot = -1;
-   }
-
-   private boolean tickWindchargeMace(class_746 p, class_1657 target, double distance) {
-      if (!this.useWindchargeMace.get()) {
-         if (this.windchargeMacePhase != AutoPvp.WindchargeMacePhase.NONE) {
-            this.cancelWindchargeMace(true);
-         }
-
-         return false;
-      } else {
-         if (this.windchargeMacePhase == AutoPvp.WindchargeMacePhase.NONE) {
-            // Start the sequence only after the dedicated hotkey was pressed.
-            if (!this.windchargeMaceRequested) {
-               return false;
-            }
-            this.windchargeMaceRequested = false;
-            // The key press is the explicit trigger. Do not require a narrow
-            // distance/visibility/ceiling check here; MaceAssist handles the
-            // actual hit after the Wind Charge has launched the player upward.
-            if (target == null || !target.method_5805()) {
-               return false;
-            }
-
-            this.windSlot = InvUtil.ensureHotbar(class_1802.field_49098);
-            this.maceSlot = InvUtil.ensureHotbar(class_1802.field_49814);
-            if (this.windSlot < 0 || this.maceSlot < 0) {
-               return false;
-            }
-
-            this.originalSlot = InvUtil.selected();
-            this.windchargeMaceTarget = target;
-            this.windchargeMacePhase = AutoPvp.WindchargeMacePhase.JUMP;
-            this.windchargeMaceTicks = 0;
-         }
-
-         if (this.windchargeMaceTarget == target && target.method_5805() && this.clearAbove(p, 3) && this.windchargeMaceTicks++ <= 45) {
-            switch (this.windchargeMacePhase) {
-               case JUMP:
-                  mc.field_1690.field_1903.method_23481(true);
-                  if (!p.method_24828()) {
-                     mc.field_1690.field_1903.method_23481(this.wasJump);
-                     this.windchargeMacePhase = AutoPvp.WindchargeMacePhase.AIM_AND_CHARGE;
-                     this.windchargeMaceTicks = 0;
-                  }
-
-                  return true;
-               case AIM_AND_CHARGE:
-                  this.aimAt(target.method_23317(), p.method_23320() + 3.0, target.method_23321());
-                  if (p.method_36455() <= -48.0F) {
-                     InvUtil.select(this.windSlot);
-                     mc.field_1761.method_2919(p, class_1268.field_5808);
-                     p.method_6104(class_1268.field_5808);
-                     this.windchargeMacePhase = AutoPvp.WindchargeMacePhase.RISING;
-                     this.windchargeMaceTicks = 0;
-                  }
-
-                  return true;
-               case RISING:
-                  this.steerInAir(p, target);
-                  this.aimAt(target.method_23317(), target.method_23323(0.55), target.method_23321());
-                  if (p.method_18798().field_1351 > 0.12) {
-                     // Wind Charge has launched the player. From here on,
-                     // MaceAssist owns the fall, target tracking and hit timing.
-                     // Do not run a second Mace attack here.
-                     this.cancelWindchargeMace(true);
-                     return false;
-                  } else if (this.windchargeMaceTicks > 8) {
-                     this.cancelWindchargeMace(true);
-                     return false;
-                  }
-
-                  return true;
-               case FALLING:
-                  this.steerInAir(p, target);
-                  InvUtil.select(this.maceSlot);
-                  this.aimAt(target.method_23317(), target.method_23323(0.55), target.method_23321());
-                  if (p.method_18798().field_1351 <= 0.0
-                     && p.field_6017 >= 1.5
-                     && p.method_5739(target) <= 3.5
-                     && p.method_6057(target)
-                     && p.method_7261(0.5F) >= 0.95F) {
-                     mc.field_1761.method_2918(p, target);
-                     p.method_6104(class_1268.field_5808);
-                     this.cancelWindchargeMace(true);
-                     return true;
-                  }
-
-                  if (p.method_24828()) {
-                     this.cancelWindchargeMace(true);
-                  }
-
-                  return true;
-               default:
-                  return false;
-            }
-         } else {
-            this.cancelWindchargeMace(true);
-            return false;
-         }
-      }
-   }
-
-   private void steerInAir(class_746 p, class_1657 target) {
-      double dx = target.method_23317() - p.method_23317();
-      double dz = target.method_23321() - p.method_23321();
-      double horizontal = Math.hypot(dx, dz);
-      if (horizontal < 0.15 || horizontal > this.follow.get() + 4.0) return;
-
-      class_243 velocity = p.method_18798();
-      double desiredX = dx / horizontal * 0.42;
-      double desiredZ = dz / horizontal * 0.42;
-      double strength = velocity.field_1351 > 0.0 ? 0.08 : 0.12;
-      double nextX = velocity.field_1352 + (desiredX - velocity.field_1352) * strength;
-      double nextZ = velocity.field_1350 + (desiredZ - velocity.field_1350) * strength;
-
-      // Nur horizontal korrigieren; die Windcharge-/Fallhoehe bleibt unveraendert.
-      p.method_18800(nextX, velocity.field_1351, nextZ);
-   }
-
    private class_243 predictLandingPoint(class_1657 target) {
       double x = target.method_23317(), y = target.method_23318(), z = target.method_23321();
       class_243 velocity = target.method_18798();
@@ -857,7 +712,6 @@ public class AutoPvp extends Module {
       this.driveByTimer = 0;
       this.resetCrystalCombo();
       this.lastCrystalObsidianBase = null;
-      this.cancelWindchargeMace(true);
       this.releaseShieldAxe();
       this.release();
       this.disableOwnedAssistModules();
@@ -876,16 +730,17 @@ public class AutoPvp extends Module {
          boolean maceKeyDown = mc.method_22683() != null
             && GLFW.glfwGetKey(mc.method_22683().method_4490(), this.maceWindchargeKey.get()) == GLFW.GLFW_PRESS;
          if (maceKeyDown && !this.windchargeMaceKeyDown) {
-            this.windchargeMaceRequested = true;
+            if (this.useWindchargeMace.get()) WindLaunch.start(1);
          }
          this.windchargeMaceKeyDown = maceKeyDown;
+         // Waehrend des Windcharge-Sprungs darf nichts anderes die Blickrichtung aendern.
+         if (WindLaunch.isActive()) return;
 
          class_1657 target = CombatUtil.nearestPlayer(this.follow.get());
          if (target == null) {
             this.resetCritCycle();
             this.driveByTimer = 0;
             this.resetCrystalCombo();
-            this.cancelWindchargeMace(true);
             this.releaseShieldAxe();
             this.release();
          } else {
@@ -900,9 +755,7 @@ public class AutoPvp extends Module {
             this.aimAt(target.method_23317(), target.method_23323(0.5), target.method_23321());
             double distance = p.method_5739(target);
             if (this.tickCrystalCombo(p, target)) { this.driving = true; return; }
-            if (this.tickWindchargeMace(p, target, distance)) {
-               this.driving = true;
-            } else if (!target.method_24828() && this.distanceToLandingPoint(p, target) > 3.8) {
+            if (!target.method_24828() && this.distanceToLandingPoint(p, target) > 3.8) {
                class_243 landing = this.predictLandingPoint(target);
                if (!this.pearlToLandingPoint(p, landing)) {
                   this.aimAt(landing.field_1352, landing.field_1351 + 0.6, landing.field_1350);
@@ -1035,17 +888,9 @@ public class AutoPvp extends Module {
             }
          }
       } else {
-         this.cancelWindchargeMace(true);
          this.releaseShieldAxe();
          this.release();
       }
    }
 
-   private static enum WindchargeMacePhase {
-      NONE,
-      JUMP,
-      AIM_AND_CHARGE,
-      RISING,
-      FALLING;
-   }
 }

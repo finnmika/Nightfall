@@ -179,6 +179,7 @@ public final class ModuleManager {
       MODULES.add(new FakeBases());
       MODULES.add(new SeedCracker());
       MODULES.add(new BaseFinder());
+      MODULES.add(new dev.nightfall.modules.FastMine());
       MODULES.add(new AutoRtp());
       MODULES.add(new AutoReconnect());
       MODULES.add(new AutoTpa());
@@ -329,6 +330,7 @@ public final class ModuleManager {
    public static void tick() {
       class_310 mc = class_310.method_1551();
       StaffPresence.update(mc);
+      dev.nightfall.util.WindLaunch.tick();
       if (mc.field_1724 != null && mc.field_1687 != null) {
          for (Module m : MODULES) {
             if (m.isEnabled()) {

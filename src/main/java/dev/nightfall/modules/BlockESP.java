@@ -42,16 +42,16 @@ public final class BlockESP extends Module {
    private final BoolSetting obsidian = this.add(new BoolSetting("Obsidian", false));
    private final BoolSetting gold = this.add(new BoolSetting("Golderz", false));
    private final BoolSetting emerald = this.add(new BoolSetting("Smaragderz", false));
-   private final List<class_238> found = new ArrayList<>();
+   private final Map<class_2338, class_238> found = new HashMap<>();
+   private final List<class_2338> order = new ArrayList<>();
+   private int cursor;
    private final List<String> allBlockIds = new ArrayList<>();
    private final Map<String, class_2248> blockById = new HashMap<>();
    private final BlockScanner scanner = new BlockScanner();
-   private final List<class_238> pending = new ArrayList<>();
-   private boolean completedOnce;
    private int timer;
 
    public BlockESP() {
-      super("BlockESP", "Waehlt Blocktypen einzeln aus und markiert sie im geladenen Gebiet.", Category.VISUALS);
+      super("BlockESP", "Waehlt Blocktypen einzeln aus und markiert sie in einem Kreis um dich herum.", Category.VISUALS);
    }
 
    private void ensureBlockList() {
@@ -106,27 +106,56 @@ public final class BlockESP extends Module {
    @Override
    public void onTick() {
       if (mc.field_1724 == null || mc.field_1687 == null) return;
+      class_2338 center = mc.field_1724.method_24515();
+      int r = this.range.getInt();
+      this.prune(center, r);
       if (!this.scanner.isRunning()) {
          if (this.timer-- > 0) return;
-         this.timer = 12;
-         this.pending.clear();
-         class_2338 center = mc.field_1724.method_24515();
-         int r = this.range.getInt();
-         int cap = this.maxBlocks.getInt();
-         this.scanner.begin(center, r, r, this::selected, (pos, block) -> {
-            int dx = pos.method_10263() - center.method_10263();
-            int dy = pos.method_10264() - center.method_10264();
-            int dz = pos.method_10260() - center.method_10260();
-            if (dx * dx + dy * dy + dz * dz <= r * r) this.pending.add(new class_238(pos));
-            return this.pending.size() < cap;
+         this.timer = 4;
+         // Kreis um dich herum, von innen nach aussen. Treffer erscheinen sofort.
+         this.scanner.beginSphere(center, r, this::selected, (pos, block) -> {
+            if (this.found.containsKey(pos)) return true;
+            if (this.found.size() >= this.maxBlocks.getInt() && !this.dropFarther(center, pos)) return false;
+            this.found.put(pos, new class_238(pos));
+            return true;
          });
       }
-      boolean finished = this.scanner.step();
-      if (finished || !this.completedOnce) {
-         this.found.clear();
-         this.found.addAll(this.pending);
+      this.scanner.step();
+   }
+
+   private static double distance(class_2338 a, class_2338 b) {
+      double dx = a.method_10263() - b.method_10263(), dy = a.method_10264() - b.method_10264(), dz = a.method_10260() - b.method_10260();
+      return dx * dx + dy * dy + dz * dz;
+   }
+
+   /** Entfernt Treffer ausserhalb des Kreises und abgebaute Bloecke, pro Tick hoechstens 1500 davon. */
+   private void prune(class_2338 center, int r) {
+      if (this.found.isEmpty()) return;
+      List<class_2338> keys = this.order;
+      if (this.cursor >= keys.size()) {
+         keys.clear();
+         keys.addAll(this.found.keySet());
+         this.cursor = 0;
       }
-      if (finished) this.completedOnce = true;
+      int end = Math.min(keys.size(), this.cursor + 1500);
+      for (; this.cursor < end; this.cursor++) {
+         class_2338 pos = keys.get(this.cursor);
+         if (distance(pos, center) > (double)r * r || !this.selected(mc.field_1687.method_8320(pos).method_26204())) this.found.remove(pos);
+      }
+   }
+
+   /** Bei vollem Limit weicht der weiteste Treffer einem naeheren. */
+   private boolean dropFarther(class_2338 center, class_2338 candidate) {
+      class_2338 farthest = null;
+      double limit = distance(candidate, center);
+      for (class_2338 pos : this.found.keySet()) {
+         double d = distance(pos, center);
+         if (d > limit) {
+            limit = d;
+            farthest = pos;
+         }
+      }
+      return farthest != null && this.found.remove(farthest) != null;
    }
 
    @Override
@@ -138,7 +167,7 @@ public final class BlockESP extends Module {
          boolean threeD = this.style.is("Block-Outline") || this.style.is("Leuchten");
          boolean smooth = !this.style.is("Voll");
 
-         for (class_238 box : this.found) {
+         for (class_238 box : this.found.values()) {
             if (!this.innerStyle.is("Aus")) {
                float opacity = this.innerOpacity.get().floatValue() * (this.innerStyle.is("Leuchten") ? 0.55F : 1.0F);
                int fill = (Math.max(1, Math.min(255, Math.round(opacity * 255.0F))) << 24) | rgb;
@@ -168,8 +197,8 @@ public final class BlockESP extends Module {
 
    private void resetScan() {
       this.scanner.stop();
-      this.pending.clear();
-      this.completedOnce = false;
+      this.order.clear();
+      this.cursor = 0;
       this.timer = 0;
       this.found.clear();
    }

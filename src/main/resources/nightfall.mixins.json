@@ -29,7 +29,9 @@
     "FreeLookMouseMixin",
     "FreecamInputMixin",
     "PrivatScoreboardMixin",
-    "KeyBindingAccessor"
+    "KeyBindingAccessor",
+    "GhostSkinBodyMixin",
+    "BlockBreakingAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

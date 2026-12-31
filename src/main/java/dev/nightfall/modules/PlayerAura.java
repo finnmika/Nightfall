@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
+import dev.nightfall.module.FxSettings;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
@@ -41,6 +42,14 @@ public final class PlayerAura extends Module {
    private final ColorSetting customInner = this.add(new ColorSetting("Eigene Farbe Start", 0x8C5AFF));
    private final ColorSetting customOuter = this.add(new ColorSetting("Eigene Farbe Ende", 0xFF78DC));
    private final NumberSetting rainbowSpeed = this.add(new NumberSetting("Regenbogen-Tempo", 0.6, 0.02, 10.0, 0.05));
+
+   // --- Eigene Partikel um den Spieler
+   private final ModeSetting fxPattern = this.add(new ModeSetting("Partikel-Muster", "Umlaufbahn", "Aus", "Umlaufbahn", "Spirale", "Aufsteigend", "Kugel", "Heiligenschein"));
+   private final NumberSetting fxAmount = this.add(new NumberSetting("Partikel pro Sekunde", 40.0, 1.0, 600.0, 1.0));
+   private final NumberSetting fxRadius = this.add(new NumberSetting("Partikel-Umkreis", 0.95, 0.1, 6.0, 0.05));
+   private final FxSettings fx = new FxSettings(this, "Stern", 0x7C3CFF, 0x2BE3D0, 0.075, 1.1, -0.1);
+   private double fxPending;
+   private double fxPhase;
 
    private long activatedAtNanos;
    private long tickCount;
@@ -87,6 +96,7 @@ public final class PlayerAura extends Module {
       double x = mc.field_1724.method_23317();
       double y = mc.field_1724.method_23318();
       double z = mc.field_1724.method_23321();
+      this.spawnParticles(x, y, z);
       class_2338 base = new class_2338((int)Math.floor(x), (int)Math.floor(y - 0.2), (int)Math.floor(z));
       this.groundValid = false;
       for (int dy = 0; dy >= -6; dy--) {
@@ -99,6 +109,38 @@ public final class PlayerAura extends Module {
          this.groundTarget = pos.method_10264() + shape.method_1107().field_1325;
          this.groundValid = true;
          return;
+      }
+   }
+
+   private void spawnParticles(double x, double y, double z) {
+      if (this.fxPattern.is("Aus")) return;
+      this.fxPending = Math.min(60.0, this.fxPending + this.fxAmount.get() / 20.0);
+      double r = this.fxRadius.get();
+      while (this.fxPending >= 1.0) {
+         this.fxPending--;
+         this.fxPhase += 2.2 / Math.max(1.0, this.fxAmount.get() / 20.0) * 0.16;
+         double a = this.fxPhase, mix = 0.5 + 0.5 * Math.sin(a * 0.5);
+         switch (this.fxPattern.get()) {
+            case "Spirale" -> {
+               double t = a * 0.14 % 1.0;
+               double turn = a * 2.0 + (Math.random() < 0.5 ? 0.0 : Math.PI);
+               this.fx.spawn(x + Math.cos(turn) * r * (1.0 - t * 0.5), y + t * 2.2, z + Math.sin(turn) * r * (1.0 - t * 0.5), 0.0, 0.3, 0.0, t, 1.0);
+            }
+            case "Aufsteigend" -> {
+               double turn = Math.random() * Math.PI * 2.0, d = r * (0.5 + Math.random() * 0.5);
+               this.fx.spawn(x + Math.cos(turn) * d, y + 0.05, z + Math.sin(turn) * d, 0.0, 1.4 + Math.random(), 0.0, Math.random(), 1.0);
+            }
+            case "Kugel" -> {
+               double turn = Math.random() * Math.PI * 2.0, v = Math.random() * 2.0 - 1.0, w = Math.sqrt(1.0 - v * v);
+               this.fx.spawn(x + Math.cos(turn) * w * r, y + 0.95 + v * r * 1.15, z + Math.sin(turn) * w * r, -Math.sin(turn) * 0.8, 0.0, Math.cos(turn) * 0.8, (v + 1.0) / 2.0, 1.0);
+            }
+            case "Heiligenschein" -> this.fx.spawn(x + Math.cos(a * 2.0) * r * 0.45, y + 2.12, z + Math.sin(a * 2.0) * r * 0.45, 0.0, 0.0, 0.0, mix, 0.8);
+            default -> {
+               int orbit = (int)(Math.random() * 3.0);
+               double tilt = (orbit - 1) * 0.7, u = Math.cos(a * 2.0 + orbit * 2.1), v = Math.sin(a * 2.0 + orbit * 2.1);
+               this.fx.spawn(x + u * r, y + 0.95 + v * Math.sin(tilt) * r, z + v * Math.cos(tilt) * r, 0.0, 0.0, 0.0, orbit / 2.0, 1.0);
+            }
+         }
       }
    }
 
