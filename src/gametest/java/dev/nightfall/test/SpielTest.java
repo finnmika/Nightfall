@@ -188,7 +188,7 @@ public final class SpielTest implements FabricClientGameTest {
          context.waitTicks(10);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 2; run++) {
+         for (int run = 0; run < 3; run++) {
             Class<? extends Module> type = run == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
@@ -205,6 +205,7 @@ public final class SpielTest implements FabricClientGameTest {
             enable(type);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
+            if (run > 0) set(type, "Pause zwischen den 2 Kristallen (Ticks)", run == 1 ? 0 : 10);
             context.runOnClient(mc -> {
                boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
                say("  Combo gestartet: " + taken + ", Ziel " + mc.field_1692);

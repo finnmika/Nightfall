@@ -42,6 +42,7 @@ import net.minecraft.class_7924;
 abstract class TapCombo extends Module {
    protected enum Step { HIT, OBSIDIAN, CRYSTAL }
 
+   private static final String SPAWN = "spawn";
    private static final List<TapCombo> ALL = new ArrayList<>();
    private final ModeSetting trigger = this.add(new ModeSetting("Auslöser", "Mein Schlag", "Mein Schlag", "Taste"));
    private final KeySetting key = this.add(new KeySetting("Start-Taste", 71));
@@ -55,6 +56,7 @@ abstract class TapCombo extends Module {
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Ticks pro Schritt)", 30.0, 5.0, 100.0, 1.0));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", false));
    private final BoolSetting mobs = this.add(new BoolSetting("Auch bei Mobs", false));
+   private final NumberSetting pairPause;
    private final List<Step> steps;
    private class_1309 target;
    private int index;
@@ -66,14 +68,19 @@ abstract class TapCombo extends Module {
    private float pitch;
    private class_2338 base;
    private boolean crystalPlaced;
+   private int sincePlaced;
+   /** Gerade gezuendeter Kristall. Der Client zeigt ihn noch kurz, auf dem Server ist er schon weg. */
+   private class_1511 exploded;
+   private int sinceExploded;
    private boolean keyDown;
    /** Worauf im vorigen Tick geschaut wurde. Erst wenn es noch dasselbe ist, wird gehandelt. */
    private Object aimed;
    private class_3965 aimedHit;
 
-   protected TapCombo(String name, String description, Step... steps) {
+   protected TapCombo(String name, String description, double pairPause, Step... steps) {
       super(name, description, Category.COMBAT);
       this.steps = List.of(steps);
+      this.pairPause = this.add(new NumberSetting("Pause zwischen den 2 Kristallen (Ticks)", pairPause, 0.0, 30.0, 1.0));
       if (ALL.isEmpty()) {
          ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
             for (TapCombo combo : ALL) {
@@ -111,6 +118,7 @@ abstract class TapCombo extends Module {
       this.stepTicks = 0;
       this.wait = 0;
       this.sinceDamage = 100;
+      this.exploded = null;
       this.base = null;
       this.crystalPlaced = false;
       this.aimed = null;
@@ -201,6 +209,7 @@ abstract class TapCombo extends Module {
       this.keyDown = down;
       if (this.target == null) return;
       this.sinceDamage++;
+      if (this.exploded != null && ++this.sinceExploded > 20) this.exploded = null;
       if (mc.field_1755 != null || !me.method_5805()) {
          this.stop(null);
          return;
@@ -260,7 +269,9 @@ abstract class TapCombo extends Module {
    private boolean roomAbove(class_2338 pos) {
       class_2338 up = pos.method_10084();
       if (!mc.field_1687.method_8320(up).method_26215()) return false;
-      return this.free(new class_238(up.method_10263(), up.method_10264(), up.method_10260(), up.method_10263() + 1.0, up.method_10264() + 2.0, up.method_10260() + 1.0));
+      class_238 box = new class_238(up.method_10263(), up.method_10264(), up.method_10260(), up.method_10263() + 1.0, up.method_10264() + 2.0, up.method_10260() + 1.0);
+      for (class_1297 entity : mc.field_1687.method_8335(null, box)) if (entity != this.exploded) return false;
+      return true;
    }
 
    private boolean free(class_238 box) {
@@ -325,6 +336,11 @@ abstract class TapCombo extends Module {
       return false;
    }
 
+   /** Zweiter von zwei Kristallen direkt hintereinander. */
+   private boolean secondOfPair() {
+      return this.index > 0 && this.steps.get(this.index - 1) == Step.CRYSTAL;
+   }
+
    /** Schaut den besten Platz an und setzt dort Obsidian. true, sobald ein Block zum Bebauen da ist. */
    private boolean placeBase() {
       // Einen schon gesetzten Block kurz abwarten, sonst jedes Mal neu suchen, weil der Gegner fliegt.
@@ -350,17 +366,20 @@ abstract class TapCombo extends Module {
    private class_1511 findCrystal() {
       class_243 middle = new class_243(this.base.method_10263() + 0.5, this.base.method_10264() + 1.0, this.base.method_10260() + 0.5);
       for (class_1297 entity : mc.field_1687.method_18112()) {
-         if (entity instanceof class_1511 crystal && crystal.method_5805()
+         if (entity instanceof class_1511 crystal && crystal != this.exploded && crystal.method_5805()
             && new class_243(crystal.method_23317(), crystal.method_23318(), crystal.method_23321()).method_1025(middle) < 1.0) return crystal;
       }
       return null;
    }
 
    private void crystal() {
+      // Beim schnellen zweiten Kristall nicht erst einen neuen Block setzen, nur weil der Gegner etwas wegfliegt.
+      boolean second = this.secondOfPair();
+      double enough = second && this.pairPause.getInt() < 5 ? 3.0 : 8.0;
       // Ist der Gegner vom alten Block weggeflogen, naeher an ihm weitermachen.
-      if (!this.crystalPlaced && (this.base == null || !this.isBase(this.base) || this.damageAt(this.base) < 8.0)) {
+      if (!this.crystalPlaced && (this.base == null || !this.isBase(this.base) || this.damageAt(this.base) < enough)) {
          class_2338 near = this.findBase(true);
-         if (near != null && this.damageAt(near) >= 8.0) {
+         if (near != null && this.damageAt(near) >= enough) {
             this.base = near;
          } else {
             if (this.base != null && this.isBase(this.base)) this.base = null;
@@ -372,13 +391,24 @@ abstract class TapCombo extends Module {
       class_1511 crystal = this.findCrystal();
       if (crystal != null) {
          this.crystalPlaced = true;
-         if (!this.aim(crystal, Aim.center(crystal))) return;
+         // Nach dem Setzen wurde schon auf diese Stelle geschaut, dann kostet das Anschauen keinen Tick mehr.
+         boolean waiting = SPAWN.equals(this.aimed);
+         if (!this.aim(crystal, Aim.center(crystal)) && !waiting) return;
          boolean bonus = this.followsHit();
-         if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < this.crystalPause.getInt()) return;
+         if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < (second ? this.pairPause : this.crystalPause).getInt()) return;
          Aim.attack(crystal);
+         this.exploded = crystal;
+         this.sinceExploded = 0;
          if (!bonus) this.sinceDamage = 0;
          this.next();
          return;
+      }
+      if (this.crystalPlaced) {
+         if (++this.sincePlaced <= 10) {
+            this.lookAtSpawn();
+            return;
+         }
+         this.crystalPlaced = false;
       }
       class_3965 hit = Aim.visibleFace(this.base, class_2350.field_11036, this.reach.get());
       if (hit == null) {
@@ -389,7 +419,18 @@ abstract class TapCombo extends Module {
       if (slot < 0) return;
       InvUtil.select(slot);
       if (!this.aim(this.base, hit.method_17784()) || !this.roomAbove(this.base)) return;
-      if (this.crystalPlaced && this.stepTicks % 6 != 0) return;
-      if (Aim.use(hit)) this.crystalPlaced = true;
+      // Steht der gezuendete Kristall hier noch, lehnt der Client ab, das Paket geht aber raus und der Server setzt.
+      boolean ghost = this.exploded != null && !this.exploded.method_31481();
+      if (Aim.use(hit) || ghost) {
+         this.crystalPlaced = true;
+         this.sincePlaced = 0;
+         this.lookAtSpawn();
+      }
+   }
+
+   /** Schon dorthin schauen, wo der Kristall gleich erscheint. */
+   private void lookAtSpawn() {
+      Aim.look(new class_243(this.base.method_10263() + 0.5, this.base.method_10264() + 2.2, this.base.method_10260() + 0.5));
+      this.aimed = SPAWN;
    }
 }
