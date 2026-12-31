@@ -39,6 +39,8 @@ java {
 if (project.hasProperty('spieltest')) {
     dependencies {
         modLocalRuntime files('src/main/resources/META-INF/jars/seedcrackerX-2.15.6.jar')
+        // Dessen eingepackte Bibliotheken legt der Workflow vorher in diesen Ordner.
+        modLocalRuntime fileTree(dir: 'build-test-libs', include: ['*.jar'], exclude: ['fabric-*'])
     }
     fabricApi {
         configureTests {
