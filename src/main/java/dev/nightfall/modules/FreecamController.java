@@ -8,6 +8,7 @@ import net.minecraft.class_1531;
 import net.minecraft.class_243;
 import net.minecraft.class_332;
 import net.minecraft.class_310;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.class_304;
 import net.minecraft.class_3532;
 import net.minecraft.class_638;
@@ -152,6 +153,16 @@ public final class FreecamController extends Module {
       }
    }
 
+   /**
+    * Liest die belegte Taste direkt vom Fenster. method_1434 liefert waehrend der Freecam immer false,
+    * weil FreecamInputMixin damit den echten Spieler stillhaelt.
+    */
+   private static boolean held(long window, class_304 binding) {
+      int code = KeyBindingHelper.getBoundKeyOf(binding).method_1444();
+      if (code >= 0 && code < 8) return GLFW.glfwGetMouseButton(window, code) == GLFW.GLFW_PRESS;
+      return code >= 32 && GLFW.glfwGetKey(window, code) == GLFW.GLFW_PRESS;
+   }
+
    @Override
    public void onTick() {
       if (!active) {
@@ -206,13 +217,13 @@ public final class FreecamController extends Module {
       lastMouseY = cursorY[0];
       mouseInitialized = true;
 
-      boolean forward = mc.field_1690.field_1894.method_1434();
-      boolean back = mc.field_1690.field_1881.method_1434();
-      boolean left = mc.field_1690.field_1913.method_1434();
-      boolean right = mc.field_1690.field_1849.method_1434();
-      boolean up = mc.field_1690.field_1903.method_1434();
-      boolean down = mc.field_1690.field_1832.method_1434();
-      boolean fast = mc.field_1690.field_1867.method_1434();
+      boolean forward = held(window, mc.field_1690.field_1894);
+      boolean back = held(window, mc.field_1690.field_1881);
+      boolean left = held(window, mc.field_1690.field_1913);
+      boolean right = held(window, mc.field_1690.field_1849);
+      boolean up = held(window, mc.field_1690.field_1903);
+      boolean down = held(window, mc.field_1690.field_1832);
+      boolean fast = held(window, mc.field_1690.field_1867);
 
       class_243 move = class_243.field_1353;
       if (mc.field_1755 == null) {
