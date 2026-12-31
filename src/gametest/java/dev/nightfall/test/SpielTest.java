@@ -230,7 +230,11 @@ public final class SpielTest implements FabricClientGameTest {
                for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
                   if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) obsidian[0]++;
             });
-            say(type.getSimpleName() + ": Obsidian " + obsidian[0] + ", Stand " + last);
+            float end = context.computeOnClient(mc -> {
+               for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
+               return -1.0F;
+            });
+            say(type.getSimpleName() + ": Obsidian " + obsidian[0] + ", Stand " + last + ", Leben vor dem letzten Kristall " + health + ", danach " + end);
             disable(type);
          }
          server(world, "kill @e[type=!minecraft:player]");
