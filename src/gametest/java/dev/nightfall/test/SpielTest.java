@@ -238,6 +238,22 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
          context.waitTicks(10);
 
+         // Ruhige Kamera: Spieler ruckt per Modul-Drehung um 90 Grad, das Bild soll weich folgen. Erst Ich-Ansicht, dann F5.
+         enable(dev.nightfall.modules.CalmCamera.class);
+         for (int run = 0; run < 2; run++) {
+            view(run == 0 ? class_5498.field_26664 : class_5498.field_26665);
+            context.waitTicks(3);
+            KAMERA_DREHEN = true;
+            StringBuilder line = new StringBuilder();
+            for (int i = 0; i < 12; i++) {
+               context.waitTick();
+               line.append(context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, " %.0f/%.0f", mc.field_1724.method_36454(), mc.field_1773.method_19418().method_19330())));
+            }
+            say("Kamera " + (run == 0 ? "Ich-Ansicht" : "F5") + " (Spieler/Kamera je Tick):" + line);
+         }
+         view(class_5498.field_26664);
+         look(0.0F, 8.0F);
+
          // D-Tap und Triple-Tap an einem zaehen Zombie.
          for (int run = 0; run < 4; run++) {
             Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
@@ -255,6 +271,7 @@ public final class SpielTest implements FabricClientGameTest {
             if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
             context.waitTicks(30);
             enable(type);
+            enable(dev.nightfall.modules.CalmCamera.class);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
             boolean weak = run > 1;
@@ -269,7 +286,6 @@ public final class SpielTest implements FabricClientGameTest {
             float health = 1000.0F;
             double peak = 0.0;
             view(run == 1 ? class_5498.field_26665 : class_5498.field_26664);
-            context.waitTicks(1);
             float[] turn = {0.0F, 0.0F, context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330())};
             for (int i = 0; i < 160; i++) {
                String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
@@ -530,6 +546,19 @@ public final class SpielTest implements FabricClientGameTest {
       if (!ModuleManager.get(type).isEnabled()) say("WAR SCHON AUS: " + type.getSimpleName());
       this.game.runOnClient(mc -> ModuleManager.get(type).setEnabled(false));
       this.game.waitTicks(5);
+   }
+
+   private static volatile boolean KAMERA_DREHEN;
+
+   static {
+      // Dreht mitten im Tick wie ein Modul.
+      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_WORLD_TICK.register(world -> {
+         var me = net.minecraft.class_310.method_1551().field_1724;
+         if (KAMERA_DREHEN && me != null) {
+            KAMERA_DREHEN = false;
+            me.method_36456(me.method_36454() + 90.0F);
+         }
+      });
    }
 
    private void set(Class<? extends Module> type, String name, Object value) {
