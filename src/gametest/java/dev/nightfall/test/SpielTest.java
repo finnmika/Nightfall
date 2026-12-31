@@ -211,19 +211,19 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
             server(world, "fill 0 -60 -20 20 -55 4 minecraft:air");
             server(world, "clear @a");
-            server(world, "give @a minecraft:diamond_sword");
+            server(world, run == 3 ? "give @a minecraft:diamond_sword[enchantments={\"minecraft:knockback\":2}]" : "give @a minecraft:diamond_sword");
             server(world, "give @a minecraft:obsidian 64");
             server(world, "give @a minecraft:end_crystal 64");
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
-            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:explosion_knockback_resistance\",base:0.6},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
             context.waitTicks(30);
             enable(type);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
             boolean weak = run > 1;
             say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
-            if (weak) context.getInput().holdKey(options -> options.field_1894);
+            if (weak) { context.getInput().holdKey(options -> options.field_1867); context.getInput().holdKey(options -> options.field_1894); context.waitTicks(2); }
             context.runOnClient(mc -> {
                if (weak) mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
                boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
@@ -239,7 +239,7 @@ public final class SpielTest implements FabricClientGameTest {
                });
                String where = context.computeOnClient(mc -> {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie)
-                     return String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321());
+                     return String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f, Abstand %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321(), dev.nightfall.util.Aim.reachTo(zombie));
                   return "weg";
                });
                if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
@@ -249,7 +249,8 @@ public final class SpielTest implements FabricClientGameTest {
                if (now.equals("fertig") && i > 2) break;
                context.waitTick();
             }
-            if (weak) context.getInput().releaseKey(options -> options.field_1894);
+            if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
+            say("  Schlaege: " + (run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
             context.waitTicks(5);
             int[] obsidian = new int[1];
             context.runOnClient(mc -> {

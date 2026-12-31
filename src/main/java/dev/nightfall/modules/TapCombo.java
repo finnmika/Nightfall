@@ -13,6 +13,7 @@ import dev.nightfall.util.Keys;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.class_1297;
 import net.minecraft.class_1309;
@@ -29,6 +30,7 @@ import net.minecraft.class_2338;
 import net.minecraft.class_2350;
 import net.minecraft.class_238;
 import net.minecraft.class_243;
+import net.minecraft.class_2848;
 import net.minecraft.class_3966;
 import net.minecraft.class_3965;
 import net.minecraft.class_6880;
@@ -46,7 +48,9 @@ abstract class TapCombo extends Module {
    private static final List<TapCombo> ALL = new ArrayList<>();
    private final ModeSetting trigger = this.add(new ModeSetting("Auslöser", "Mein Schlag", "Mein Schlag", "Taste"));
    private final KeySetting key = this.add(new KeySetting("Start-Taste", 71));
-   private final BoolSetting knockWeapon = this.add(new BoolSetting("Knockback-Waffe wählen", true));
+   private final ModeSetting weapon = this.add(new ModeSetting("Waffe", "Wenig Rückstoß", "Wenig Rückstoß", "Knockback-Waffe", "In der Hand"));
+   private final BoolSetting noSprint = this.add(new BoolSetting("Schlag ohne Sprint-Rückstoß", true));
+   private final BoolSetting follow = this.add(new BoolSetting("Dem Gegner hinterherlaufen", true));
    private final NumberSetting hitReach = this.add(new NumberSetting("Schlag-Reichweite", 3.0, 2.0, 6.0, 0.1));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
    private final ModeSetting side = this.add(new ModeSetting("Obsidian-Platz", "Rechts vom Gegner", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
@@ -73,6 +77,9 @@ abstract class TapCombo extends Module {
    private int sincePlaced;
    private double startHeight;
    private int sinceStart;
+   private boolean highEnough;
+   private boolean walking;
+   private int hits;
    /** Gerade gezuendeter Kristall. Der Client zeigt ihn noch kurz, auf dem Server ist er schon weg. */
    private class_1511 exploded;
    private int sinceExploded;
@@ -127,13 +134,15 @@ abstract class TapCombo extends Module {
       this.exploded = null;
       this.startHeight = living.method_23318();
       this.sinceStart = 0;
+      this.highEnough = false;
+      this.hits = 0;
       this.base = null;
       this.crystalPlaced = false;
       this.aimed = null;
       this.previousSlot = InvUtil.selected();
       this.yaw = mc.field_1724.method_36454();
       this.pitch = mc.field_1724.method_36455();
-      if (this.knockWeapon.get()) this.selectKnockback();
+      this.selectWeapon(true);
       // Der erste Schlag geht am Ende dieses Ticks raus, das Ziel ist ja schon im Fadenkreuz.
       this.aim(living, Aim.center(living));
       return true;
@@ -148,17 +157,71 @@ abstract class TapCombo extends Module {
       return count;
    }
 
-   private void selectKnockback() {
+   /** Waffe fuer den Schlag. Nach oben geht es mit jeder gleich hoch, der Knockback-Zauber schiebt nur weiter weg. */
+   private void selectWeapon(boolean firstHit) {
+      if (this.weapon.is("In der Hand")) return;
+      boolean far = this.weapon.is("Knockback-Waffe");
       class_6880<class_1887> knockback = mc.field_1687.method_30349().method_46751(class_7924.field_41265).method_46747(class_1893.field_9121);
-      int best = -1, level = class_1890.method_8225(knockback, mc.field_1724.method_6047());
+      int held = class_1890.method_8225(knockback, mc.field_1724.method_6047());
+      int best = -1, level = held;
       for (int i = 0; i < 9; i++) {
-         int value = class_1890.method_8225(knockback, InvUtil.hotbarStack(i));
-         if (value > level) {
-            level = value;
-            best = i;
-         }
+         class_1799 stack = InvUtil.hotbarStack(i);
+         int value = class_1890.method_8225(knockback, stack);
+         String id = stack.method_7909().toString();
+         if (far ? value <= level : value >= level || !id.endsWith("_sword") && !id.endsWith("_axe")) continue;
+         level = value;
+         best = i;
       }
       if (best >= 0) InvUtil.select(best);
+      // Nur eine Knockback-Waffe dabei: der erste Schlag muss bloss hochwerfen, das geht auch mit dem Obsidian.
+      else if (!far && firstHit && held > 0) {
+         int slot = InvUtil.ensureHotbar(class_1802.field_8281);
+         if (slot >= 0) InvUtil.select(slot);
+      }
+   }
+
+   /** Schlaegt zu. Ohne Sprint fliegt der Gegner genauso hoch, aber nicht so weit weg. */
+   private void strike() {
+      class_746 me = mc.field_1724;
+      boolean sprinting = me.method_5624();
+      if (!this.noSprint.get() || !sprinting) {
+         Aim.attack(this.target);
+         return;
+      }
+      me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12985));
+      me.method_5728(false);
+      Aim.attack(this.target);
+      me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12981));
+      me.method_5728(true);
+   }
+
+   /** Laeuft dem Gegner bis zum letzten Schlag hinterher, damit er in Reichweite bleibt. */
+   private void chase() {
+      boolean hitComing = false;
+      for (int i = Math.max(1, this.index); i < this.steps.size(); i++) if (this.steps.get(i) == Step.HIT) hitComing = true;
+      if (this.follow.get() && hitComing && Aim.reachTo(this.target) > 1.8) {
+         mc.field_1690.field_1894.method_23481(true);
+         this.walking = true;
+      } else {
+         this.stopWalking();
+      }
+   }
+
+   private void stopWalking() {
+      if (!this.walking) return;
+      this.walking = false;
+      int code = KeyBindingHelper.getBoundKeyOf(mc.field_1690.field_1894).method_1444();
+      mc.field_1690.field_1894.method_23481(code >= 32 && Keys.down(mc.method_22683().method_4490(), code));
+   }
+
+   /** Wie viele Schlaege der letzten Kombi wirklich rausgingen, fuer den Spieltest. */
+   public int hits() {
+      return this.hits;
+   }
+
+   /** Der naechste Schritt ist ein Schlag in die Luft. */
+   private boolean hitFollows() {
+      return this.index + 1 < this.steps.size() && this.steps.get(this.index + 1) == Step.HIT;
    }
 
    private void stop(String message) {
@@ -170,6 +233,7 @@ abstract class TapCombo extends Module {
             mc.field_1724.method_36457(this.pitch);
          }
       }
+      this.stopWalking();
       this.target = null;
       this.aimed = null;
       this.base = null;
@@ -183,6 +247,7 @@ abstract class TapCombo extends Module {
 
    @Override
    public void onWorldLeave() {
+      this.stopWalking();
       this.target = null;
       this.aimed = null;
       this.previousSlot = -1;
@@ -231,6 +296,8 @@ abstract class TapCombo extends Module {
          this.stop("Gegner ist zu weit weg");
          return;
       }
+      if (this.target.method_23318() - this.startHeight >= this.minHeight.get()) this.highEnough = true;
+      this.chase();
       if (this.wait > 0) {
          this.wait--;
          return;
@@ -258,7 +325,7 @@ abstract class TapCombo extends Module {
       if (this.index > 0 && this.stepTicks <= 1) {
          // Fuer den Schlag in der Luft wieder die Waffe in die Hand nehmen.
          if (this.previousSlot >= 0) InvUtil.select(this.previousSlot);
-         if (this.knockWeapon.get()) this.selectKnockback();
+         this.selectWeapon(false);
       }
       boolean ready = this.aim(this.target, Aim.center(this.target));
       // Ist der Gegner in der Luft nicht mehr zu erreichen, ohne den Schlag mit Obsidian und Kristallen weitermachen.
@@ -269,9 +336,8 @@ abstract class TapCombo extends Module {
       // Der erste Schlag wartet nie auf die Aufladung: hoch fliegt der Gegner auch ohne.
       // Vor dem zweiten Schlag die Schadenspause abwarten, sonst zaehlt er nicht.
       if (!ready || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
-      class_746 me = mc.field_1724;
-      if (!me.method_5624() && mc.field_1690.field_1894.method_1434() && me.method_7344().method_7586() > 6) me.method_5728(true);
-      Aim.attack(this.target);
+      this.strike();
+      this.hits++;
       this.sinceDamage = 0;
       this.next();
    }
@@ -307,7 +373,10 @@ abstract class TapCombo extends Module {
       double sx = this.side.is("Hinter dem Gegner") ? dx : this.side.is("Links vom Gegner") ? dz : -dz;
       double sz = this.side.is("Hinter dem Gegner") ? dz : this.side.is("Links vom Gegner") ? -dx : dx;
       // Ein kleines Stueck in Flugrichtung, dann drueckt die Explosion den Gegner nicht aus der Reichweite.
-      double wantX = this.target.method_23317() + sx + dx * 0.6, wantZ = this.target.method_23321() + sz + dz * 0.6;
+      // Folgt noch ein Schlag, liegt der Block weiter hinten: dann schubst die Explosion den Gegner zu mir zurueck.
+      boolean hitLater = this.steps.lastIndexOf(Step.HIT) > this.index;
+      double ahead = hitLater ? 1.6 : 0.6;
+      double wantX = this.target.method_23317() + sx + dx * ahead, wantZ = this.target.method_23321() + sz + dz * ahead;
       class_238 body = this.target.method_5829();
       class_238 path = body.method_18804(new class_243((this.target.method_23317() - this.target.field_6014) * 3.0, 0.0,
          (this.target.method_23321() - this.target.field_5969) * 3.0));
@@ -422,7 +491,9 @@ abstract class TapCombo extends Module {
          boolean bonus = this.followsHit();
          // Erster Kristall: erst zuenden, wenn der Gegner hoch genug fliegt. Hebt er nicht ab, geht es nach 12 Ticks weiter.
          boolean first = this.steps.indexOf(Step.CRYSTAL) == this.index;
-         if (first && this.sinceStart < 12 && this.target.method_23318() - this.startHeight < this.minHeight.get()) return;
+         if (first && this.sinceStart < 12 && !this.highEnough) return;
+         // Folgt gleich ein Schlag, erst kurz vor dem Ende der Schadenspause zuenden. Sonst fliegt der Gegner weg, bevor ich darf.
+         if (this.hitFollows() && this.sinceDamage < this.crystalPause.getInt() - 1) return;
          if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < (second ? this.pairPause : this.crystalPause).getInt()) return;
          Aim.attack(crystal);
          this.exploded = crystal;
