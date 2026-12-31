@@ -96,9 +96,9 @@ public final class FastMine extends Module {
       this.elapsed++;
       float boosted = progress + step * (float)(this.speed.get() - 1.0);
       if (this.serverSafe.get()) {
-         // Der Server zaehlt selbst mit und nimmt den Block erst ab 70 Prozent seiner Abbauzeit an.
+         // Bis dahin kurz vor dem Ende warten. Der Server zaehlt selbst mit und nimmt den Block erst ab 70 Prozent seiner Abbauzeit an.
          int needed = (int)Math.ceil(0.7F / step) + this.margin.getInt();
-         if (this.elapsed < needed) boosted = Math.max(progress, Math.min(boosted, 0.999F - step));
+         if (this.elapsed < needed) boosted = Math.max(step * this.elapsed, Math.min(boosted, 0.999F - step));
       }
       breaking.nightfall$setProgress(boosted);
       this.lastProgress = boosted;

@@ -128,9 +128,13 @@ public final class SpielTest implements FabricClientGameTest {
             context.getInput().holdMouse(0);
             int ticks = context.waitFor(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215(), 200);
             context.getInput().releaseMouse(0);
-            context.waitTicks(20);
+            int returned = 0;
+            for (int i = 0; i < 25; i++) {
+               context.waitTick();
+               if (!context.computeOnClient(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215())) returned++;
+            }
             boolean gone = context.computeOnClient(mc -> mc.field_1687.method_8320(new net.minecraft.class_2338(8, -59, 10)).method_26215());
-            say("Erde abgebaut " + (run == 0 ? "ohne FastMine: " : run == 1 ? "FastMine 1,4x: " : "FastMine 20x mit Server-Grenze: ") + ticks + " Ticks, bleibt weg: " + gone);
+            say("Erde abgebaut " + (run == 0 ? "ohne FastMine: " : run == 1 ? "FastMine 1,4x: " : "FastMine 20x mit Server-Grenze: ") + ticks + " Ticks, zurueckgesprungen: " + (returned > 0) + ", weg: " + gone);
          }
          // Ohne Server-Grenze und viel zu schnell: der Server muss ablehnen, das Modul muss auf normal zurueckgehen.
          set(FastMine.class, "Server-Grenze einhalten", false);
