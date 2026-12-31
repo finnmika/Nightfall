@@ -166,6 +166,24 @@ public final class SpielTest implements FabricClientGameTest {
          context.waitFor(mc -> mc.field_1724.method_24828(), 100);
          context.waitTicks(5);
          shot("bloecke-angehoben");
+         // Block unter mir mitten im Effekt entfernen, dann weiter springen: muss jedes Mal wieder funktionieren.
+         server(world, "fill 7 -61 7 9 -61 9 minecraft:air");
+         context.waitTicks(30);
+         server(world, "fill 7 -61 7 9 -61 9 minecraft:stone_slab");
+         server(world, "tp @a 8.5 -60 8.5 0 45");
+         context.waitTicks(30);
+         for (int jump = 1; jump <= 8; jump++) {
+            context.runOnClient(mc -> mc.field_1724.method_6043());
+            context.waitFor(mc -> !mc.field_1724.method_24828(), 40);
+            context.waitFor(mc -> mc.field_1724.method_24828(), 100);
+            context.waitTicks(3);
+            int lifted = context.computeOnClient(mc -> ModuleManager.get(JumpCircles.class).liftedBlocks());
+            say("Sprung " + jump + ": " + lifted + " Bloecke angehoben");
+            if (jump == 8) shot("bloecke-nach-8-spruengen");
+            context.waitTicks(25);
+         }
+         server(world, "fill 7 -61 7 9 -61 9 minecraft:grass_block");
+         server(world, "tp @a 8.5 -60 8.5 0 8");
          disable(JumpCircles.class);
 
          enable(Atmosphere.class);

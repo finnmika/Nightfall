@@ -49,7 +49,7 @@ public final class WorldFx {
          context.matrices().method_23760().method_23761(), camera.method_71156(), new Quaternionf(camera.method_23767()));
    }
 
-   /** Meldet einen Zeichner an. Ein Fehler darin schaltet nur diesen Zeichner ab und laesst das Spiel weiterlaufen. */
+   /** Meldet einen Zeichner an. Ein Fehler darin setzt nur diesen Zeichner kurz aus und laesst das Spiel weiterlaufen. */
    public static void register(String name, Consumer<WorldRenderContext> renderer) {
       WorldRenderEvents.AFTER_ENTITIES.register(guarded(name, renderer)::accept);
    }
@@ -64,15 +64,18 @@ public final class WorldFx {
    }
 
    private static Consumer<WorldRenderContext> guarded(String name, Consumer<WorldRenderContext> renderer) {
-      boolean[] broken = new boolean[1];
+      long[] pausedUntil = new long[1];
+      int[] failures = new int[1];
       return context -> {
-         if (broken[0]) return;
+         if (System.nanoTime() < pausedUntil[0]) return;
          try {
             renderer.accept(context);
          } catch (Throwable error) {
-            broken[0] = true;
-            Nightfall.LOGGER.error("Zeichenfehler in {}: bis zum Neustart ausgeschaltet", name, error);
-            NotificationCenter.push(name, "Zeichenfehler, Effekt ausgeschaltet (siehe latest.log)");
+            // Kurz aussetzen und danach weitermachen; erst bei staendigen Fehlern laenger pausieren.
+            pausedUntil[0] = System.nanoTime() + (++failures[0] < 10 ? 1_000_000_000L : 60_000_000_000L);
+            if (failures[0] > 3 && failures[0] % 10 != 0) return;
+            Nightfall.LOGGER.error("Zeichenfehler in {}", name, error);
+            NotificationCenter.push(name, "Zeichenfehler, bitte latest.log schicken");
          }
       };
    }

@@ -306,6 +306,11 @@ public final class JumpCircles extends Module {
       }
    }
 
+   /** Anzahl gerade angehobener Bloecke, fuer den Spieltest. */
+   public int liftedBlocks() {
+      return this.lifts.size();
+   }
+
    private int glowColor(double mix) {
       if (this.glowRainbow.get()) return Color.HSBtoRGB((float)(System.nanoTime() / 5.0E9 % 1.0 + mix * 0.4), 0.8F, 1.0F) & 0xFFFFFF;
       return Theme.lerp(this.glowColor.rgb(), this.glowColor2.rgb(), (float)mix) & 0xFFFFFF;
@@ -324,6 +329,11 @@ public final class JumpCircles extends Module {
       for (Iterator<Map.Entry<class_2338, Lift>> it = this.lifts.entrySet().iterator(); it.hasNext();) {
          Map.Entry<class_2338, Lift> entry = it.next();
          Lift lift = entry.getValue();
+         // Abgebaut, gesprengt oder nicht mehr geladen: ohne Block gibt es nichts anzuheben.
+         if (!solid(entry.getKey())) {
+            it.remove();
+            continue;
+         }
          lift.stand += ((lift.standing ? 1.0 : 0.0) - lift.stand) * (1.0 - Math.exp(-10.0 * dt));
          double t = lift.start == 0L ? 1.0 : ((now - lift.start) / 1.0E9 - lift.delay) / time;
          double hump = t <= 0.0 || t >= 1.0 ? 0.0 : Math.sin(Math.PI * Math.pow(t, 0.75)) * lift.power;
