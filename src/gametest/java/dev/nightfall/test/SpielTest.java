@@ -732,7 +732,8 @@ public final class SpielTest implements FabricClientGameTest {
                if (round == 2) { context.getInput().holdKey(options -> options.field_1832); context.waitTicks(4); }
                context.getInput().pressKey(options -> options.field_1904);
                context.waitTicks(8);
-               line.append(round == 0 ? " AUS " : round == 1 ? ", AN " : ", AN und geschlichen ").append(context.computeOnClient(mc -> mc.field_1755 == null ? "zu" : "offen"));
+               String state = context.computeOnClient(mc -> mc.field_1755 == null ? "zu" : "offen");
+               line.append(round == 0 ? " AUS " : round == 1 ? ", AN " : ", AN und geschlichen ").append(state);
                if (round == 2) context.getInput().releaseKey(options -> options.field_1832);
                context.runOnClient(mc -> { if (mc.field_1755 != null) mc.field_1724.method_7346(); });
                context.waitTicks(4);
@@ -774,7 +775,7 @@ public final class SpielTest implements FabricClientGameTest {
    }
 
    private float ghostHealth() {
-      return context.computeOnClient(mc -> {
+      return this.game.computeOnClient(mc -> {
          float most = -1.0F;
          for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) most = Math.max(most, zombie.method_6032());
          return most;
