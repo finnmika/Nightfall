@@ -715,7 +715,7 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {NoGravity:1b,Silent:1b,Health:1000f,Motion:[%.3f,%.3f,%.3f],%sattributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}",
                8.5 + sx, -60 + sy, -5.5 + sz, (tx - sx) / flat, (0.3 - sy) / tall, -sz / flat, run == 7 ? "" : "equipment:{mainhand:{id:\"minecraft:mace\"}},"));
             String caught = "nie im Cobweb";
-            double nearest = 99.0;
+            double nearest = 99.0, before = 99.0;
             int webs = 0, firstWeb = -1;
             for (int i = 0; i < 45; i++) {
                context.waitTick();
@@ -736,11 +736,12 @@ public final class SpielTest implements FabricClientGameTest {
                webs = Math.max(webs, Integer.parseInt(part[0]));
                if (firstWeb < 0 && webs > 0) firstWeb = i;
                nearest = Math.min(nearest, Double.parseDouble(part[2]));
+               if (caught.startsWith("nie")) before = Math.min(before, Double.parseDouble(part[2]));
                if (part[1].equals("true") && caught.startsWith("nie")) caught = "im Cobweb ab Tick " + i + " bei " + part[3];
                if (i == 44) caught += ", am Ende bei " + part[3];
                if (run == 1 && i == 22) shot("elyweb");
             }
-            say("ElyWeb " + flights[run][0] + ": " + webs + " Cobwebs (erstes Tick " + firstWeb + "), " + caught + String.format(java.util.Locale.ROOT, ", naechster Abstand %.1f", nearest));
+            say("ElyWeb " + flights[run][0] + ": " + webs + " Cobwebs (erstes Tick " + firstWeb + "), " + caught + String.format(java.util.Locale.ROOT, ", naechster Abstand %.1f, vor dem Cobweb %.1f", nearest, before));
             say("  ElyWeb gesetzt: " + String.join(" | ", SETZEN));
             SETZEN.clear();
          }

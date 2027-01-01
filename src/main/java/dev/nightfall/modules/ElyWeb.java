@@ -148,8 +148,12 @@ public final class ElyWeb extends Module {
       double half = threat.entity().method_17681() * 0.5 + grow, height = threat.entity().method_17682();
       double step = Math.min(1.0, 0.2 / speed.method_1033());
       double range = this.reach.get() + 2.0;
-      for (double t = 0.0; t <= LOOK_AHEAD; t += step) {
-         class_243 p = threat.position().method_1019(speed.method_1021(t));
+      // Er lenkt bis zuletzt auf mich zu: Die gerade Bahn wird deshalb zum Ende hin auf mich gebogen. Danach ist es zu spaet.
+      class_746 me = mc.field_1724;
+      double end = Math.max(0.5, threat.arrival());
+      class_243 bend = new class_243(me.method_23317(), me.method_23318(), me.method_23321()).method_1020(threat.position().method_1019(speed.method_1021(end)));
+      for (double t = 0.0; t <= end; t += step) {
+         class_243 p = threat.position().method_1019(speed.method_1021(t)).method_1019(bend.method_1021(t / end * (t / end)));
          if (p.method_1022(mc.field_1724.method_33571()) > range + height) continue;
          // Boden oder Wand: weiter fliegt er nicht.
          class_2338 core = class_2338.method_49637(p.field_1352, p.field_1351 + 0.2, p.field_1350);
