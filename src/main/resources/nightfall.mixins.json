@@ -7,6 +7,7 @@
     "HeldItemRendererMixin",
     "CameraMixin",
     "CalmBodyMixin",
+    "WorldMatrixMixin",
     "GameRendererAccessor",
     "CameraProjectionAccessor",
     "AbstractSignEditScreenMixin",

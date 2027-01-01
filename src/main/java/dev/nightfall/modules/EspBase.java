@@ -179,22 +179,7 @@ public abstract class EspBase extends Module {
             }
 
             if (this.tracers.get()) {
-               boolean center = this.origin.is("Mitte");
-               float sy = center ? Projection.height() / 2.0F : this.origin.is("Oben") ? 0.0F : Projection.height();
-               double ty = this.tracerTarget.is("Füße") ? box.field_1322 + offsetY
-                  : this.tracerTarget.is("Kopf") ? box.field_1325 + offsetY : cy;
-               int tracerColor = col;
-               if (this.tracerDistance.get()) {
-                  double dx = cx - Projection.eyeX();
-                  double dy = cy - Projection.eyeY();
-                  double dz = cz - Projection.eyeZ();
-                  // nah = rot, fern = gruen
-                  float far = (float)Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / Math.max(8.0, Math.min(128.0, this.range.get())));
-                  tracerColor = this.argb(java.awt.Color.HSBtoRGB(far / 3.0F, 0.9F, 1.0F) & 0xFFFFFF, fade);
-               }
-               drawTracer(ctx, cx, ty, cz, tracerColor, this.tracerWidth.get().floatValue(), sy,
-                  center ? this.tracerGap.get().floatValue() : 0.0F, this.tracerFade.get(), this.tracerOutline.get(),
-                  this.tracerTip.get(), this.tracerOffscreen.get());
+               this.tracerTo(ctx, box, offsetX, offsetY, offsetZ, col, fade);
                shown = true;
             }
 
@@ -205,6 +190,28 @@ public abstract class EspBase extends Module {
       }
    }
 
+   protected void tracerTo(class_332 ctx, class_238 box, double offsetX, double offsetY, double offsetZ, int col, double fade) {
+      double cx = (box.field_1323 + box.field_1320) / 2.0 + offsetX;
+      double cy = (box.field_1322 + box.field_1325) / 2.0 + offsetY;
+      double cz = (box.field_1321 + box.field_1324) / 2.0 + offsetZ;
+      boolean center = this.origin.is("Mitte");
+      float sy = center ? Projection.height() / 2.0F : this.origin.is("Oben") ? 0.0F : Projection.height();
+      double ty = this.tracerTarget.is("Füße") ? box.field_1322 + offsetY
+         : this.tracerTarget.is("Kopf") ? box.field_1325 + offsetY : cy;
+      int tracerColor = col;
+      if (this.tracerDistance.get()) {
+         double dx = cx - Projection.eyeX();
+         double dy = cy - Projection.eyeY();
+         double dz = cz - Projection.eyeZ();
+         // nah = rot, fern = gruen
+         float far = (float)Math.min(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz) / Math.max(8.0, Math.min(128.0, this.range.get())));
+         tracerColor = this.argb(java.awt.Color.HSBtoRGB(far / 3.0F, 0.9F, 1.0F) & 0xFFFFFF, fade);
+      }
+      drawTracer(ctx, cx, ty, cz, tracerColor, this.tracerWidth.get().floatValue(), sy,
+         center ? this.tracerGap.get().floatValue() : 0.0F, this.tracerFade.get(), this.tracerOutline.get(),
+         this.tracerTip.get(), this.tracerOffscreen.get());
+   }
+
    protected void drawCleanLabel(class_332 ctx, String label, float centerX, float topY) {
       this.drawCleanLabel(ctx, label, centerX, topY, 1.0F);
    }
@@ -212,10 +219,8 @@ public abstract class EspBase extends Module {
    protected void drawCleanLabel(class_332 ctx, String label, float centerX, float topY, float scale) {
       String styledLabel = "§f§l" + label;
       int w = mc.field_1772.method_1727(styledLabel);
-      int x = Math.round(centerX - w / 2.0F);
-      int y = Math.round(topY);
       if (Math.abs(scale - 1.0F) < 0.001F) {
-         ctx.method_51433(mc.field_1772, styledLabel, x, y, 0xFFFFFFFF, true);
+         Draw.text(ctx, mc.field_1772, styledLabel, centerX - w / 2.0, topY, 0xFFFFFFFF);
          return;
       }
       Matrix3x2fStack matrices = ctx.method_51448();

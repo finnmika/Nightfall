@@ -8,6 +8,8 @@ import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.Setting;
 import dev.nightfall.modules.AntiKnockback;
+import dev.nightfall.modules.BlockESP;
+import dev.nightfall.modules.StorageEsp;
 import dev.nightfall.modules.*;
 import dev.nightfall.scanner.ChunkResult;
 import java.awt.Graphics2D;
@@ -579,6 +581,72 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
          context.waitTicks(10);
          shot("menue");
+         // StorageESP: Formen, Doppelkiste, Farben, Merken und ob die Boxen fest am Block sitzen.
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "fill 0 -61 -20 20 -61 20 minecraft:grass_block");
+         server(world, "fill 0 -60 -20 20 -55 20 minecraft:air");
+         server(world, "setblock 6 -60 4 minecraft:chest[facing=north,type=left]");
+         server(world, "setblock 5 -60 4 minecraft:chest[facing=north,type=right]");
+         server(world, "setblock 8 -60 4 minecraft:barrel");
+         server(world, "setblock 10 -60 4 minecraft:red_shulker_box");
+         server(world, "setblock 11 -60 4 minecraft:black_shulker_box");
+         server(world, "setblock 13 -60 5 minecraft:ender_chest");
+         server(world, "setblock 10 -60 12 minecraft:chest");
+         server(world, "setblock 9 -60 8 minecraft:stone");
+         server(world, "setblock 9 -59 8 minecraft:stone");
+         server(world, "setblock 9 -60 9 minecraft:barrel");
+         server(world, "time set noon");
+         server(world, "tp @a 8.5 -60 -2.5 0 14");
+         enable(StorageEsp.class);
+         set(StorageEsp.class, "Ender Chest", true);
+         context.waitTicks(20);
+         for (String style : new String[]{"Glas", "Ecken", "Nur Linien"}) {
+            set(StorageEsp.class, "3D-Aussehen", style);
+            context.waitTicks(8);
+            shot("storage-" + style.replace(" ", "-").toLowerCase());
+         }
+         set(StorageEsp.class, "3D-Aussehen", "Glas");
+         int[] near = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
+         say("StorageESP: " + near[0] + " Boxen (erwartet 7), " + near[1] + " gemerkt");
+         // Beim Laufen mit Laufwackeln: weicht die alte eigene Rechnung vom echten Weltbild ab?
+         context.getInput().holdKey(options -> options.field_1894);
+         double worst = 0.0;
+         for (int i = 0; i < 12; i++) {
+            context.waitTick();
+            worst = Math.max(worst, context.computeOnClient(mc -> {
+               double[] exact = new double[2], old = new double[2];
+               float delta = dev.nightfall.util.Projection.tickDelta();
+               int w = mc.method_22683().method_4486(), h = mc.method_22683().method_4502();
+               dev.nightfall.util.Projection.update(mc, delta, w, h);
+               boolean a = dev.nightfall.util.Projection.project(8.0, -59.0, 12.0, exact);
+               dev.nightfall.util.Projection.recompute = true;
+               dev.nightfall.util.Projection.update(mc, delta, w, h);
+               boolean b = dev.nightfall.util.Projection.project(8.0, -59.0, 12.0, old);
+               dev.nightfall.util.Projection.recompute = false;
+               dev.nightfall.util.Projection.update(mc, delta, w, h);
+               return a && b ? Math.hypot(exact[0] - old[0], exact[1] - old[1]) : -1.0;
+            }));
+         }
+         context.getInput().releaseKey(options -> options.field_1894);
+         say(String.format(java.util.Locale.ROOT, "ESP beim Laufen: alte Rechnung lag bis zu %.3f Pixel neben dem Weltbild", worst));
+         // Weit weg: Chunk ist nicht mehr geladen, die Kisten sollen trotzdem gezeigt werden.
+         set(StorageEsp.class, "Reichweite", 512);
+         server(world, "tp @a 408.5 -60 4.5 90 0");
+         context.waitTicks(100);
+         int[] away = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
+         say("StorageESP aus 400 Bloecken: " + away[0] + " Boxen, davon " + away[1] + " gemerkt aus nicht geladenen Chunks");
+         shot("storage-weit");
+         // Kiste abgebaut, waehrend ich weg bin: nach dem Zurueckkommen muss sie verschwinden.
+         server(world, "forceload add 0 0");
+         server(world, "setblock 8 -60 4 minecraft:air");
+         server(world, "tp @a 8.5 -60 -2.5 0 14");
+         context.waitTicks(80);
+         int[] back = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
+         say("StorageESP zurueck, ein Fass abgebaut: " + back[0] + " Boxen (erwartet 6), " + back[1] + " gemerkt");
+         enable(BlockESP.class);
+         disable(BlockESP.class);
+         disable(StorageEsp.class);
+
          // Freunde-Menue: Namen anzeigen, tippen, entfernen, alle entfernen, rueckgaengig.
          context.runOnClient(mc -> {
             FriendManager m = ModuleManager.get(FriendManager.class);

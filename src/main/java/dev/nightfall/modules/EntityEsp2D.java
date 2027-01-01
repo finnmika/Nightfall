@@ -21,7 +21,7 @@ import net.minecraft.class_332;
 import net.minecraft.class_7923;
 
 /**
- * Rounded, smoothed 2D screen-space boxes for selected non-player entities.
+ * Rounded 2D screen-space boxes for selected non-player entities.
  * This is separate from the existing 3D EntityESP module.
  */
 public final class EntityEsp2D extends Module {
@@ -30,7 +30,6 @@ public final class EntityEsp2D extends Module {
    private final NumberSetting cornerRadius = this.add(new NumberSetting("Eckenradius", 5.0, 0.0, 30.0, 0.5));
    private final NumberSetting thickness = this.add(new NumberSetting("Linienstaerke", 1.5, 0.5, 10.0, 0.5));
    private final NumberSetting fillAlpha = this.add(new NumberSetting("Fuellen (Alpha)", 35.0, 0.0, 255.0, 5.0));
-   private final NumberSetting smoothing = this.add(new NumberSetting("Smoothing", 0.55, 0.0, 0.95, 0.05));
    private final BoolSetting distanceFade = this.add(new BoolSetting("Distanz-Fade", true));
    private final BoolSetting glowLayer = this.add(new BoolSetting("Soft Glow", true));
    private final Map<Integer, double[]> boxCache = new HashMap<>();
@@ -62,8 +61,6 @@ public final class EntityEsp2D extends Module {
       double maxRange = this.range.get();
       double rangeSquared = maxRange * maxRange;
       float tickDelta = Projection.tickDelta();
-      double smooth = this.smoothing.get();
-      Set<Integer> seen = new HashSet<>();
 
       for (class_1297 entity : mc.field_1687.method_18112()) {
          if (entity == null || entity == mc.field_1724 || !this.accept(entity)) continue;
@@ -95,14 +92,6 @@ public final class EntityEsp2D extends Module {
          ));
          if (bounds == null) continue;
 
-         int id = entity.method_5628();
-         seen.add(id);
-         double[] previous = this.boxCache.get(id);
-         if (previous != null && smooth > 0.0) {
-            for (int i = 0; i < 4; i++) bounds[i] = previous[i] * smooth + bounds[i] * (1.0 - smooth);
-         }
-         this.boxCache.put(id, bounds);
-
          double width = bounds[2] - bounds[0];
          double height = bounds[3] - bounds[1];
          if (width < 2.0 || height < 2.0) continue;
@@ -112,15 +101,11 @@ public final class EntityEsp2D extends Module {
             : 1.0;
          int rgb = this.colorFor(entity);
          int alpha = (int)(255.0 * fade);
-         int left = (int)Math.floor(bounds[0]);
-         int top = (int)Math.floor(bounds[1]);
-         int right = (int)Math.ceil(bounds[2]);
-         int bottom = (int)Math.ceil(bounds[3]);
          double radius = Math.min(this.cornerRadius.get(), Math.min(width, height) * 0.5);
 
          if (this.fillAlpha.getInt() > 0) {
             int fill = Theme.withAlpha(rgb, (int)(this.fillAlpha.getInt() * fade));
-            ctx.method_25294(left, top, right, bottom, fill);
+            Draw.rect(ctx, bounds[0], bounds[1], bounds[2], bounds[3], fill);
          }
 
          if (this.glowLayer.get()) {
@@ -135,7 +120,6 @@ public final class EntityEsp2D extends Module {
          EspBase.drawn++;
       }
 
-      this.boxCache.keySet().retainAll(seen);
    }
 
    private boolean accept(class_1297 entity) {

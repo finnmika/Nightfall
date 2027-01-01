@@ -174,14 +174,14 @@ public final class LogoutSpots extends Module {
          int argb = Theme.withAlpha(this.color.rgb(), 230);
          boolean onScreen = Projection.project(marker.x, marker.y + 0.5, marker.z, this.point);
          if (onScreen) {
-            int px = (int) this.point[0];
-            int py = (int) this.point[1];
-            ctx.method_25294(px - 3, py - 3, px + 4, py + 4, argb);
+            float px = (float)this.point[0];
+            float py = (float)this.point[1];
+            Draw.rect(ctx, px - 3.5, py - 3.5, px + 3.5, py + 3.5, argb);
             String label = marker.name + " " + (int) distance + "m";
             if (this.showCoordinates.get()) {
                label += " [" + (int)Math.floor(marker.x) + " " + (int)Math.floor(marker.y) + " " + (int)Math.floor(marker.z) + "]";
             }
-            Draw.centeredText(ctx, mc.field_1772, label, (float) px, py - 12.0F, -1);
+            Draw.centeredText(ctx, mc.field_1772, label, px, py - 12.0F, -1);
             EspBase.drawn++;
          }
          if (this.tracers.get()) {

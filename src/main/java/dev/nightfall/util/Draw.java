@@ -17,6 +17,30 @@ public final class Draw {
    private Draw() {
    }
 
+   private static void unit(class_332 ctx, float x0, float y0, float x1, float y1, int argb) {
+      Matrix3x2fStack m = ctx.method_51448();
+      m.pushMatrix();
+      m.translate(x0, y0);
+      m.scale(x1 - x0, y1 - y0);
+      ctx.method_25294(0, 0, 1, 1, argb);
+      m.popMatrix();
+   }
+
+   /** Rechteck mit Kommastellen. */
+   public static void rect(class_332 ctx, double x0, double y0, double x1, double y1, int argb) {
+      if (x1 > x0 && y1 > y0) unit(ctx, (float)x0, (float)y0, (float)x1, (float)y1, argb);
+   }
+
+   /** Text auf echte Bildschirmpixel gelegt: scharf und trotzdem ohne sichtbares Springen. */
+   public static void text(class_332 ctx, class_327 tr, String s, double x, double y, int argb) {
+      double pixel = Math.max(1, net.minecraft.class_310.method_1551().method_22683().method_4495());
+      Matrix3x2fStack m = ctx.method_51448();
+      m.pushMatrix();
+      m.translate((float)(Math.round(x * pixel) / pixel), (float)(Math.round(y * pixel) / pixel));
+      ctx.method_51433(tr, s, 0, 0, argb, true);
+      m.popMatrix();
+   }
+
    public static void line(class_332 ctx, float x1, float y1, float x2, float y2, int argb, int th) {
       line(ctx, x1, y1, x2, y2, argb, th, true);
    }
@@ -36,14 +60,13 @@ public final class Draw {
             try {
                m.translate(x1, y1);
                m.rotate((float)Math.atan2(dy, dx));
-               int half = th / 2;
+               // Auf Laenge 1 zeichnen und strecken: so endet die Linie genau am Punkt und springt nicht von Pixel zu Pixel.
+               float half = th / 2.0F;
                if (smooth) {
                   int alpha = argb >>> 24 & 0xFF;
-                  int fringe = argb & 16777215 | alpha * 58 / 255 << 24;
-                  ctx.method_25294(-1, -half - 1, (int)Math.ceil(len) + 1, th - half + 1, fringe);
+                  unit(ctx, -0.5F, -half - 0.6F, len + 0.5F, half + 0.6F, argb & 16777215 | alpha * 58 / 255 << 24);
                }
-
-               ctx.method_25294(0, -half, (int)Math.ceil(len), th - half, argb);
+               unit(ctx, 0.0F, -half, len, half, argb);
             } finally {
                m.popMatrix();
             }
@@ -58,7 +81,7 @@ public final class Draw {
       y1 = CLIPPED_LINE[1];
       float dx = CLIPPED_LINE[2] - x1;
       float dy = CLIPPED_LINE[3] - y1;
-      int length = Math.round((float)Math.sqrt(dx * dx + dy * dy));
+      float length = (float)Math.sqrt(dx * dx + dy * dy);
       if (length < 1) return;
       Matrix3x2fStack m = ctx.method_51448();
       m.pushMatrix();
@@ -67,12 +90,12 @@ public final class Draw {
          m.rotate((float)(Math.atan2(dy, dx) - Math.PI / 2.0));
          if (outline) {
             m.pushMatrix();
-            m.scale((width + 1.0F) / 2.0F, 1.0F);
-            ctx.method_25296(-1, 0, 1, length, (from >>> 24) * 110 / 255 << 24, (to >>> 24) * 110 / 255 << 24);
+            m.scale((width + 1.0F) / 2.0F, length);
+            ctx.method_25296(-1, 0, 1, 1, (from >>> 24) * 110 / 255 << 24, (to >>> 24) * 110 / 255 << 24);
             m.popMatrix();
          }
-         m.scale(width / 2.0F, 1.0F);
-         ctx.method_25296(-1, 0, 1, length, from, to);
+         m.scale(width / 2.0F, length);
+         ctx.method_25296(-1, 0, 1, 1, from, to);
       } finally {
          m.popMatrix();
       }
@@ -154,10 +177,10 @@ public final class Draw {
          if (!all || !intersectsScreen) {
             return false;
          }
-         int x0 = Math.max(0, Math.min(Projection.width(), Math.round(minX)));
-         int y0 = Math.max(0, Math.min(Projection.height(), Math.round(minY)));
-         int x1 = Math.max(0, Math.min(Projection.width(), Math.round(maxX)));
-         int y1 = Math.max(0, Math.min(Projection.height(), Math.round(maxY)));
+         float x0 = Math.max(0.0F, Math.min(Projection.width(), minX));
+         float y0 = Math.max(0.0F, Math.min(Projection.height(), minY));
+         float x1 = Math.max(0.0F, Math.min(Projection.width(), maxX));
+         float y1 = Math.max(0.0F, Math.min(Projection.height(), maxY));
          if (x1 > x0 && y1 > y0) {
             roundedOutline(ctx, x0, y0, x1, y1, argb, th, smooth);
             return true;
@@ -186,14 +209,14 @@ public final class Draw {
       return rendered;
    }
 
-   private static void roundedOutline(class_332 ctx, int x0, int y0, int x1, int y1, int argb, int thickness, boolean smooth) {
+   private static void roundedOutline(class_332 ctx, float x0, float y0, float x1, float y1, int argb, int thickness, boolean smooth) {
       float radius = Math.min(4.0F, Math.min((x1 - x0) * 0.2F, (y1 - y0) * 0.2F));
       if (radius < 1.5F) {
-         int t = Math.max(1, Math.min(thickness, Math.min(x1 - x0, y1 - y0)));
-         ctx.method_25294(x0, y0, x1, Math.min(y1, y0 + t), argb);
-         ctx.method_25294(x0, Math.max(y0, y1 - t), x1, y1, argb);
-         ctx.method_25294(x0, y0, Math.min(x1, x0 + t), y1, argb);
-         ctx.method_25294(Math.max(x0, x1 - t), y0, x1, y1, argb);
+         float t = Math.max(1.0F, Math.min(thickness, Math.min(x1 - x0, y1 - y0)));
+         rect(ctx, x0, y0, x1, Math.min(y1, y0 + t), argb);
+         rect(ctx, x0, Math.max(y0, y1 - t), x1, y1, argb);
+         rect(ctx, x0, y0, Math.min(x1, x0 + t), y1, argb);
+         rect(ctx, Math.max(x0, x1 - t), y0, x1, y1, argb);
          return;
       }
       float left = x0 + radius;
@@ -247,12 +270,12 @@ public final class Draw {
       }
 
       if (any != 0 && !(maxX < 0.0F) && !(maxY < 0.0F) && !(minX > Projection.width()) && !(minY > Projection.height())) {
-         int x0 = Math.max(0, Math.min(Projection.width(), (int)Math.floor(minX)));
-         int y0 = Math.max(0, Math.min(Projection.height(), (int)Math.floor(minY)));
-         int x1 = Math.max(0, Math.min(Projection.width(), (int)Math.ceil(maxX)));
-         int y1 = Math.max(0, Math.min(Projection.height(), (int)Math.ceil(maxY)));
+         float x0 = Math.max(0.0F, Math.min(Projection.width(), minX));
+         float y0 = Math.max(0.0F, Math.min(Projection.height(), minY));
+         float x1 = Math.max(0.0F, Math.min(Projection.width(), maxX));
+         float y1 = Math.max(0.0F, Math.min(Projection.height(), maxY));
          if (x1 > x0 && y1 > y0) {
-            ctx.method_25294(x0, y0, x1, y1, argb);
+            rect(ctx, x0, y0, x1, y1, argb);
             return true;
          } else {
             return false;
@@ -301,6 +324,6 @@ public final class Draw {
    }
 
    public static void centeredText(class_332 ctx, class_327 tr, String s, float cx, float y, int argb) {
-      ctx.method_51433(tr, s, Math.round(cx - tr.method_1727(s) / 2.0F), Math.round(y), argb, true);
+      text(ctx, tr, s, cx - tr.method_1727(s) / 2.0, y, argb);
    }
 }

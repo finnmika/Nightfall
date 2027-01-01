@@ -37,7 +37,7 @@ public class Waypoints extends Module {
                   int col = Theme.withAlpha(w.color, 224);
                   boolean onScreen = Projection.project(w.x + 0.5, w.y + 0.5, w.z + 0.5, this.pt);
                   if (onScreen) {
-                     ctx.method_25294((int)this.pt[0] - 2, (int)this.pt[1] - 2, (int)this.pt[0] + 3, (int)this.pt[1] + 3, col);
+                     Draw.rect(ctx, this.pt[0] - 2.5, this.pt[1] - 2.5, this.pt[0] + 2.5, this.pt[1] + 2.5, col);
                      if (this.labels.get()) {
                         Draw.centeredText(ctx, mc.field_1772, w.name + " " + (int)d + "m", (float)this.pt[0], (float)this.pt[1] - 12.0F, -1);
                      }

@@ -347,10 +347,10 @@ public final class ChunkEsp extends Module {
       }
 
       if (this.style.is("Box") || this.style.is("Filled")) {
-         int left = Math.round(x - radius), top = Math.round(y - radius);
-         int right = Math.round(x + radius), bottom = Math.round(y + radius);
+         float left = x - radius, top = y - radius;
+         float right = x + radius, bottom = y + radius;
          if (this.style.is("Filled")) {
-            ctx.method_25294(left, top, right, bottom, alpha(baseColor, this.fillOpacity.get() * fade));
+            Draw.rect(ctx, left, top, right, bottom, alpha(baseColor, this.fillOpacity.get() * fade));
          }
          Draw.line(ctx, left, top, right, top, strong, thickness, true);
          Draw.line(ctx, right, top, right, bottom, strong, thickness, true);
@@ -362,8 +362,7 @@ public final class ChunkEsp extends Module {
 
       if (this.showCenter.get()) {
          float pip = Math.max(1.0F, thickness);
-         ctx.method_25294(Math.round(x - pip), Math.round(y - pip),
-            Math.round(x + pip), Math.round(y + pip), strong);
+         Draw.rect(ctx, x - pip, y - pip, x + pip, y + pip, strong);
       }
       if (this.showTicks.get()) {
          Draw.line(ctx, x - radius - 3.0F, y, x - radius + 1.0F, y, soft, thickness);

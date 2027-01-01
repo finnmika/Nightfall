@@ -61,18 +61,18 @@ public final class ItemTimer extends Module {
          float x = (float)screen[0];
          float y = (float)screen[1];
 
-         ctx.method_25294(Math.round(x - 15 * s), Math.round(y - 15 * s), Math.round(x + 15 * s), Math.round(y + 15 * s), 0xB80A0A10);
+         Draw.rect(ctx, x - 15 * s, y - 15 * s, x + 15 * s, y + 15 * s, 0xB80A0A10);
          drawCircle(ctx, x, y, 12 * s, 0x35FFFFFF, 1);
          drawArc(ctx, x, y, 12 * s, fraction, rgb | (alpha << 24), 2);
 
-         ctx.method_51433(text, timer, Math.round(x - tw / 2.0f), Math.round(y - 4 * s), rgb | 0xFF000000, true);
+         Draw.text(ctx, text, timer, x - tw / 2.0, y - 4 * s, rgb | 0xFF000000);
 
          if (showName.get()) {
             String name = item.method_6983().method_7964().getString();
             if (name.length() > 18) name = name.substring(0, 17) + "…";
             String label = item.method_6983().method_7947() + "x " + name;
             int nw = text.method_1727(label);
-            ctx.method_51433(text, label, Math.round(x - nw / 2.0f), Math.round(y + 13 * s), 0xFFC8CDDC, true);
+            Draw.text(ctx, text, label, x - nw / 2.0, y + 13 * s, 0xFFC8CDDC);
          }
       }
    }

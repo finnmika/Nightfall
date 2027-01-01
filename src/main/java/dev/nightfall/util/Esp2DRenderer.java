@@ -56,10 +56,6 @@ public final class Esp2DRenderer {
          return false;
       }
 
-      int left = (int)Math.floor(minX);
-      int top = (int)Math.floor(minY);
-      int right = (int)Math.ceil(maxX);
-      int bottom = (int)Math.ceil(maxY);
       int rgb = argb & 0xFFFFFF;
       int baseAlpha = argb >>> 24 & 0xFF;
       double radius = Math.min(5.0, Math.min(width, height) * 0.5);
@@ -68,7 +64,7 @@ public final class Esp2DRenderer {
       if (fillAlpha > 0 && baseAlpha > 0) {
          int alpha = (int)Math.round(Math.min(255, fillAlpha) * baseAlpha / 255.0);
          if (alpha > 0) {
-            ctx.method_25294(left, top, right, bottom, Theme.withAlpha(rgb, alpha));
+            Draw.rect(ctx, minX, minY, maxX, maxY, Theme.withAlpha(rgb, alpha));
          }
       }
 

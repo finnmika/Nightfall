@@ -23,6 +23,8 @@ public final class Projection {
    private static float tickDelta;
    private static Matrix4f viewProjection;
    private static boolean valid;
+   private static final Matrix4f WORLD = new Matrix4f();
+   private static class_243 worldCamera;
 
    private Projection() {
    }
@@ -55,9 +57,30 @@ public final class Projection {
       return tickDelta;
    }
 
+   /** Wird beim Zeichnen der Welt aufgerufen, gilt fuer dasselbe Bild. */
+   public static void capture(class_4184 camera, Matrix4f view, Matrix4f projection) {
+      WORLD.set(projection).mul(view);
+      worldCamera = camera.method_71156();
+   }
+
+   /** Fuer den Spieltest: eigene Rechnung statt der echten Weltmatrix. */
+   public static boolean recompute;
+
    public static void update(class_310 mc, float frameTickDelta, int width, int height) {
       valid = false;
       viewProjection = null;
+      class_243 captured = worldCamera;
+      if (captured != null && !recompute && mc.field_1724 != null && mc.field_1687 != null && width > 0 && height > 0 && WORLD.isFinite()) {
+         ex = captured.field_1352;
+         ey = captured.field_1351;
+         ez = captured.field_1350;
+         viewProjection = new Matrix4f(WORLD);
+         sw = width;
+         sh = height;
+         tickDelta = Math.max(0.0F, Math.min(1.0F, frameTickDelta));
+         valid = true;
+         return;
+      }
       if (mc.field_1724 != null && mc.field_1687 != null && width > 0 && height > 0 && Float.isFinite(frameTickDelta)) {
          class_4184 camera = mc.field_1773.method_19418();
          if (camera != null && camera.method_19332()) {

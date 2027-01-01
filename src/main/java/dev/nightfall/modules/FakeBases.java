@@ -41,7 +41,7 @@ public final class FakeBases extends Module {
                   int color = Theme.withAlpha(-41099, 232);
                   boolean onScreen = Projection.project(x, y, z, this.point);
                   if (onScreen) {
-                     ctx.method_25294((int)this.point[0] - 3, (int)this.point[1] - 3, (int)this.point[0] + 4, (int)this.point[1] + 4, color);
+                     Draw.rect(ctx, this.point[0] - 3.5, this.point[1] - 3.5, this.point[0] + 3.5, this.point[1] + 3.5, color);
                      if (this.labels.get()) {
                         Draw.centeredText(ctx, mc.field_1772, "[TEST/DECOY] " + w.name, (float)this.point[0], (float)this.point[1] - 14.0F, -30825);
                      }
