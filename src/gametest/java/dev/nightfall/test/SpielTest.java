@@ -291,6 +291,7 @@ public final class SpielTest implements FabricClientGameTest {
          view(class_5498.field_26664);
          look(0.0F, 8.0F);
 
+         SETZEN.clear();
          // D-Tap und Triple-Tap an einem zaehen Zombie.
          for (int run = 0; run < 18; run++) {
             Class<? extends Module> type = (run < 8 || run > 11) && run % 2 == 0 ? DTap.class : TripleTap.class;

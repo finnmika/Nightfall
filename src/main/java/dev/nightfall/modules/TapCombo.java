@@ -498,7 +498,8 @@ abstract class TapCombo extends Module {
 
    private void obsidian() {
       // Nach dem Schlag in die Luft kurz warten, damit der Block dort steht, wo der Gegner runterkommt.
-      if (this.index > 1 && this.sinceDamage < this.crystalPause.getInt() - 5) {
+      // Um die Zeit zum Hinschauen frueher anfangen, damit das Setzen selbst nicht spaeter kommt.
+      if (this.index > 1 && this.sinceDamage < this.crystalPause.getInt() - 4 - this.lookTicks.getInt()) {
          Aim.look(Aim.center(this.target));
          return;
       }
