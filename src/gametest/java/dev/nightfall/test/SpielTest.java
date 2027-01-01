@@ -322,6 +322,9 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, run == 3 ? "give @a minecraft:diamond_sword[enchantments={\"minecraft:knockback\":2}]" : "give @a minecraft:diamond_sword");
             server(world, "give @a minecraft:obsidian 64");
             server(world, "give @a minecraft:end_crystal 64");
+            // Lauf 5 ohne Axt, Lauf 7 mit der Axt nur im Inventar.
+            if (run == 7) server(world, "item replace entity @a inventory.5 with minecraft:netherite_axe");
+            else if (run != 5) server(world, "give @a minecraft:netherite_axe");
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
             if (run == 12 || run == 13) server(world, "fill 4 -60 -8 13 -60 2 minecraft:bedrock");
@@ -389,6 +392,7 @@ public final class SpielTest implements FabricClientGameTest {
             if (run < 2 || run == 12) for (String line : java.util.List.copyOf(SETZEN)) say("  Gesetzt: " + line);
             SETZEN.clear();
             say("  Schlaege: " + ((run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
+            if (type == TripleTap.class) say("  Luftschlag " + run + ": " + ModuleManager.get(TripleTap.class).airHit());
             for (int i = 0; i < 25; i++) {
                context.waitTick();
                peak = Math.max(peak, context.computeOnClient(mc -> {

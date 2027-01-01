@@ -49,6 +49,8 @@ abstract class TapCombo extends Module {
    private final ModeSetting trigger = this.add(new ModeSetting("Auslöser", "Mein Schlag", "Mein Schlag", "Taste"));
    private final KeySetting key = this.add(new KeySetting("Start-Taste", 71));
    private final ModeSetting weapon = this.add(new ModeSetting("Waffe", "Wenig Rückstoß", "Wenig Rückstoß", "Knockback-Waffe", "In der Hand"));
+   /** Nur wenn die Kombi einen zweiten Schlag hat. */
+   private final ModeSetting airWeapon;
    private final BoolSetting noSprint = this.add(new BoolSetting("Schlag ohne Sprint-Rückstoß", true));
    private final BoolSetting follow = this.add(new BoolSetting("Abstand automatisch halten", true));
    private final NumberSetting hitReach = this.add(new NumberSetting("Schlag-Reichweite", 3.0, 2.0, 6.0, 0.1));
@@ -90,6 +92,7 @@ abstract class TapCombo extends Module {
    private boolean highEnough;
    private boolean walking;
    private int hits;
+   private String airHit = "keiner";
    /** Gerade gezuendeter Kristall. Der Client zeigt ihn noch kurz, auf dem Server ist er schon weg. */
    private class_1511 exploded;
    private int sinceExploded;
@@ -101,6 +104,7 @@ abstract class TapCombo extends Module {
    protected TapCombo(String name, String description, String place, String lift, Step... steps) {
       super(name, description, Category.COMBAT);
       this.steps = List.of(steps);
+      this.airWeapon = this.steps.lastIndexOf(Step.HIT) > 0 ? this.add(new ModeSetting("Waffe für den Schlag in der Luft", "Axt", "Axt", "Wie beim ersten Schlag")) : null;
       this.lift = this.add(new ModeSetting("Flughöhe nach dem ersten Kristall", lift, "Niedrig", "Hoch"));
       this.side = this.add(new ModeSetting("Platz für Obsidian", place, "Beste Stelle", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
       if (ALL.isEmpty()) {
@@ -153,6 +157,7 @@ abstract class TapCombo extends Module {
       this.sinceStart = 0;
       this.highEnough = false;
       this.hits = 0;
+      this.airHit = "keiner";
       this.base = null;
       this.crystalPlaced = false;
       this.aimed = null;
@@ -198,6 +203,43 @@ abstract class TapCombo extends Module {
          if (slot >= 0) return slot;
       }
       return own;
+   }
+
+   /** Axt fuer den Schlag in der Luft. Ohne Axt geht es mit der normalen Waffe weiter. */
+   private int airSlot() {
+      if (this.airWeapon == null || !this.airWeapon.is("Axt")) return this.weaponSlot(false);
+      int best = -1, rank = -1;
+      boolean empty = false;
+      for (int i = 0; i < 9; i++) {
+         class_1799 stack = InvUtil.hotbarStack(i);
+         empty |= stack.method_7960();
+         int value = axeRank(stack);
+         if (value <= rank) continue;
+         rank = value;
+         best = i;
+      }
+      if (best >= 0) return best;
+      // Aus dem Inventar nur auf einen leeren Platz holen, sonst fliegt Schwert oder Obsidian aus der Hotbar.
+      class_1799 stored = null;
+      for (int i = 9; i < 36; i++) {
+         class_1799 stack = mc.field_1724.method_31548().method_5438(i);
+         if (axeRank(stack) <= rank) continue;
+         rank = axeRank(stack);
+         stored = stack;
+      }
+      if (empty && stored != null) {
+         int slot = InvUtil.ensureHotbar(stored.method_7909());
+         if (slot >= 0) return slot;
+      }
+      NotificationCenter.push(this.getName(), stored == null ? "Keine Axt dabei, schlage mit der normalen Waffe" : "Leg die Axt in die Hotbar");
+      return this.weaponSlot(false);
+   }
+
+   /** Je hoeher, desto staerker. -1: keine Axt. */
+   private static int axeRank(class_1799 stack) {
+      if (!(stack.method_7909() instanceof net.minecraft.class_1743)) return -1;
+      String id = stack.method_7909().toString();
+      return id.contains("netherite") ? 5 : id.contains("diamond") ? 4 : id.contains("iron") ? 3 : id.contains("copper") ? 2 : id.contains("stone") ? 1 : 0;
    }
 
    /** Schlaegt zu. Ohne Sprint fliegt der Gegner genauso hoch, aber nicht so weit weg. */
@@ -246,6 +288,11 @@ abstract class TapCombo extends Module {
    /** Wie viele Schlaege der letzten Kombi wirklich rausgingen, fuer den Spieltest. */
    public int hits() {
       return this.hits;
+   }
+
+   /** Womit der Schlag in der Luft rausging, fuer den Spieltest. */
+   public String airHit() {
+      return this.airHit;
    }
 
    private void stop(String message) {
@@ -353,7 +400,7 @@ abstract class TapCombo extends Module {
    private void hit() {
       if (this.index > 0 && this.stepTicks <= 1) {
          // Fuer den Schlag in der Luft wieder die Waffe in die Hand nehmen.
-         this.weaponSlot = this.weaponSlot(false);
+         this.weaponSlot = this.airSlot();
       }
       boolean inHand = InvUtil.press(this.weaponSlot);
       boolean ready = this.aim(this.target, Aim.center(this.target));
@@ -365,6 +412,7 @@ abstract class TapCombo extends Module {
       // Der erste Schlag wartet nie auf die Aufladung: hoch fliegt der Gegner auch ohne.
       // Vor dem zweiten Schlag die Schadenspause abwarten, sonst zaehlt er nicht.
       if (!ready || !inHand || Aim.reachTo(this.target) > this.hitReach.get() || this.index > 0 && this.sinceDamage < this.crystalPause.getInt()) return;
+      if (this.index > 0) this.airHit = InvUtil.hotbarStack(InvUtil.selected()).method_7909() + ", Aufladung " + Math.round(mc.field_1724.method_7261(0.5F) * 100.0F) + " %";
       this.strike();
       this.hits++;
       this.sinceDamage = 0;
