@@ -774,7 +774,7 @@ public final class SpielTest implements FabricClientGameTest {
          // AutoPvP in verschiedenen Lagen. Die Zombies schlagen wirklich zurueck.
          String tank = "{Health:400f,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
          String normal = "{PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
-         String still = "{NoAI:1b,Health:400f,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
+         String still = "{Health:400f,attributes:[{id:\"minecraft:max_health\",base:400.0},{id:\"minecraft:movement_speed\",base:0.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
          String[] fights = {"Zweikampf", "drei Gegner", "auf 9x9-Plattform", "hinter einer Mauer", "Pearl auf 26 Bloecke", "wenig Leben, isst", "D-Tap", "Triple-Tap", "Windcharge und Mace", "nur Axt", "unter niedriger Decke", "Lava in der Mitte"};
          for (int run = 0; run < fights.length; run++) {
             server(world, "kill @e[type=!minecraft:player]");
@@ -804,8 +804,9 @@ public final class SpielTest implements FabricClientGameTest {
             set(dev.nightfall.modules.AutoPvp.class, "Kristall-Kombis", run == 6 ? "D-Tap" : run == 7 ? "Triple-Tap" : "Aus");
             if (run == 6 || run == 7) for (Class<? extends Module> type : java.util.List.of(DTap.class, TripleTap.class)) set(type, "Höchster Eigenschaden", 40);
             context.runOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class); bot.hits = bot.crits = bot.smashes = bot.combos = bot.pearls = bot.eaten = 0; });
-            if (run == 5) server(world, "damage @a 40 minecraft:generic");
-            String who = run == 1 ? normal : run == 4 || run == 8 ? still : tank;
+            if (run == 5) server(world, "damage @p 14 minecraft:magic");
+            String steady = tank.replace("base:400.0}", "base:400.0},{id:\"minecraft:knockback_resistance\",base:1.0}");
+            String who = run == 2 || run == 11 ? steady : run == 1 ? normal : run == 4 || run == 8 ? still : tank;
             server(world, "summon minecraft:zombie 8.5 " + groundY + " " + (run == 4 ? "17.5 " : run == 3 ? "3.5 " : run == 2 ? "-3.5 " : "0.5 ") + who);
             if (run == 1) { server(world, "summon minecraft:zombie 4.5 -60 0.5 " + who); server(world, "summon minecraft:zombie 12.5 -60 0.5 " + who); }
             float lowest = 40.0F;

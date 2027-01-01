@@ -72,9 +72,12 @@ public final class AutoPvp extends Module {
    private int previousSlot = -1;
    private int sinceHit = 100;
    private int sinceCombo = 1000;
+   private int comboWait;
    private int windPause;
    private boolean windKeyDown;
    private int turn = 1;
+   /** Der Platz um mich herum ist sicher genug fuer einen Sprung. */
+   private boolean secure = true;
    private int turnTicks;
    private List<class_2338> path = List.of();
    private int pathIndex;
@@ -319,8 +322,21 @@ public final class AutoPvp extends Module {
       return true;
    }
 
+   /** Kombi moeglich und hoechstens zwei Sekunden darauf warten, dass beide am Boden stehen. */
+   private boolean comboDue(class_746 me) {
+      int pause = this.comboPause.getInt();
+      return !this.combo.is("Aus") && this.sinceCombo >= pause && this.comboWait < 40 && CombatUtil.effectiveHealth(me) >= this.comboHealth.get() && !this.target.method_6039()
+         && InvUtil.findInventory(class_1802.field_8281) >= 0 && InvUtil.findInventory(class_1802.field_8301) >= 0;
+   }
+
    private boolean startCombo(class_746 me) {
-      if (this.combo.is("Aus") || this.sinceCombo < this.comboPause.getInt() || CombatUtil.effectiveHealth(me) < this.comboHealth.get()) return false;
+      if (!this.comboDue(me)) {
+         // Hat es zu lange gedauert, erst einmal normal weiterkaempfen.
+         if (this.comboWait >= 40) this.sinceCombo = Math.max(0, this.comboPause.getInt() - 60);
+         this.comboWait = 0;
+         return false;
+      }
+      if (me.method_5739(this.target) < 4.5F) this.comboWait++;
       if (!me.method_24828() || !this.target.method_24828() || this.target.method_6039() || Aim.reachTo(this.target) > 2.9 || !me.method_6057(this.target)) return false;
       TapCombo module = this.combo.is("D-Tap") ? ModuleManager.get(DTap.class) : ModuleManager.get(TripleTap.class);
       if (!module.launch(this.target)) {
@@ -329,6 +345,7 @@ public final class AutoPvp extends Module {
          return false;
       }
       this.running = module;
+      this.comboWait = 0;
       this.combos++;
       return true;
    }
@@ -490,6 +507,8 @@ public final class AutoPvp extends Module {
       }
       if (!inHand) return;
 
+      // Gleich kommt eine Kombi: am Boden bleiben und nicht schlagen, sonst fliegt er vorher weg.
+      if (near && this.comboDue(me)) return;
       float charge = me.method_7261(0.5F);
       // Mit Schild zaehlt nur, dass die Axt trifft: Das Schild faellt auch ohne volle Aufladung.
       if (this.target.method_6039() && InvUtil.hotbarStack(InvUtil.selected()).method_7909() instanceof class_1743) {
@@ -510,7 +529,8 @@ public final class AutoPvp extends Module {
          }
          // Erst springen, wenn der Schlag beim Runterfallen wieder voll aufgeladen ist.
          float left = (0.92F - charge) * me.method_7279();
-         if (left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
+         boolean opener = this.style.is("Automatisch") && me.method_5624() && this.sinceHit > 40 && !inReach;
+         if (this.secure && !opener && left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
          return;
       }
       // Ein Crit zaehlt nur ohne Sprint. Den hoere ich kurz vor dem hoechsten Punkt auf.
@@ -582,6 +602,13 @@ public final class AutoPvp extends Module {
       return PathFinder.ground(feet, depth) != null;
    }
 
+   /** Ist der ganze Weg bis dahin sicher? */
+   private boolean safeWay(class_746 me, double dx, double dz) {
+      int parts = Math.max(1, (int)Math.ceil(Math.hypot(dx, dz) / 0.45));
+      for (int i = 1; i <= parts; i++) if (!this.safe(me, me.method_23317() + dx * i / parts, me.method_23321() + dz * i / parts)) return false;
+      return true;
+   }
+
    /** Im Nahkampf: Abstand halten und umkreisen. Probiert acht Richtungen und nimmt die beste sichere. */
    private void steer(class_746 me, double wanted) {
       if (--this.turnTicks <= 0 || me.field_5976) {
@@ -591,13 +618,14 @@ public final class AutoPvp extends Module {
       double tx = this.target.method_23317(), tz = this.target.method_23321();
       double vx = me.method_18798().field_1352, vz = me.method_18798().field_1350;
       double ox = me.method_23317() - tx, oz = me.method_23321() - tz, far = Math.max(0.01, Math.hypot(ox, oz));
-      double ahead = 1.0 + Math.hypot(vx, vz) * 3.0;
-      boolean bestSafe = this.safe(me, me.method_23317() + vx * 3.0, me.method_23321() + vz * 3.0);
+      // Im Sprung traegt mich der Schwung weiter, dann muss ich frueher gegenlenken.
+      double drift = me.method_24828() ? 4.0 : 7.0;
+      boolean bestSafe = this.safeWay(me, vx * drift, vz * drift);
       double bestScore = -Math.abs(far - wanted) * 3.0 - (bestSafe ? 0.0 : 50.0), bx = 0.0, bz = 0.0, side = 0.0;
       for (int i = 0; i < 16; i++) {
          double a = i * Math.PI / 8.0, dx = Math.cos(a), dz = Math.sin(a);
-         double x = me.method_23317() + dx * ahead, z = me.method_23321() + dz * ahead;
-         boolean fine = this.safe(me, x, z) && this.safe(me, me.method_23317() + dx * 0.5, me.method_23321() + dz * 0.5);
+         double x = me.method_23317() + vx * 3.0 + dx, z = me.method_23321() + vz * 3.0 + dz;
+         boolean fine = this.safeWay(me, vx * drift + dx * 1.1, vz * drift + dz * 1.1) && this.safeWay(me, dx * 0.6, dz * 0.6);
          // Anteil quer zum Gegner, positiv in der Richtung, in der ich gerade kreise.
          double across = (-oz * dx + ox * dz) / far * this.turn;
          double score = -Math.abs(Math.hypot(x - tx, z - tz) - wanted) * 3.0 + (this.circle.get() ? across * 2.5 : 0.0) - (fine ? 0.0 : 50.0);
@@ -609,6 +637,7 @@ public final class AutoPvp extends Module {
       }
       // Auf dieser Seite geht es nicht weiter: andersherum kreisen.
       if (side < -0.5) this.turn = -this.turn;
+      this.secure = bestScore > -40.0;
       if (bx == 0.0 && bz == 0.0) return;
       this.walk(me, bx, bz, true);
    }
