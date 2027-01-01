@@ -653,13 +653,13 @@ public final class SpielTest implements FabricClientGameTest {
          disable(BlockESP.class);
          disable(StorageEsp.class);
 
-         // Hugo-Modus: dreimal derselbe Bau (einmal gedreht, einmal mit fehlendem Fass) und eine Basis, die es nur einmal gibt.
+         // Hugo-Modus: dreimal derselbe Bau (einmal gedreht, einmal mit fehlendem Werfer) und eine Basis, die es nur einmal gibt.
          server(world, "tp @a 8.5 -60 8.5 0 8");
          context.waitTicks(20);
          String[] parts = {"0 0 barrel", "1 0 barrel", "2 0 barrel", "0 2 barrel", "1 1 hopper", "2 1 hopper", "3 3 furnace", "3 0 furnace", "3 1 dispenser"};
          int[][] spots = {{36, 5, 0}, {57, 52, 1}, {-44, -28, 0}};
          for (int n = 0; n < spots.length; n++) {
-            for (int i = n == 2 ? 1 : 0; i < parts.length; i++) {
+            for (int i = 0; i < parts.length - (n == 2 ? 1 : 0); i++) {
                String[] q = parts[i].split(" ");
                int px = Integer.parseInt(q[0]), pz = Integer.parseInt(q[1]);
                int bx = spots[n][0] + (spots[n][2] == 1 ? -pz : px), bz = spots[n][1] + (spots[n][2] == 1 ? px : pz);
