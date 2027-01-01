@@ -125,7 +125,7 @@ public class BaseFinder extends Module {
 
    public ChunkResult get(int cx, int cz) {
       ChunkResult base = this.results.get(key(cx, cz));
-      if (this.watchesActivity() && (base == null || base.status == ChunkResult.Status.CLEAN)) {
+      if (this.watchesActivity() && (base == null || base.status != ChunkResult.Status.SUS)) {
          ChunkResult traces = this.activity.get(key(cx, cz));
          if (traces != null) return traces;
       }
@@ -973,10 +973,12 @@ public class BaseFinder extends Module {
 
       if (this.watchesActivity()) {
          this.shown = new ArrayList<>();
-         for (ChunkResult r : this.results.values()) if (r.status != ChunkResult.Status.CLEAN || !this.activity.containsKey(key(r.cx, r.cz))) this.shown.add(r);
+         for (ChunkResult r : this.results.values()) if (r.status == ChunkResult.Status.SUS || !this.activity.containsKey(key(r.cx, r.cz))) this.shown.add(r);
          for (ChunkResult r : this.activity.values()) {
             ChunkResult base = this.results.get(key(r.cx, r.cz));
-            if (base != null && base.status != ChunkResult.Status.CLEAN) continue;
+            if (base != null && base.status == ChunkResult.Status.SUS) continue;
+            // Neue Spuren zaehlen mehr als eine Basis, die es nicht mehr gibt.
+            if (base != null) this.marks.remove(base);
             this.shown.add(r);
             this.top.add(r);
             this.marks.add(r);

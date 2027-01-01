@@ -879,7 +879,8 @@ public final class SpielTest implements FabricClientGameTest {
          disable(dev.nightfall.modules.LightEsp.class);
          // Spieler-Aktivitaet: ein Steinblock mit Gang 1x3, Treppe nach unten, Schacht, ausgewachsenen Clustern, Seetang, Items.
          server(world, "kill @e[type=!minecraft:player]");
-         server(world, "tp @a 40.5 -60 40.5 0 10");
+         server(world, "tp @a 30.5 -44 46.5 0 10");
+         server(world, "fill 29 -46 45 31 -46 47 minecraft:stone");
          context.waitTicks(40);
          String[] traceCases = {"nur Stein mit Hoehle", "Gang 1x3", "Treppe nach unten", "Schacht", "Cluster", "Seetang", "Items und Boot", "gesetzte Bloecke"};
          for (int n = 0; n < traceCases.length; n++) {
@@ -910,7 +911,7 @@ public final class SpielTest implements FabricClientGameTest {
          set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
          server(world, "tp @a 8.5 -45 42.5 90 20");
          context.waitTicks(20);
-         server(world, "tp @a 12.5 -45 46.5 155 25");
+         server(world, "tp @a 12.5 -45 46.5 20 40");
          context.waitTicks(40);
          say("Cluster-ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.ClusterEsp.class).info()));
          shot("cluster");
