@@ -702,7 +702,7 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "fill 7 -60 -8 9 -58 -8 minecraft:bedrock");
          server(world, "tp @a 8.5 -60 -9.5 0 15");
          server(world, "summon minecraft:zombie 8.5 -60 -6.6 {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}]}");
-         server(world, "summon minecraft:zombie 11.5 -60 -5.5 {NoAI:1b}");
+         server(world, "summon minecraft:zombie 11.5 -60 -5.5 {NoAI:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
          server(world, "summon minecraft:cow 6.0 -60 -3.5 {NoAI:1b}");
          view(class_5498.field_26664);
          context.waitTicks(25);

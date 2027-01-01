@@ -22,7 +22,7 @@ import org.joml.Vector3f;
 public final class WorldFx {
    private final class_4588 out;
    private final Matrix4f matrix;
-   private final boolean seeThrough;
+   public final boolean seeThrough;
    public final double camX;
    public final double camY;
    public final double camZ;

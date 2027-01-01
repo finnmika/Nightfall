@@ -28,7 +28,7 @@ public class Hitbox extends Module {
    private final ColorSetting lineColor = this.add(new ColorSetting("Rahmenfarbe", 0xFFFFFF));
    private final NumberSetting lineWidth = this.add(new NumberSetting("Rahmen-Dicke", 1.0, 0.5, 6.0, 0.25));
    private final NumberSetting filling = this.add(new NumberSetting("Füllung", 0.12, 0.0, 0.6, 0.02));
-   private final NumberSetting behind = this.add(new NumberSetting("Helligkeit hinter Blöcken", 0.65, 0.1, 1.0, 0.05));
+   private final NumberSetting behind = this.add(new NumberSetting("Helligkeit hinter Blöcken", 0.9, 0.1, 1.0, 0.05));
    private final BoolSetting hurtRed = this.add(new BoolSetting("Bei Treffer rot", true));
    private final BoolSetting players = this.add(new BoolSetting("Spieler anzeigen", true));
    private final BoolSetting mobs = this.add(new BoolSetting("Mobs anzeigen", true));
@@ -134,18 +134,24 @@ public class Hitbox extends Module {
          if (up) fx.quad(x0, y1, z0, high, x0, y1, z1, high, x1, y1, z1, high, x1, y1, z0, high);
          if (down) fx.quad(x0, y0, z0, low, x1, y0, z0, low, x1, y0, z1, low, x0, y0, z1, low);
       }
+      width *= 1.7;
+      int dark = WorldFx.argb(0x000000, alpha * 0.45);
       boolean inside = !(west || east || down || up || north || south);
       double[] x = {x0, x1}, y = {y0, y1}, z = {z0, z1};
       boolean[] sx = {west, east}, sy = {down, up}, sz = {north, south};
       int front = WorldFx.argb(rgb, alpha), back = WorldFx.argb(rgb, alpha * 0.35);
-      for (int pass = 0; pass < 2; pass++) {
-         // Hintere Kanten zuerst, damit sie nie ueber den vorderen liegen.
+      // 0: hintere Kanten, 1: dunkler Rand, damit man die Box auf hellem Grund sieht, 2: vordere Kanten.
+      for (int pass = 0; pass < 3; pass++) {
+         if (pass == 1 && !fx.seeThrough) continue;
+         boolean near = pass > 0;
+         double thick = pass == 1 ? width * 2.1 : width;
+         int ink = pass == 0 ? back : pass == 1 ? dark : front;
          for (int i = 0; i < 2; i++) {
             for (int j = 0; j < 2; j++) {
                boolean a = inside || sy[i] || sz[j], c = inside || sx[i] || sz[j], d = inside || sx[i] || sy[j];
-               if (a == (pass == 1)) edge(fx, x0, y[i], z[j], x1, y[i], z[j], width, a ? front : back);
-               if (c == (pass == 1)) edge(fx, x[i], y0, z[j], x[i], y1, z[j], width, c ? front : back);
-               if (d == (pass == 1)) edge(fx, x[i], y[j], z0, x[i], y[j], z1, width, d ? front : back);
+               if (a == near) edge(fx, x0, y[i], z[j], x1, y[i], z[j], thick, ink);
+               if (c == near) edge(fx, x[i], y0, z[j], x[i], y1, z[j], thick, ink);
+               if (d == near) edge(fx, x[i], y[j], z0, x[i], y[j], z1, thick, ink);
             }
          }
       }
