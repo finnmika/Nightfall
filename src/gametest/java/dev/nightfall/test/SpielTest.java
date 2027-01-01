@@ -919,6 +919,8 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "kill @e[type=!minecraft:player]");
          server(world, "fill 0 -60 32 63 -46 47 minecraft:air");
          server(world, "fill 0 -60 48 63 -46 63 minecraft:air");
+         server(world, "tp @a 9.5 -60 -9.5 0 12");
+         context.waitTicks(40);
 
          // Gegner, der nicht hochfliegt: einmal nie, einmal erst nach dem zweiten Schlag.
          for (int run = 0; run < 4; run++) {

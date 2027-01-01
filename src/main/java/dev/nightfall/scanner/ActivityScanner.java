@@ -143,11 +143,11 @@ public final class ActivityScanner {
       List<String> reasons = new ArrayList<>();
       double score = 0.0;
       int[] tunnels = this.tunnels();
-      if (tunnels[0] > 0) score += add(reasons, Math.min(7.0, tunnels[0] * 2.0 + tunnels[1] * 0.15), tunnels[0] + " gegrabene Gänge 1x2/1x3 (" + tunnels[1] + " Blöcke lang)");
+      if (tunnels[0] > 0) score += add(reasons, Math.min(9.0, 3.0 + tunnels[0] * 1.5 + tunnels[1] * 0.1), tunnels[0] + " gegrabene Gänge 1x2/1x3 (" + tunnels[1] + " Blöcke lang)");
       int stairs = this.stairs();
-      if (stairs > 0) score += add(reasons, Math.min(8.0, stairs * 4.0), stairs + " gegrabene Treppen nach unten");
+      if (stairs > 0) score += add(reasons, Math.min(9.0, 2.5 + stairs * 3.0), stairs + " gegrabene Treppen nach unten");
       int shafts = this.shafts();
-      if (shafts > 0) score += add(reasons, Math.min(6.0, shafts * 3.0), shafts + " senkrechte Schächte 1x1");
+      if (shafts > 0) score += add(reasons, Math.min(8.0, 2.5 + shafts * 2.5), shafts + " senkrechte Schächte 1x1");
       // In Minen und Dungeons stehen solche Bloecke von Natur aus.
       if (placed > 0 && shaftBlocks < 3 && dungeon == 0) score += add(reasons, Math.min(6.0, placed * 0.6), placed + " gesetzte Blöcke unter der Erde");
       if (turned > 0) score += add(reasons, Math.min(6.0, turned * 1.5), turned + " gedrehter Tiefenschiefer");
@@ -158,8 +158,8 @@ public final class ActivityScanner {
       if (nests > 0) score += add(reasons, Math.min(3.0, nests), nests + " volle Bienenstöcke");
       Left here = this.left.get(key(cx, cz));
       if (here != null) {
-         if (here.items > 0) score += add(reasons, Math.min(5.0, 1.5 + here.items * 0.5), here.items + " Items auf dem Boden");
-         if (here.stuff > 0) score += add(reasons, Math.min(5.0, here.stuff * 1.5), here.stuff + " Boote, Loren, Rahmen oder Rüstungsständer");
+         if (here.items > 0) score += add(reasons, Math.min(5.5, 2.5 + here.items * 0.5), here.items + " Items auf dem Boden");
+         if (here.stuff > 0) score += add(reasons, Math.min(6.0, here.stuff * 2.0), here.stuff + " Boote, Loren, Rahmen oder Rüstungsständer");
          if (here.named > 0) score += add(reasons, Math.min(6.0, here.named * 2.5), here.named + " gezähmte oder benannte Tiere");
          if (here.animals >= 12) score += add(reasons, 4.0, here.animals + " Tiere auf einem Haufen");
       }
