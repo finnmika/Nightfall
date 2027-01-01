@@ -71,6 +71,7 @@ public final class AutoPvp extends Module {
    private int ticks;
    private int previousSlot = -1;
    private int sinceHit = 100;
+   private int sinceSmash = 100;
    private int sinceCombo = 1000;
    private int comboWait;
    private int windPause;
@@ -266,6 +267,7 @@ public final class AutoPvp extends Module {
       this.ticks++;
       this.sinceHit++;
       this.sinceCombo++;
+      this.sinceSmash++;
       if (this.windPause > 0) this.windPause--;
       if (this.eatPause > 0) this.eatPause--;
       if (this.pearlPause > 0) this.pearlPause--;
@@ -387,7 +389,7 @@ public final class AutoPvp extends Module {
    // ---------------------------------------------------------------- Mace
 
    private boolean smash(class_746 me) {
-      if (!this.useMace.get() || InvUtil.findInventory(class_1802.field_49814) < 0) return false;
+      if (!this.useMace.get() || this.sinceSmash < 15 || InvUtil.findInventory(class_1802.field_49814) < 0) return false;
       double above = me.method_23318() - this.target.method_23318();
       double flat = Math.hypot(me.method_23317() - this.target.method_23317(), me.method_23321() - this.target.method_23321());
       if (me.method_24828() || me.method_5799() || me.method_6128() || me.method_6101() || flat > 9.0) return this.launch(me, flat);
@@ -403,6 +405,7 @@ public final class AutoPvp extends Module {
       if (falling && ready && Aim.reachTo(this.target) <= Math.min(2.8, this.hitReach.get()) && this.sees(me)) {
          Aim.attack(this.target);
          this.smashes++;
+         this.sinceSmash = 0;
          this.hits++;
          this.sinceHit = 0;
       }
@@ -522,15 +525,14 @@ public final class AutoPvp extends Module {
       }
       double speedY = me.method_18798().field_1351;
       if (me.method_24828()) {
-         // Auftakt aus dem Lauf: der Sprint-Schlag trifft frueher als ein Sprung und stoesst den Gegner weg.
-         if (this.style.is("Automatisch") && inReach && charge >= 0.92F && me.method_5624() && this.sinceHit > 40) {
+         // Komme ich gar nicht zum Springen, wenigstens normal schlagen.
+         if (this.style.is("Automatisch") && inReach && charge >= 0.92F && this.sinceHit > 30 && !this.secure) {
             this.strike(me, false);
             return;
          }
          // Erst springen, wenn der Schlag beim Runterfallen wieder voll aufgeladen ist.
          float left = (0.92F - charge) * me.method_7279();
-         boolean opener = this.style.is("Automatisch") && me.method_5624() && this.sinceHit > 40 && !inReach;
-         if (this.secure && !opener && left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
+         if (this.secure && left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
          return;
       }
       // Ein Crit zaehlt nur ohne Sprint. Den hoere ich kurz vor dem hoechsten Punkt auf.
@@ -602,6 +604,13 @@ public final class AutoPvp extends Module {
       return PathFinder.ground(feet, depth) != null;
    }
 
+   /** Geht es hier tief runter oder in etwas Gefaehrliches? Eine Wand zaehlt nicht, die faengt mich auf. */
+   private boolean edge(class_746 me, double x, double z) {
+      class_2338 feet = class_2338.method_49637(x, me.method_23318() + 0.1, z);
+      if (Aim.solid(feet) || Aim.solid(feet.method_10084())) return false;
+      return PathFinder.ground(feet, me.method_24828() ? 2 : 3) == null;
+   }
+
    /** Ist der ganze Weg bis dahin sicher? */
    private boolean safeWay(class_746 me, double dx, double dz) {
       int parts = Math.max(1, (int)Math.ceil(Math.hypot(dx, dz) / 0.45));
@@ -621,7 +630,7 @@ public final class AutoPvp extends Module {
       // Im Sprung traegt mich der Schwung weiter, dann muss ich frueher gegenlenken.
       double drift = me.method_24828() ? 4.0 : 7.0;
       boolean bestSafe = this.safeWay(me, vx * drift, vz * drift);
-      double bestScore = -Math.abs(far - wanted) * 3.0 - (bestSafe ? 0.0 : 50.0), bx = 0.0, bz = 0.0, side = 0.0;
+      double bestScore = -Math.abs(far - wanted) * 3.0 - (bestSafe ? 6.0 : 50.0), bx = 0.0, bz = 0.0, side = 0.0;
       for (int i = 0; i < 16; i++) {
          double a = i * Math.PI / 8.0, dx = Math.cos(a), dz = Math.sin(a);
          double x = me.method_23317() + vx * 3.0 + dx, z = me.method_23321() + vz * 3.0 + dz;
@@ -629,6 +638,14 @@ public final class AutoPvp extends Module {
          // Anteil quer zum Gegner, positiv in der Richtung, in der ich gerade kreise.
          double across = (-oz * dx + ox * dz) / far * this.turn;
          double score = -Math.abs(Math.hypot(x - tx, z - tz) - wanted) * 3.0 + (this.circle.get() ? across * 2.5 : 0.0) - (fine ? 0.0 : 50.0);
+         // Trifft er mich, fliege ich von ihm weg: dort darf kein Abgrund und keine Lava sein.
+         double awayX = x - tx, awayZ = z - tz, away = Math.max(0.01, Math.hypot(awayX, awayZ));
+         if (fine && this.careful.get()) for (double push = 1.0; push <= 4.0; push += 1.0) {
+            if (this.edge(me, x + awayX / away * push, z + awayZ / away * push)) {
+               score -= (5.0 - push) * 3.0;
+               break;
+            }
+         }
          if (score <= bestScore) continue;
          bestScore = score;
          bx = dx;
