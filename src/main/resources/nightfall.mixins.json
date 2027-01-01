@@ -35,7 +35,9 @@
     "GhostSkinBodyMixin",
     "BlockBreakingAccessor",
     "ServerPositionMixin",
-    "KnockbackMixin"
+    "KnockbackMixin",
+    "GhostHandTargetMixin",
+    "GhostHandUseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

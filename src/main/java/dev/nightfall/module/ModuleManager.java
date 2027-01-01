@@ -133,6 +133,7 @@ public final class ModuleManager {
       MODULES.add(new dev.nightfall.modules.KnockDisplacement());
       MODULES.add(new dev.nightfall.modules.AntiKnockback());
       MODULES.add(new Hitbox());
+      MODULES.add(new dev.nightfall.modules.GhostHand());
       MODULES.add(new AutoTotem());
       MODULES.add(new Fly());
       MODULES.add(new ElytraFly());

@@ -693,6 +693,55 @@ public final class SpielTest implements FabricClientGameTest {
          }
          disable(BaseFinder.class);
 
+         // GhostHand und Hitbox durch eine Wand.
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "clear @a");
+         server(world, "give @a minecraft:diamond_sword");
+         server(world, "fill 0 -60 -20 20 -55 4 minecraft:air");
+         server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
+         server(world, "fill 7 -60 -8 9 -58 -8 minecraft:bedrock");
+         server(world, "tp @a 8.5 -60 -9.5 0 15");
+         server(world, "summon minecraft:zombie 8.5 -60 -6.6 {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}]}");
+         server(world, "summon minecraft:zombie 11.5 -60 -5.5 {NoAI:1b}");
+         server(world, "summon minecraft:cow 6.0 -60 -3.5 {NoAI:1b}");
+         view(class_5498.field_26664);
+         context.waitTicks(25);
+         enable(Hitbox.class);
+         context.waitTicks(5);
+         shot("hitbox-wand");
+         for (int round = 0; round < 2; round++) {
+            if (round == 1) { enable(dev.nightfall.modules.GhostHand.class); set(dev.nightfall.modules.GhostHand.class, "Mobs durch Wände treffen", true); }
+            context.waitTicks(25);
+            float before = ghostHealth();
+            if (round == 1) shot("ghosthand");
+            String aimed = context.computeOnClient(mc -> String.valueOf(mc.field_1765 == null ? null : mc.field_1765.method_17783()));
+            context.getInput().pressKey(options -> options.field_1886);
+            context.waitTicks(10);
+            say("GhostHand " + (round == 1 ? "AN" : "AUS") + ": Ziel " + aimed + ", Zombie hinter Wand " + before + " -> " + ghostHealth());
+         }
+         disable(dev.nightfall.modules.GhostHand.class);
+         server(world, "kill @e[type=!minecraft:player]");
+         for (String box : new String[]{"chest", "ender_chest", "shulker_box", "crafting_table"}) {
+            server(world, "setblock 8 -60 -7 minecraft:" + box);
+            server(world, "tp @a 8.5 -60 -9.5 0 25");
+            StringBuilder line = new StringBuilder();
+            for (int round = 0; round < 3; round++) {
+               if (round == 1) enable(dev.nightfall.modules.GhostHand.class);
+               context.waitTicks(8);
+               if (round == 1 && box.equals("chest")) shot("ghosthand-kiste");
+               if (round == 2) { context.getInput().holdKey(options -> options.field_1832); context.waitTicks(4); }
+               context.getInput().pressKey(options -> options.field_1904);
+               context.waitTicks(8);
+               line.append(round == 0 ? " AUS " : round == 1 ? ", AN " : ", AN und geschlichen ").append(context.computeOnClient(mc -> mc.field_1755 == null ? "zu" : "offen"));
+               if (round == 2) context.getInput().releaseKey(options -> options.field_1832);
+               context.runOnClient(mc -> { if (mc.field_1755 != null) mc.field_1724.method_7346(); });
+               context.waitTicks(4);
+            }
+            disable(dev.nightfall.modules.GhostHand.class);
+            say("GhostHand " + box + " hinter Wand:" + line);
+         }
+         disable(Hitbox.class);
+
          // Freunde-Menue: Namen anzeigen, tippen, entfernen, alle entfernen, rueckgaengig.
          context.runOnClient(mc -> {
             FriendManager m = ModuleManager.get(FriendManager.class);
@@ -722,6 +771,14 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
       }
+   }
+
+   private float ghostHealth() {
+      return context.computeOnClient(mc -> {
+         float most = -1.0F;
+         for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) most = Math.max(most, zombie.method_6032());
+         return most;
+      });
    }
 
    private int friendCount() {
