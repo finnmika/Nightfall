@@ -209,8 +209,9 @@ public final class SpielTest implements FabricClientGameTest {
             context.runOnClient(mc -> {
                if (type == ObiTrapBot.class) {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
-               } else net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
+               }
             });
+            if (run > 0) context.getInput().pressKey(options -> options.field_1886);
             double[] most = new double[2];
             for (int i = 0; i < 110; i++) {
                context.waitTick();
@@ -227,6 +228,33 @@ public final class SpielTest implements FabricClientGameTest {
             for (String line : java.util.List.copyOf(SETZEN)) if (!line.contains("Spieler daneben 0.0")) say("  SilentAim ungenau: " + line);
             SETZEN.clear();
             disable(type);
+         }
+         disable(dev.nightfall.modules.SilentAim.class);
+         // Klick, waehrend ich auf den Boden schaue oder dem Gegner den Ruecken zudrehe.
+         String[][] clicks = {{"aus, Blick auf den Boden", "0 85", "12.9"}, {"an, Blick auf den Boden", "0 85", "12.9"}, {"an, Ruecken zum Gegner", "180 10", "12.9"}, {"an, im Sprung zur Seite geschaut", "90 60", "12.9"}, {"an, Gegner 5 Bloecke weg", "0 85", "15.8"}};
+         for (int run = 0; run < clicks.length; run++) {
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "summon minecraft:zombie 9.5 -60 " + clicks[run][2] + " {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+            server(world, "tp @a 9.5 -60 10.5 " + clicks[run][1]);
+            if (run > 0) enable(dev.nightfall.modules.SilentAim.class);
+            context.waitTicks(30);
+            float before = ghostHealth();
+            if (run == 3) context.getInput().holdKeyFor(options -> options.field_1903, 4);
+            float[] start = {context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19329())};
+            context.getInput().pressKey(options -> options.field_1886);
+            double[] moved = new double[2];
+            for (int i = 0; i < 14; i++) {
+               context.runOnClient(mc -> {
+                  var cam = mc.field_1773.method_19418();
+                  moved[0] = Math.max(moved[0], Math.max(Math.abs(net.minecraft.class_3532.method_15393(cam.method_19330() - start[0])), Math.abs(cam.method_19329() - start[1])));
+                  moved[1] = Math.max(moved[1], Math.abs(net.minecraft.class_3532.method_15393(mc.field_1724.method_36454() - start[0])) + Math.abs(mc.field_1724.method_36455() - start[1]));
+               });
+               context.waitTick();
+            }
+            String end = context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, "%.1f / %.1f", mc.field_1724.method_36454(), mc.field_1724.method_36455()));
+            say(String.format(java.util.Locale.ROOT, "SilentAim Schlag %s: Leben %.1f -> %.1f, Bild bewegt %.2f Grad, Spieler %.1f Grad, am Ende %s", clicks[run][0], before, ghostHealth(), moved[0], moved[1], end));
          }
          disable(dev.nightfall.modules.SilentAim.class);
          server(world, "clear @a");

@@ -26,6 +26,7 @@ public final class CalmCamera extends Module {
    private int sinceSelect = 100;
    private int sinceExact = 100;
    private int sinceAim = 100;
+   private boolean releaseNow;
    /** So viele Ticks bleiben, bis der Block gesetzt wird. */
    private int ticksLeft;
    private boolean moving;
@@ -48,7 +49,8 @@ public final class CalmCamera extends Module {
          return;
       }
       this.sinceAim++;
-      if (SilentAim.on() && this.moving && this.sinceTurn >= SilentAim.releaseTicks() && this.sinceAim >= SilentAim.releaseTicks() && !TapCombo.anyRunning()) this.turnBack(me);
+      if (SilentAim.on() && this.moving && (this.releaseNow || this.sinceTurn >= SilentAim.releaseTicks() && this.sinceAim >= SilentAim.releaseTicks()) && !TapCombo.anyRunning()) this.turnBack(me);
+      this.releaseNow = false;
       this.startYaw = me.method_36454();
       this.startPitch = me.method_36455();
       this.sinceTurn++;
@@ -87,6 +89,18 @@ public final class CalmCamera extends Module {
       me.field_3931 += yaw;
       me.field_3916 += pitch;
       me.field_3914 += pitch;
+   }
+
+   /** Wohin das Bild schaut, auch wenn der Spieler gerade woanders hinschaut. */
+   static net.minecraft.class_243 view() {
+      class_746 me = mc.field_1724;
+      boolean own = active();
+      return net.minecraft.class_243.method_1030(own ? pitch(me.method_36455()) : me.method_36455(), me.method_36454() + (own ? yaw() : 0.0F));
+   }
+
+   /** Fertig gezielt: im naechsten Tick schon zurueckdrehen. */
+   static void release() {
+      if (instance != null) instance.releaseNow = true;
    }
 
    private boolean running() {

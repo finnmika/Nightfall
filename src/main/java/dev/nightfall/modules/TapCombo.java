@@ -112,7 +112,8 @@ abstract class TapCombo extends Module {
             for (TapCombo combo : ALL) {
                if (!combo.isEnabled()) continue;
                if (combo.target != null) return true;
-               if (clicks > 0 && combo.trigger.is("Mein Schlag") && client.field_1765 instanceof class_3966 hit && combo.start(hit.method_17782())) return true;
+               class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : clicks > 0 ? SilentAim.pick() : null;
+               if (clicks > 0 && aimed != null && combo.trigger.is("Mein Schlag") && combo.start(aimed)) return true;
             }
             return false;
          });
