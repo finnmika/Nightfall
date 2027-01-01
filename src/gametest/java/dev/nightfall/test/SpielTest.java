@@ -771,6 +771,73 @@ public final class SpielTest implements FabricClientGameTest {
          }
          disable(BaseFinder.class);
 
+         // AutoPvP in verschiedenen Lagen. Die Zombies schlagen wirklich zurueck.
+         String tank = "{Health:400f,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
+         String normal = "{PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
+         String still = "{NoAI:1b,Health:400f,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
+         String[] fights = {"Zweikampf", "drei Gegner", "auf 9x9-Plattform", "hinter einer Mauer", "Pearl auf 26 Bloecke", "wenig Leben, isst", "D-Tap", "Triple-Tap", "Windcharge und Mace", "nur Axt", "unter niedriger Decke", "Lava in der Mitte"};
+         for (int run = 0; run < fights.length; run++) {
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "clear @a");
+            server(world, "effect clear @a");
+            server(world, "fill -4 -60 -30 22 -50 20 minecraft:air");
+            server(world, "fill -4 -49 -30 22 -41 20 minecraft:air");
+            server(world, "fill -4 -61 -30 22 -61 20 minecraft:stone");
+            for (String slot : new String[]{"head minecraft:diamond_helmet", "chest minecraft:diamond_chestplate", "legs minecraft:diamond_leggings", "feet minecraft:diamond_boots"}) server(world, "item replace entity @a armor." + slot.replace(" ", " with "));
+            server(world, run == 9 ? "give @a minecraft:netherite_axe" : "give @a minecraft:diamond_sword");
+            boolean high = run == 2;
+            if (high) server(world, "fill 4 -50 -10 12 -50 -2 minecraft:stone");
+            int floor = high ? -49 : -60;
+            if (run == 3) { server(world, "fill 2 -60 -2 15 -58 -2 minecraft:bedrock"); server(world, "fill 15 -60 -8 15 -58 -2 minecraft:bedrock"); }
+            if (run == 4) server(world, "give @a minecraft:ender_pearl 16");
+            if (run == 5) { server(world, "give @a minecraft:golden_apple 16"); }
+            if (run == 6 || run == 7) { server(world, "give @a minecraft:obsidian 64"); server(world, "give @a minecraft:end_crystal 64"); server(world, "effect give @a minecraft:resistance 1000 3"); server(world, "fill -4 -61 -30 22 -61 20 minecraft:bedrock"); }
+            if (run == 8) { server(world, "give @a minecraft:mace"); server(world, "give @a minecraft:wind_charge 64"); }
+            if (run == 10) server(world, "fill -4 -58 -30 22 -58 20 minecraft:stone");
+            if (run == 11) server(world, "fill 6 -61 -5 11 -61 -4 minecraft:lava");
+            server(world, "effect give @a minecraft:instant_health 1 5");
+            server(world, "effect give @a minecraft:saturation 1 10");
+            server(world, "tp @a 8.5 " + floor + " -8.5 0 0");
+            context.waitTicks(25);
+            enable(dev.nightfall.modules.AutoPvp.class);
+            set(dev.nightfall.modules.AutoPvp.class, "Auch Monster bekämpfen", true);
+            set(dev.nightfall.modules.AutoPvp.class, "Kristall-Kombis", run == 6 ? "D-Tap" : run == 7 ? "Triple-Tap" : "Aus");
+            if (run == 6 || run == 7) for (Class<? extends Module> type : java.util.List.of(DTap.class, TripleTap.class)) set(type, "Höchster Eigenschaden", 40);
+            context.runOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class); bot.hits = bot.crits = bot.smashes = bot.combos = bot.pearls = bot.eaten = 0; });
+            if (run == 5) server(world, "damage @a 40 minecraft:generic");
+            String who = run == 1 ? normal : run == 4 || run == 8 ? still : tank;
+            server(world, "summon minecraft:zombie 8.5 " + floor + " " + (run == 4 ? "17.5 " : run == 3 ? "3.5 " : run == 2 ? "-3.5 " : "0.5 ") + who);
+            if (run == 1) { server(world, "summon minecraft:zombie 4.5 -60 0.5 " + who); server(world, "summon minecraft:zombie 12.5 -60 0.5 " + who); }
+            float lowest = 40.0F;
+            double deepest = 99.0;
+            int firstHit = -1, dead = -1;
+            String shotName = run == 0 ? "autopvp" : null;
+            for (int i = 0; i < 300; i++) {
+               context.waitTick();
+               if (i == 70 && shotName != null) shot(shotName);
+               String[] now = context.computeOnClient(mc -> {
+                  int alive = 0;
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie && zombie.method_5805()) alive++;
+                  return mc.field_1724.method_6032() + ";" + mc.field_1724.method_23318() + ";" + ModuleManager.get(dev.nightfall.modules.AutoPvp.class).hits + ";" + alive;
+               }).split(";");
+               lowest = Math.min(lowest, Float.parseFloat(now[0]));
+               deepest = Math.min(deepest, Double.parseDouble(now[1]));
+               if (firstHit < 0 && !now[2].equals("0")) firstHit = i;
+               if (i > 20 && now[3].equals("0")) { dead = i; break; }
+            }
+            int nr = run;
+            String stats = context.computeOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class);
+               return bot.hits + " Schlaege, " + bot.crits + " Crits, " + bot.smashes + " Mace, " + bot.combos + " Kombis, " + bot.pearls + " Pearls, " + bot.eaten + " gegessen, an: " + bot.isEnabled(); });
+            say(String.format(java.util.Locale.ROOT, "AutoPvP %s: erster Schlag Tick %d, %s, Gegner hat noch %.0f, %s, mein tiefstes Leben %.1f, tiefster Punkt %.1f", fights[nr], firstHit, stats, ghostHealth(), dead < 0 ? "lebt" : "besiegt nach Tick " + dead, lowest, deepest - floor));
+            disable(dev.nightfall.modules.AutoPvp.class);
+            context.runOnClient(mc -> { if (mc.field_1724.method_29504()) mc.field_1724.method_7331(); });
+            context.waitTicks(10);
+         }
+         server(world, "clear @a");
+         server(world, "effect clear @a");
+         server(world, "fill -4 -60 -30 22 -50 20 minecraft:air");
+         server(world, "fill -4 -61 -30 22 -61 20 minecraft:stone");
+
          // ElyWeb: Zombies mit Mace werden auf mich geschleudert.
          server(world, "kill @e[type=!minecraft:player]");
          enable(dev.nightfall.modules.ElyWeb.class);

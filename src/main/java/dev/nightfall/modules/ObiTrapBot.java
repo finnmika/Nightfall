@@ -101,6 +101,11 @@ public final class ObiTrapBot extends Module {
       });
    }
 
+   /** Baut gerade. */
+   boolean busy() {
+      return this.target != null;
+   }
+
    private void begin(class_1309 living) {
       if (this.target == living) return;
       this.reset();

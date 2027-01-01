@@ -131,11 +131,28 @@ abstract class TapCombo extends Module {
       return this.target == null ? "fertig" : this.steps.get(this.index) + " " + (this.index + 1) + "/" + this.steps.size();
    }
 
+   public boolean active() {
+      return this.target != null;
+   }
+
+   /** Startet die Kombi fuer AutoPvP, ohne Meldung, wenn es gerade nicht geht. */
+   boolean launch(class_1309 living) {
+      return this.start(living, true);
+   }
+
+   void cancel() {
+      this.stop(null);
+   }
+
    private boolean start(class_1297 entity) {
+      return this.start(entity, false);
+   }
+
+   private boolean start(class_1297 entity, boolean bot) {
       // Die ObsidianBox haelt Schlaege zurueck, damit der Gegner stehen bleibt.
       if (dev.nightfall.module.ModuleManager.get(ObiTrapBot.class).isEnabled()) return false;
       if (mc.field_1724 == null || mc.field_1755 != null || anyRunning() || !(entity instanceof class_1309 living) || living instanceof class_1531 || !living.method_5805()) return false;
-      if (living instanceof class_1657 player ? CombatUtil.isFriend(player) : !this.mobs.get()) return false;
+      if (living instanceof class_1657 player ? CombatUtil.isFriend(player) : !bot && !this.mobs.get()) return false;
       int crystals = 0;
       for (Step step : this.steps) if (step == Step.CRYSTAL) crystals++;
       this.used.clear();
@@ -145,7 +162,7 @@ abstract class TapCombo extends Module {
       boolean obsidian = this.count(class_1802.field_8281) > 0 || this.readyObsidian() != null || this.findBase(true, true, true) != null;
       this.target = null;
       if (this.count(class_1802.field_8301) < crystals || !obsidian) {
-         NotificationCenter.push(this.getName(), "Du brauchst Obsidian und " + crystals + " End-Kristalle");
+         if (!bot) NotificationCenter.push(this.getName(), "Du brauchst Obsidian und " + crystals + " End-Kristalle");
          return false;
       }
       this.target = living;

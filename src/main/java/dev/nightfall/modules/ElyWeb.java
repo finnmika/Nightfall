@@ -91,6 +91,11 @@ public final class ElyWeb extends Module {
       super("ElyWeb", "Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs genau in seiner Flugbahn. Darin wird er gebremst und verliert den Mace-Schaden.", Category.COMBAT);
    }
 
+   /** Setzt gerade Cobwebs. */
+   boolean busy() {
+      return this.isEnabled() && this.turned;
+   }
+
    private static boolean holdsMace(class_1309 entity) {
       return entity.method_6047().method_7909().toString().endsWith("mace") || entity.method_6079().method_7909().toString().endsWith("mace");
    }
