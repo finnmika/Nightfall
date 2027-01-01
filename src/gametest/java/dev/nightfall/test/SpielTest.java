@@ -877,6 +877,49 @@ public final class SpielTest implements FabricClientGameTest {
          shot("lichtwerte");
          say("Light ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.LightEsp.class).valueInfo()));
          disable(dev.nightfall.modules.LightEsp.class);
+         // Spieler-Aktivitaet: ein Steinblock mit Gang 1x3, Treppe nach unten, Schacht, ausgewachsenen Clustern, Seetang, Items.
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "tp @a 40.5 -60 40.5 0 10");
+         context.waitTicks(40);
+         String[] cases = {"nur Stein mit Hoehle", "Gang 1x3", "Treppe nach unten", "Schacht", "Cluster", "Seetang", "Items und Boot", "gesetzte Bloecke"};
+         for (int n = 0; n < cases.length; n++) {
+            int ox = 16 * (n % 4), oz = 16 * (2 + n / 4);
+            String base = "fill " + ox + " -60 " + oz + " " + (ox + 15) + " -46 " + (oz + 15) + " minecraft:stone";
+            server(world, base);
+            if (n == 0) server(world, "fill " + (ox + 3) + " -56 " + (oz + 3) + " " + (ox + 9) + " -52 " + (oz + 10) + " minecraft:air");
+            if (n == 1) server(world, "fill " + (ox + 2) + " -55 " + (oz + 6) + " " + (ox + 13) + " -53 " + (oz + 6) + " minecraft:air");
+            if (n == 2) for (int k = 0; k < 8; k++) server(world, "fill " + (ox + 3 + k) + " " + (-50 - k) + " " + (oz + 7) + " " + (ox + 3 + k) + " " + (-48 - k) + " " + (oz + 7) + " minecraft:air");
+            if (n == 3) server(world, "fill " + (ox + 7) + " -58 " + (oz + 7) + " " + (ox + 7) + " -47 " + (oz + 7) + " minecraft:air");
+            if (n == 4) { server(world, "fill " + (ox + 4) + " -55 " + (oz + 4) + " " + (ox + 8) + " -55 " + (oz + 8) + " minecraft:budding_amethyst"); server(world, "fill " + (ox + 4) + " -54 " + (oz + 4) + " " + (ox + 8) + " -53 " + (oz + 8) + " minecraft:air"); server(world, "fill " + (ox + 4) + " -54 " + (oz + 4) + " " + (ox + 8) + " -54 " + (oz + 6) + " minecraft:amethyst_cluster"); server(world, "setblock " + (ox + 4) + " -54 " + (oz + 8) + " minecraft:small_amethyst_bud"); }
+            if (n == 5) { server(world, "fill " + (ox + 3) + " -55 " + (oz + 3) + " " + (ox + 12) + " -52 " + (oz + 5) + " minecraft:water"); server(world, "fill " + (ox + 3) + " -55 " + (oz + 4) + " " + (ox + 12) + " -55 " + (oz + 4) + " minecraft:kelp[age=25]"); }
+            if (n == 6) { for (int k = 0; k < 4; k++) server(world, "summon minecraft:item " + (ox + 5 + k) + " -44 " + (oz + 6) + " {Item:{id:\"minecraft:diamond\",count:" + (k + 1) + "},PickupDelay:32767}"); server(world, "summon minecraft:oak_boat " + (ox + 8) + " -44 " + (oz + 10)); }
+            if (n == 7) { server(world, "fill " + (ox + 4) + " -56 " + (oz + 4) + " " + (ox + 10) + " -52 " + (oz + 10) + " minecraft:air"); server(world, "fill " + (ox + 4) + " -56 " + (oz + 4) + " " + (ox + 9) + " -56 " + (oz + 4) + " minecraft:cobblestone"); for (int k = 0; k < 5; k++) server(world, "setblock " + (ox + 5 + k) + " -56 " + (oz + 7) + " minecraft:torch"); }
+         }
+         enable(BaseFinder.class);
+         enable(dev.nightfall.modules.ClusterEsp.class);
+         set(BaseFinder.class, "Rescan (s)", 2);
+         for (int round = 0; round < 2; round++) {
+            set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", round == 0);
+            context.waitTicks(200);
+            for (int n = 0; n < cases.length; n++) {
+               int cx = n % 4, cz = 2 + n / 4;
+               String found = context.computeOnClient(mc -> { var r = ModuleManager.get(BaseFinder.class).get(cx, cz); return r == null ? "nichts" : r.activity ? "AKTIVITAET " + Math.round(r.score * 10) / 10.0 + " " + r.reasons : "normal (" + r.status + ")"; });
+               say("Aktivitaet, Hugo " + (round == 0 ? "AN" : "AUS") + ", " + cases[n] + ": " + found);
+            }
+         }
+         set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
+         server(world, "tp @a 8.5 -45 42.5 90 20");
+         context.waitTicks(20);
+         server(world, "tp @a 12.5 -45 46.5 155 25");
+         context.waitTicks(40);
+         say("Cluster-ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.ClusterEsp.class).info()));
+         shot("cluster");
+         disable(dev.nightfall.modules.ClusterEsp.class);
+         disable(BaseFinder.class);
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "fill 0 -60 32 63 -46 47 minecraft:air");
+         server(world, "fill 0 -60 48 63 -46 63 minecraft:air");
+
          // Gegner, der nicht hochfliegt: einmal nie, einmal erst nach dem zweiten Schlag.
          for (int run = 0; run < 4; run++) {
             Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
@@ -1141,7 +1184,13 @@ public final class SpielTest implements FabricClientGameTest {
       var me = server.method_3760().method_14571().get(0);
       for (var entity : world.method_27909()) {
          if (!(entity instanceof net.minecraft.class_1642 zombie)) continue;
-         double dx = me.method_23317() - zombie.method_23317(), dy = me.method_23318() + 0.9 - zombie.method_23318() - 1.0, dz = me.method_23321() - zombie.method_23321(), flat = Math.max(0.01, Math.hypot(dx, dz));
+         double dx = me.method_23317() - zombie.method_23317(), dy = me.method_23318() + 0.9 - zombie.method_23318() - 1.0, dz = me.method_23321() - zombie.method_23321();
+         // Er lenkt gegen: zielt so, dass seine Flugrichtung auf mich zeigt, nicht nur sein Blick.
+         double gap = Math.max(0.01, Math.sqrt(dx * dx + dy * dy + dz * dz)), now = Math.max(0.01, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+         dx = dx / gap * 4.0 - v[0] / now * 3.0;
+         dy = dy / gap * 4.0 - v[1] / now * 3.0;
+         dz = dz / gap * 4.0 - v[2] / now * 3.0;
+         double flat = Math.max(0.01, Math.hypot(dx, dz));
          float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float)-Math.toDegrees(Math.atan2(dy, flat));
          zombie.method_36456(yaw);
          zombie.method_5847(yaw);

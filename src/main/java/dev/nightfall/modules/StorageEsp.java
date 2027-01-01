@@ -93,7 +93,7 @@ public class StorageEsp extends EspBase {
    }
 
    /** Eine gezeichnete Form aus einem oder mehreren Lagern. */
-   private record Shape(EspShape form, int rgb, boolean loaded) {
+   private record Shape(EspShape form, int rgb, boolean loaded, Group group) {
    }
 
    private static final int MAX_BOXES = 2500;
@@ -446,11 +446,17 @@ public class StorageEsp extends EspBase {
          for (Shown first : found) {
             if (!done.add(first)) continue;
             List<class_238> boxes = new ArrayList<>();
+            Group group = new Group();
+            group.id = Long.MAX_VALUE;
+            group.loaded = first.loaded();
             Map<Integer, Integer> colors = new HashMap<>();
             ArrayDeque<Shown> queue = new ArrayDeque<>(List.of(first));
             while (!queue.isEmpty()) {
                Shown shown = queue.poll();
                boxes.add(shown.entry().box());
+               group.boxes.add(shown.entry().box());
+               group.counts.merge(shown.entry().kind(), shown.entry().large() ? 2 : 1, Integer::sum);
+               group.id = Math.min(group.id, shown.entry().pos());
                colors.merge(this.colorOf(shown.entry()), 1, Integer::sum);
                if (!this.together.get() || boxes.size() > 400) continue;
                for (long cell : cellsOf(shown.entry())) for (class_2350 side : class_2350.values()) {
@@ -460,7 +466,9 @@ public class StorageEsp extends EspBase {
                }
             }
             int rgb = colors.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey();
-            this.merged.add(new Shape(EspShape.union(boxes), rgb, first.loaded()));
+            EspShape form = EspShape.union(boxes);
+            group.bounds = form.bounds;
+            this.merged.add(new Shape(form, rgb, first.loaded(), group));
          }
       }
       // Von hinten nach vorne, damit nahe Boxen ueber fernen liegen.
@@ -507,7 +515,11 @@ public class StorageEsp extends EspBase {
       // Nur ein Schild: das der Box, auf die das Crosshair am genauesten zeigt. Geht auch weit weg und durch Waende.
       Group aimed = null;
       double best = Double.MAX_VALUE;
-      for (Group group : this.groups) {
+      boolean single = !this.signs.is("Immer");
+      List<Group> candidates = single ? new ArrayList<>() : this.groups;
+      // Beim Anschauen zaehlt genau die eine verbundene Box, nicht alles, was in der Naehe steht.
+      if (single) for (Shape shape : this.shapes) candidates.add(shape.group());
+      for (Group group : candidates) {
          if (EspShape.lookedAt(group.bounds) < 0.0) continue;
          for (class_238 box : group.boxes) {
             double off = EspShape.lookedAt(box);

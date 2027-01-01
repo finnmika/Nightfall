@@ -11,6 +11,8 @@ public final class ChunkResult {
    public ChunkResult.Status status = ChunkResult.Status.CLEAN;
    public long foundAtMillis;
    public long lastScanTick;
+   /** Keine Basis, sondern Spuren von Spielern. */
+   public boolean activity;
    public final List<String> reasons = new ArrayList<>();
    /** Diagnostic captured when a previously SUS chunk is reclassified as CLEAN. */
    public String lastFalsePositiveAnalysis;

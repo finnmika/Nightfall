@@ -53,6 +53,8 @@ import net.minecraft.class_8887;
 
 public class BaseFinder extends Module {
    private final BoolSetting hugo = this.add(new BoolSetting("Hugo-Modus (Fake-Basen ausblenden)", true));
+   private final BoolSetting playerActivity = this.add(new BoolSetting("Spieler-Aktivität suchen (nur ohne Hugo-Modus)", true));
+   private final NumberSetting activityScore = this.add(new NumberSetting("Aktivität ab Score", 5.0, 1.0, 20.0, 0.5));
    private final NumberSetting fakeCopies = this.add(new NumberSetting("Fake ab so vielen gleichen Basen", 3.0, 2.0, 10.0, 1.0));
    private final NumberSetting fakeSimilarity = this.add(new NumberSetting("Gleich ab Ähnlichkeit (%)", 75.0, 50.0, 100.0, 5.0));
    private final NumberSetting range = this.add(new NumberSetting("Range (Chunks)", 32.0, 2.0, 64.0, 1.0));
@@ -91,6 +93,11 @@ public class BaseFinder extends Module {
    private final FakeBaseDetector fakes = new FakeBaseDetector();
    /** Neue Funde, die erst gemeldet werden, wenn die Fake-Pruefung sie gesehen hat. Wert: Durchgang, ab dem gemeldet wird. */
    private final Map<Long, Long> announce = new HashMap<>();
+   private final dev.nightfall.scanner.ActivityScanner activityScanner = new dev.nightfall.scanner.ActivityScanner();
+   /** Chunks mit Spuren von Spielern, die keine Basis sind. */
+   private final Map<Long, ChunkResult> activity = new HashMap<>();
+   private List<ChunkResult> shown = List.of();
+   private boolean activityBefore;
    private boolean hugoBefore = true;
    private boolean dirty = true;
    private boolean marksDirty;
@@ -117,7 +124,12 @@ public class BaseFinder extends Module {
    }
 
    public ChunkResult get(int cx, int cz) {
-      return this.results.get(key(cx, cz));
+      ChunkResult base = this.results.get(key(cx, cz));
+      if (this.watchesActivity() && (base == null || base.status == ChunkResult.Status.CLEAN)) {
+         ChunkResult traces = this.activity.get(key(cx, cz));
+         if (traces != null) return traces;
+      }
+      return base;
    }
 
    /** Ohne Hugo-Modus gibt es keine Fake-Basen, dann wird alles gezeigt. */
@@ -136,12 +148,44 @@ public class BaseFinder extends Module {
    /** Alle Funde, auch die, die als Fake ausgeblendet sind. */
    public List<ChunkResult> marksWithFakes() {
       List<ChunkResult> all = new ArrayList<>();
-      for (ChunkResult r : this.results.values()) if (r.status != ChunkResult.Status.CLEAN) all.add(r);
+      for (ChunkResult r : this.results()) if (r.status != ChunkResult.Status.CLEAN) all.add(r);
       return all;
    }
 
    public Collection<ChunkResult> results() {
-      return this.results.values();
+      return this.watchesActivity() ? this.shown : this.results.values();
+   }
+
+   private boolean watchesActivity() {
+      return this.playerActivity.get() && !this.hugo.get();
+   }
+
+   /** Sucht im geladenen Chunk nach Spuren von Spielern. */
+   private void scanActivity(class_638 w, class_2818 ch, int cx, int cz, long k) {
+      if (!this.watchesActivity()) return;
+      dev.nightfall.scanner.ActivityScanner.Activity found = this.activityScanner.scan(w, ch, cx, cz);
+      ChunkResult before = this.activity.get(k);
+      if (found.score() < this.activityScore.get()) {
+         if (before != null) {
+            this.activity.remove(k);
+            this.dirty = true;
+         }
+         return;
+      }
+      ChunkResult now = before != null ? before : new ChunkResult(cx, cz);
+      now.activity = true;
+      now.status = ChunkResult.Status.SUS;
+      now.score = found.score();
+      now.lastScanTick = this.tick;
+      now.reasons.clear();
+      now.reasons.addAll(found.reasons());
+      this.dirty = true;
+      if (before != null) return;
+      now.foundAtMillis = System.currentTimeMillis();
+      this.activity.put(k, now);
+      ChunkResult base = this.results.get(k);
+      if (this.chat.get() && (base == null || base.status != ChunkResult.Status.SUS))
+         this.say("Spieler-Aktivität " + cx + "," + cz + " (Block " + now.blockX() + ", " + now.blockZ() + ") Score " + fmt(now.score) + " - " + String.join(", ", now.reasons));
    }
 
    public List<ChunkResult> suspects() {
@@ -208,6 +252,8 @@ public class BaseFinder extends Module {
 
    private void clearData() {
       this.results.clear();
+      this.activity.clear();
+      this.shown = List.of();
       this.queue.clear();
       this.top.clear();
       this.marks.clear();
@@ -635,6 +681,7 @@ public class BaseFinder extends Module {
          if (old == null) {
             this.results.put(k, res);
          }
+         this.scanActivity(w, ch, cx, cz, k);
       }
    }
 
@@ -761,6 +808,13 @@ public class BaseFinder extends Module {
          this.hugoBefore = on;
          this.dirty = true;
       }
+      if (this.watchesActivity() != this.activityBefore) {
+         this.activityBefore = this.watchesActivity();
+         this.dirty = true;
+         // Gerade eingeschaltet: alles noch einmal durchgehen.
+         if (this.activityBefore) for (ChunkResult r : this.results.values()) r.lastScanTick = 0L;
+      }
+      if (this.activityBefore && this.tick % 20L == 0L) this.activityScanner.readEntities(w);
       if (on) {
          this.fakes.configure(this.fakeCopies.getInt(), this.fakeSimilarity.get() / 100.0);
          this.fakes.tick(w, pcx, pcz, this.range.getInt(), this.tick);
@@ -913,6 +967,18 @@ public class BaseFinder extends Module {
             this.top.add(r);
             this.marks.add(r);
          } else if (r.status == ChunkResult.Status.GONE) {
+            this.marks.add(r);
+         }
+      }
+
+      if (this.watchesActivity()) {
+         this.shown = new ArrayList<>();
+         for (ChunkResult r : this.results.values()) if (r.status != ChunkResult.Status.CLEAN || !this.activity.containsKey(key(r.cx, r.cz))) this.shown.add(r);
+         for (ChunkResult r : this.activity.values()) {
+            ChunkResult base = this.results.get(key(r.cx, r.cz));
+            if (base != null && base.status != ChunkResult.Status.CLEAN) continue;
+            this.shown.add(r);
+            this.top.add(r);
             this.marks.add(r);
          }
       }

@@ -155,6 +155,7 @@ public final class ModuleManager {
       MODULES.add(new SpotifyLyricsHud());
       MODULES.add(new WorldLyrics());
       MODULES.add(new StorageEsp());
+      MODULES.add(new dev.nightfall.modules.ClusterEsp());
       MODULES.add(new HugosmpStorageEsp());
       MODULES.add(new ParticleTrail());
       MODULES.add(new Trail());

@@ -60,6 +60,7 @@ public final class ChunkEsp extends Module {
    private final BoolSetting showTicks = this.add(new BoolSetting("Radar-Markierungen", true));
    private final NumberSetting pulseSpeed = this.add(new NumberSetting("Puls-Geschwindigkeit", 1.0, 0.0, 10.0, 0.1));
    private final ColorSetting susColor = this.add(new ColorSetting("SUS-Farbe", -6588939));
+   private final ColorSetting activityColor = this.add(new ColorSetting("Spieler-Aktivität-Farbe", 0x3DB8FF));
    private final ColorSetting goneColor = this.add(new ColorSetting("SUS-WEG-Farbe", -12351783));
    private final ColorSetting favoriteColor = this.add(new ColorSetting("Favoriten-Farbe", -14246));
    private final BoolSetting showScore = this.add(new BoolSetting("Score anzeigen", true));
@@ -230,7 +231,7 @@ public final class ChunkEsp extends Module {
             if (!this.showFake.get()) continue;
             color = this.fakeColor.rgb();
          } else if (result.status == ChunkResult.Status.SUS) {
-            color = this.showFavorites.get() && ChunkFavorites.isFavorite(result.cx, result.cz) ? this.favoriteColor.rgb() : this.susColor.rgb();
+            color = this.showFavorites.get() && ChunkFavorites.isFavorite(result.cx, result.cz) ? this.favoriteColor.rgb() : result.activity ? this.activityColor.rgb() : this.susColor.rgb();
          } else if (result.status == ChunkResult.Status.GONE && this.showGone.get()) {
             color = this.goneColor.rgb();
          } else {
