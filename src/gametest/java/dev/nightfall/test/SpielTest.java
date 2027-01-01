@@ -138,14 +138,14 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
          // ObsidianBox, wenn Stellen nicht erreichbar sind: zu weit weg, dann Gegner auf einem Podest.
-         for (int run = 0; run < 6; run++) {
+         for (int run = 0; run < 11; run++) {
             SETZEN.clear();
             set(ObiTrapBot.class, "Wenn ein Block nicht geht", run == 2 ? "Nur hüpfen" : "Hüpfen und hinlaufen");
             server(world, "kill @e[type=minecraft:zombie]");
             server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
             if (run == 1 || run == 2) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
             server(world, "summon minecraft:zombie " + (run == 5 ? "10.0 " : "9.5 ") + (run == 1 || run == 2 ? "-58" : "-60") + (run == 5 ? " 14.0" : " 13.5") + " {NoAI:1b}");
-            server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10"}[run]);
+            server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10", "9.5 -60 11.8 0 10", "9.5 -60 12.1 0 10", "8.2 -60 12.2 -45 10", "9.5 -60 11.5 0 10", "9.5 -60 12.3 0 10"}[run]);
             context.waitTicks(10);
             server(world, "clear @a");
             server(world, "give @a minecraft:obsidian 64");
@@ -174,9 +174,9 @@ public final class SpielTest implements FabricClientGameTest {
                   for (var cell : in) for (var side : net.minecraft.class_2350.values())
                      if (!in.contains(cell.method_10093(side)) && mc.field_1687.method_8320(cell.method_10093(side)).method_26215()) gaps++;
                }
-               return gaps + " Luecken, " + walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
+               return gaps + " Luecken, " + walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0 + (mc.field_1687.method_8320(mc.field_1724.method_24515().method_10086(2)).method_26215() ? ", ich bin FREI" : ", ich bin MIT DRIN");
             });
-            say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
+            say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken", "Abstand 1.7, ich halb im Wandplatz", "Abstand 1.4, ich im Wandplatz", "schraeg 1.8", "Abstand 2.0", "Abstand 1.2"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
                + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);
             for (String line : java.util.List.copyOf(SETZEN)) say("  Box gesetzt: " + line);
             SETZEN.clear();

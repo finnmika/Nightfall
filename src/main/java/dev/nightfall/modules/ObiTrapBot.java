@@ -38,7 +38,7 @@ import net.minecraft.class_746;
  * Schliesst das Ziel so eng wie moeglich in Obsidian ein.
  *
  * Innenraum = genau die Bloecke, in denen das Ziel steht (im Idealfall 1 x 2).
- * Steht man selbst direkt daneben, gehoert der eigene Platz mit zum Innenraum.
+ * Steht man selbst beim Start direkt daneben, gehoert der eigene Platz mit zum Innenraum. Sonst ist nur der eine Gegner drin.
  * Gebaut werden nur Bloecke, die mit einer Flaeche an den Innenraum grenzen; Kanten und Ecken bleiben frei.
  */
 public final class ObiTrapBot extends Module {
@@ -57,7 +57,12 @@ public final class ObiTrapBot extends Module {
    private final BoolSetting stayOn = this.add(new BoolSetting("Danach angeschaltet lassen", false));
    private final NumberSetting timeout = this.add(new NumberSetting("Abbruch nach (Sek.)", 8.0, 2.0, 60.0, 1.0));
 
+   /** Mitte zu Mitte. Nebeneinander sind es 1,0; der Rest ist Spielraum, weil man selten genau mittig steht. */
+   private static final double CLOSE = 1.3;
+
    private class_1309 target;
+   /** Wird einmal entschieden, wenn der Bau beginnt. Wer draussen ist, wird danach nie mehr mit eingebaut. */
+   private Boolean together;
    private class_2338 aimedAt;
    private int aimTicks;
    private class_3965 aimedHit;
@@ -83,7 +88,7 @@ public final class ObiTrapBot extends Module {
    public int steps;
 
    public ObiTrapBot() {
-      super("ObsidianBox", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Stehst du direkt daneben, wirst du mit eingeboxt.", Category.COMBAT);
+      super("ObsidianBox", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Nur wenn du höchstens 1 Block daneben stehst, wirst du mit eingeboxt.", Category.COMBAT);
       AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
          if (this.isEnabled() && world.method_8608() && hand == class_1268.field_5808 && player == mc.field_1724
             && entity instanceof class_1309 living && !(entity instanceof class_1531)
@@ -107,6 +112,7 @@ public final class ObiTrapBot extends Module {
       if (this.previousSlot >= 0 && mc.field_1724 != null) InvUtil.press(this.previousSlot);
       this.previousSlot = -1;
       this.target = null;
+      this.together = null;
       this.aimedAt = null;
       this.aimedHit = null;
       this.webAimed = null;
@@ -160,7 +166,7 @@ public final class ObiTrapBot extends Module {
       }
       this.ticks++;
       if (this.ticks - this.lastProgress > this.timeout.getInt() * 20) {
-         this.finish("Abgebrochen: Box ließ sich nicht schließen");
+         this.finish(this.blocker() != null ? "Abgebrochen: " + this.blocker() + " steht im Weg" : "Abgebrochen: Box ließ sich nicht schließen");
          return;
       }
       if (this.wait > 0) {
@@ -196,6 +202,12 @@ public final class ObiTrapBot extends Module {
       boolean inHand = InvUtil.press(slot);
       if (!inHand && (!this.realLook.get() || this.aimedAt != null)) return;
 
+      // Stehe ich da, wo eine Wand hin muss, gehe ich zuerst raus, statt mich mit einzubauen.
+      if (this.aimedAt == null) {
+         List<class_2338> mine = this.blockedByMe(open, inside);
+         if (!mine.isEmpty() && this.move(mine, inside)) return;
+      }
+
       if (this.realLook.get()) {
          this.placeLooking(open, inside);
          return;
@@ -224,6 +236,39 @@ public final class ObiTrapBot extends Module {
          this.lastProgress = this.ticks;
          this.wait = this.delay.getInt();
       }
+   }
+
+   /** Wandplaetze, auf denen ich selbst stehe. Der unterste zuerst, der hat den Boden als Halt. */
+   private List<class_2338> blockedByMe(List<class_2338> open, Set<class_2338> inside) {
+      if (this.isTogether()) return List.of();
+      Set<class_2338> body = cells(mc.field_1724);
+      List<class_2338> mine = new ArrayList<>();
+      boolean within = false;
+      for (class_2338 p : body) within |= inside.contains(p);
+      for (class_2338 pos : open) if ((within || body.contains(pos)) && this.hasSupport(pos)) mine.add(pos);
+      return mine;
+   }
+
+   /** Name des Spielers, der auf einem Wandplatz steht, sonst null. */
+   private String blocker() {
+      Set<class_2338> walls = this.shell(this.interior());
+      for (class_1657 other : mc.field_1687.method_18456()) {
+         if (other == this.target || !other.method_5805() || other.method_7325()) continue;
+         for (class_2338 cell : cells(other)) if (walls.contains(cell) && this.replaceable(cell)) return other == mc.field_1724 ? "du" : other.method_5477().getString();
+      }
+      return null;
+   }
+
+   private double distanceToTarget() {
+      return Math.hypot(mc.field_1724.method_23317() - this.target.method_23317(), mc.field_1724.method_23321() - this.target.method_23321());
+   }
+
+   private boolean isTogether() {
+      if (this.together == null) this.together = this.includeSelf.get() && this.distanceToTarget() <= CLOSE
+         && Math.abs(mc.field_1724.method_23318() - this.target.method_23318()) < 1.5;
+      // Bin ich wieder weggegangen, wird nur noch der Gegner eingeboxt.
+      else if (this.together && this.distanceToTarget() > CLOSE + 0.6) this.together = false;
+      return this.together;
    }
 
    /** Schaut einen Block an, setzt ihn und nimmt dann den naechsten. */
@@ -379,8 +424,7 @@ public final class ObiTrapBot extends Module {
    private Plan findPlan(class_2338 pos, Set<class_2338> inside) {
       class_746 me = mc.field_1724;
       boolean mayJump = !this.help.is("Nur hinlaufen"), mayWalk = !this.help.is("Nur hüpfen");
-      boolean together = false;
-      for (class_2338 p : cells(me)) together |= inside.contains(p);
+      boolean together = this.isTogether();
       double eye = me.method_33571().field_1351 - me.method_23318();
       Set<class_2338> enemy = this.standing(this.target);
       List<double[]> spots = new ArrayList<>();
@@ -421,7 +465,8 @@ public final class ObiTrapBot extends Module {
       // Nicht dahin, wo noch eine Wand fehlt, und nicht so nah, dass ich selbst mit in die Box komme.
       if (mine.contains(pos)) return false;
       for (class_2338 wall : this.shell(inside)) if (mine.contains(wall)) return false;
-      return !this.includeSelf.get() || !beside(enemy, mine);
+      for (class_2338 cell : enemy) if (mine.contains(cell)) return false;
+      return true;
    }
 
    /** Gerader Weg ohne Hindernis und ohne Kante, ueber die man faellt. */
@@ -489,22 +534,11 @@ public final class ObiTrapBot extends Module {
    private Set<class_2338> interior() {
       Set<class_2338> inside = this.standing(this.target);
       Set<class_2338> self = this.standing(mc.field_1724);
-      boolean together = beside(inside, self) && this.includeSelf.get();
-      if (together) {
+      if (this.isTogether() && beside(inside, self)) {
          inside.addAll(self);
          this.connect(inside, self);
       }
-      // Steht ein weiterer Spieler genau da, wo eine Wand hin muss, geht es nur mit ihm zusammen.
-      for (class_1657 other : mc.field_1687.method_18456()) {
-         if (other == mc.field_1724 || other == this.target || !other.method_5805() || other.method_7325()) continue;
-         Set<class_2338> body = cells(other);
-         for (class_2338 wall : this.shell(inside)) {
-            if (body.contains(wall)) {
-               inside.addAll(body);
-               break;
-            }
-         }
-      }
+      // Andere Spieler kommen nie mit hinein. Steht einer auf einem Wandplatz, kommt der Block, sobald er weg ist.
       return inside;
    }
 
