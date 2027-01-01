@@ -881,11 +881,11 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "kill @e[type=!minecraft:player]");
          server(world, "tp @a 40.5 -60 40.5 0 10");
          context.waitTicks(40);
-         String[] cases = {"nur Stein mit Hoehle", "Gang 1x3", "Treppe nach unten", "Schacht", "Cluster", "Seetang", "Items und Boot", "gesetzte Bloecke"};
-         for (int n = 0; n < cases.length; n++) {
+         String[] traceCases = {"nur Stein mit Hoehle", "Gang 1x3", "Treppe nach unten", "Schacht", "Cluster", "Seetang", "Items und Boot", "gesetzte Bloecke"};
+         for (int n = 0; n < traceCases.length; n++) {
             int ox = 16 * (n % 4), oz = 16 * (2 + n / 4);
-            String base = "fill " + ox + " -60 " + oz + " " + (ox + 15) + " -46 " + (oz + 15) + " minecraft:stone";
-            server(world, base);
+            String stone = "fill " + ox + " -60 " + oz + " " + (ox + 15) + " -46 " + (oz + 15) + " minecraft:stone";
+            server(world, stone);
             if (n == 0) server(world, "fill " + (ox + 3) + " -56 " + (oz + 3) + " " + (ox + 9) + " -52 " + (oz + 10) + " minecraft:air");
             if (n == 1) server(world, "fill " + (ox + 2) + " -55 " + (oz + 6) + " " + (ox + 13) + " -53 " + (oz + 6) + " minecraft:air");
             if (n == 2) for (int k = 0; k < 8; k++) server(world, "fill " + (ox + 3 + k) + " " + (-50 - k) + " " + (oz + 7) + " " + (ox + 3 + k) + " " + (-48 - k) + " " + (oz + 7) + " minecraft:air");
@@ -901,10 +901,10 @@ public final class SpielTest implements FabricClientGameTest {
          for (int round = 0; round < 2; round++) {
             set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", round == 0);
             context.waitTicks(200);
-            for (int n = 0; n < cases.length; n++) {
+            for (int n = 0; n < traceCases.length; n++) {
                int cx = n % 4, cz = 2 + n / 4;
                String found = context.computeOnClient(mc -> { var r = ModuleManager.get(BaseFinder.class).get(cx, cz); return r == null ? "nichts" : r.activity ? "AKTIVITAET " + Math.round(r.score * 10) / 10.0 + " " + r.reasons : "normal (" + r.status + ")"; });
-               say("Aktivitaet, Hugo " + (round == 0 ? "AN" : "AUS") + ", " + cases[n] + ": " + found);
+               say("Aktivitaet, Hugo " + (round == 0 ? "AN" : "AUS") + ", " + traceCases[n] + ": " + found);
             }
          }
          set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
