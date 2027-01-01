@@ -9,6 +9,7 @@ import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.scanner.ChunkResult;
+import dev.nightfall.scanner.FakeBaseDetector;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
 import dev.nightfall.util.Storage;
@@ -51,13 +52,14 @@ import net.minecraft.class_638;
 import net.minecraft.class_8887;
 
 public class BaseFinder extends Module {
+   private final BoolSetting hugo = this.add(new BoolSetting("Hugo-Modus (Fake-Basen ausblenden)", true));
+   private final NumberSetting fakeCopies = this.add(new NumberSetting("Fake ab so vielen gleichen Basen", 3.0, 2.0, 10.0, 1.0));
+   private final NumberSetting fakeSimilarity = this.add(new NumberSetting("Gleich ab Ähnlichkeit (%)", 75.0, 50.0, 100.0, 5.0));
    private final NumberSetting range = this.add(new NumberSetting("Range (Chunks)", 32.0, 2.0, 64.0, 1.0));
    private final NumberSetting budgetMs = this.add(new NumberSetting("Budget ms/Tick", 2.5, 0.2, 15.0, 0.1));
    private final NumberSetting rescan = this.add(new NumberSetting("Rescan (s)", 12.0, 2.0, 600.0, 1.0));
    private final NumberSetting threshold = this.add(new NumberSetting("Min Score", 8.0, 1.0, 300.0, 1.0));
    private final NumberSetting minSignals = this.add(new NumberSetting("Min. Signaltypen", 2.0, 1.0, 10.0, 1.0));
-   private final BoolSetting detectRepeatedSusScores = this.add(new BoolSetting("Gleiche SUS-Scores auf FakeBase pruefen", true));
-   private final NumberSetting minRepeatedSusScores = this.add(new NumberSetting("Min. gleiche SUS-Chunks", 4.0, 3.0, 12.0, 1.0));
    private final NumberSetting wStorage = this.add(new NumberSetting("Gewicht Storage", 1.0, 0.1, 5.0, 0.1));
    private final NumberSetting wChestPenalty = this.add(new NumberSetting("Gewicht Kisten-Abzug", 0.25, 0.0, 5.0, 0.1));
    private final NumberSetting wHopper = this.add(new NumberSetting("Gewicht Hopper", 1.5, 0.1, 5.0, 0.1));
@@ -66,8 +68,6 @@ public class BaseFinder extends Module {
    private final NumberSetting wSpawner = this.add(new NumberSetting("Gewicht Spawner", 2.0, 0.1, 10.0, 0.1));
    private final BoolSetting detectSpawners = this.add(new BoolSetting("Mob-Spawner erkennen", true));
    private final BoolSetting detectMobClusters = this.add(new BoolSetting("Mob-Cluster erkennen", true));
-   private final BoolSetting detectBuildBlockPatterns = this.add(new BoolSetting("Gebautes Blockmuster als FakeBase erkennen", true));
-   private final NumberSetting minBuildPatternBlocks = this.add(new NumberSetting("Min. Baubloecke fuer Muster", 24.0, 8.0, 256.0, 1.0));
    private final NumberSetting wRotatedDeepslate = this.add(new NumberSetting("Gewicht Rotated Deepslate", 1.0, 0.0, 6.0, 0.1));
    private final NumberSetting wLightSources = this.add(new NumberSetting("Gewicht Lichtquellen", 0.8, 0.0, 6.0, 0.1));
    private final NumberSetting wRedstonePattern = this.add(new NumberSetting("Gewicht Redstone-Muster", 1.0, 0.0, 6.0, 0.1));
@@ -84,17 +84,14 @@ public class BaseFinder extends Module {
    private static final Gson GSON = new Gson();
    private static final Map<class_2248, String> BLOCK_NAME_CACHE = new HashMap<>();
    private static final Type MARK_LIST = (new TypeToken<List<BaseFinder.Mark>>() {}).getType();
-   private static final Type FAKE_LIST = (new TypeToken<List<BaseFinder.FakePattern>>() {}).getType();
    private final Map<Long, ChunkResult> results = new HashMap<>();
    private final ArrayDeque<Long> queue = new ArrayDeque<>();
    private final List<ChunkResult> top = new ArrayList<>();
    private final List<ChunkResult> marks = new ArrayList<>();
-   private final List<FakePattern> fakePatterns = new ArrayList<>();
-   private final Set<String> suppressedFakeLocations = new HashSet<>();
-   private final Set<String> confirmedFakeLocations = new HashSet<>();
-   private final Map<ScorePatternKey, FakePattern> scorePatternIndex = new HashMap<>();
-   private final Map<String, FakePattern> buildPatternIndex = new HashMap<>();
-   private boolean fakePatternsDirty;
+   private final FakeBaseDetector fakes = new FakeBaseDetector();
+   /** Neue Funde, die erst gemeldet werden, wenn die Fake-Pruefung sie gesehen hat. Wert: Durchgang, ab dem gemeldet wird. */
+   private final Map<Long, Long> announce = new HashMap<>();
+   private boolean hugoBefore = true;
    private boolean dirty = true;
    private boolean marksDirty;
    private class_638 lastWorld;
@@ -123,29 +120,24 @@ public class BaseFinder extends Module {
       return this.results.get(key(cx, cz));
    }
 
+   /** Ohne Hugo-Modus gibt es keine Fake-Basen, dann wird alles gezeigt. */
    public boolean isFakeChunk(int cx, int cz) {
-      return this.isSuppressedChunk(cx, cz, true);
+      return this.hugo.get() && (WaypointManager.isFakeBaseChunk(Storage.dim(), cx, cz) || this.fakes.isFake(cx, cz));
    }
 
-   /**
-    * Returns true when the chunk is already classified as a fake-base/decoy
-    * location. StorageESP must use this broader classification than the
-    * three-hit confirmation used for the public fake marker.
-    */
    public boolean isSuppressedChunk(int cx, int cz) {
-      return this.isSuppressedChunk(cx, cz, false);
+      return this.isFakeChunk(cx, cz);
    }
 
-   private boolean isSuppressedChunk(int cx, int cz, boolean requireConfirmedPattern) {
-      // O(1) lookup: do not walk every waypoint for every ESP target.
-      if (WaypointManager.isFakeBaseChunk(Storage.dim(), cx, cz)) return true;
+   public FakeBaseDetector fakes() {
+      return this.fakes;
+   }
 
-      if (this.ctxKey == null) return false;
-
-      String location = cx + "," + cz;
-      return requireConfirmedPattern
-         ? this.confirmedFakeLocations.contains(location)
-         : this.suppressedFakeLocations.contains(location);
+   /** Alle Funde, auch die, die als Fake ausgeblendet sind. */
+   public List<ChunkResult> marksWithFakes() {
+      List<ChunkResult> all = new ArrayList<>();
+      for (ChunkResult r : this.results.values()) if (r.status != ChunkResult.Status.CLEAN) all.add(r);
+      return all;
    }
 
    public Collection<ChunkResult> results() {
@@ -204,9 +196,7 @@ public class BaseFinder extends Module {
       this.saveMarks();
       this.saveFakePatterns();
       this.clearData();
-      this.fakePatterns.clear();
-      this.clearFakePatternIndexes();
-      this.fakePatternsDirty = false;
+      this.fakes.clear();
       this.lastWorld = null;
       this.ctxKey = null;
    }
@@ -228,6 +218,7 @@ public class BaseFinder extends Module {
       this.lastScanned = 0;
       this.lastScanNanos = 0L;
       this.mobClusterMaxByChunk.clear();
+      this.announce.clear();
    }
 
    public void clearMarks() {
@@ -238,8 +229,7 @@ public class BaseFinder extends Module {
 
    @Override
    protected void onDisable() {
-      // Keep the confirmed fake-base signatures in memory so StorageESP can
-      // continue filtering them even when the scanner itself is toggled off.
+      // Erkannte Fake-Basen bleiben im Speicher, damit StorageESP sie weiter ausblenden kann.
       this.saveMarks();
       this.saveFakePatterns();
       this.clearData();
@@ -254,12 +244,9 @@ public class BaseFinder extends Module {
             this.saveMarks();
             this.saveFakePatterns();
             this.clearData();
-            this.fakePatterns.clear();
-            this.clearFakePatternIndexes();
-            this.fakePatternsDirty = false;
             this.lastWorld = w;
             this.ctxKey = Storage.server() + "_" + Storage.dim();
-            this.loadFakePatterns();
+            this.fakes.load(this.fakesFile());
             this.loadMarks();
          }
 
@@ -290,6 +277,7 @@ public class BaseFinder extends Module {
 
             this.lastScanNanos = System.nanoTime() - start;
             this.lastScanned = n;
+            this.updateFakes(w, pcx, pcz);
             if (this.dirty) {
                this.rebuildLists();
             }
@@ -298,7 +286,7 @@ public class BaseFinder extends Module {
 
          // Batch synchronous JSON writes rather than writing for every matched chunk.
          if (this.marksDirty && this.tick % 100L == 0L) this.saveMarks();
-         if (this.fakePatternsDirty && this.tick % 100L == 0L) this.saveFakePatterns();
+         if (this.tick % 600L == 0L) this.saveFakePatterns();
       }
    }
 
@@ -338,20 +326,9 @@ public class BaseFinder extends Module {
       int cx = (int)k;
       int cz = (int)(k >> 32);
       class_2818 ch = w.method_2935().method_21730(cx, cz);
-      if (this.isSuppressedChunk(cx, cz)) {
-         ChunkResult ignored = this.results.get(k);
-         if (ignored != null) {
-            ignored.status = ChunkResult.Status.CLEAN;
-            ignored.reasons.clear();
-         }
-         this.dirty = true;
-         this.marksDirty = true;
-         return;
-      }
       if (ch != null) {
          int storage = 0;
          int chest = 0;
-         List<String> chestPositions = new ArrayList<>();
          int shulker = 0;
          int hopper = 0;
          int furnace = 0;
@@ -363,7 +340,6 @@ public class BaseFinder extends Module {
          int farmBlocks = 0;
          int craftedBuildBlocks = 0;
          Map<Integer, Integer> buildCells = new HashMap<>();
-         Map<String, Integer> buildBlockTypes = new HashMap<>();
          int buddingAmethyst = 0;
          int amethystClusters = 0;
          int geodeShell = 0;
@@ -375,11 +351,6 @@ public class BaseFinder extends Module {
             if (be instanceof class_2595) {
                chest++;
                dense = true;
-               chestPositions.add(
-                  (be.method_11016().method_10263() & 15) + ","
-                     + be.method_11016().method_10264() + ","
-                     + (be.method_11016().method_10260() & 15)
-               );
             } else if (be instanceof class_3719) {
                storage++;
                dense = true;
@@ -403,35 +374,6 @@ public class BaseFinder extends Module {
                int py = be.method_11016().method_10264();
                cells.merge(px >> 2 | pz >> 2 << 2 | (py >> 2) + 32 << 4, 1, Integer::sum);
             }
-         }
-
-         // Check known layouts before allocating section buffers and scanning every block.
-         boolean knownFakeBase = chestPositions.size() >= 2
-            && this.isRepeatedFakePattern(
-               chestPositions, false, storage, chest, shulker, hopper, furnace, redstone, spawner,
-               cx, cz, this.isMoreThan50BlocksAway(cx, cz)
-            );
-         if (knownFakeBase) {
-            ChunkResult known = this.results.get(k);
-            if (known == null) {
-               known = new ChunkResult(cx, cz);
-               this.results.put(k, known);
-            }
-            if (known.status == ChunkResult.Status.SUS) {
-               this.recordFalsePositive(
-                  known,
-                  "Bekanntes Fake-Base-Kistenmuster vor Vollscan erkannt",
-                  known.score,
-                  known.reasons,
-                  "Gespeicherter Kisten-Fingerprint bereits anhand der Block-Entities erkannt; Vollscan uebersprungen."
-               );
-            }
-            known.status = ChunkResult.Status.CLEAN;
-            known.lastScanTick = this.tick;
-            known.reasons.clear();
-            this.dirty = true;
-            this.marksDirty = true;
-            return;
          }
 
          class_2826[] sections = ch.method_12006();
@@ -479,14 +421,10 @@ public class BaseFinder extends Module {
                         farmBlocks++;
                      }
 
-                     // The server can stream a decoy/fake dimension layer above Y=33.
-                     // Only learn build fingerprints below that boundary; this includes
-                     // legitimate underground bases at negative Y and prevents the upper
-                     // fake layer from contaminating the real-world pattern database.
+                     // Nur unterirdische Bauten zaehlen, oben stehen zu viele natuerliche Bloecke.
                      int worldY = w.method_31607() + (sectionIndex << 4) + y;
                      if (worldY < 33 && isCraftedBuildingBlock(blockName)) {
                         craftedBuildBlocks++;
-                        buildBlockTypes.merge(blockName, 1, Integer::sum);
                         int bx = x >> 2;
                         int bz = z >> 2;
                         int by = Math.floorDiv(worldY, 4);
@@ -538,32 +476,6 @@ public class BaseFinder extends Module {
          }
          for (int v : buildCells.values()) {
             maxBuildCell = Math.max(maxBuildCell, v);
-         }
-
-         // Repeated crafted-block signatures can identify decoy builds even
-         // when they contain no chests, barrels, or other storage block entities.
-         if (this.detectBuildBlockPatterns.get()
-            && this.isRepeatedBuildBlockPattern(buildBlockTypes, craftedBuildBlocks, maxBuildCell, cx, cz)) {
-            ChunkResult fake = this.results.get(k);
-            if (fake == null) {
-               fake = new ChunkResult(cx, cz);
-               this.results.put(k, fake);
-            }
-            if (fake.status == ChunkResult.Status.SUS) {
-               this.recordFalsePositive(
-                  fake,
-                  "Wiederholtes gebautes Blockmuster als FakeBase erkannt",
-                  fake.score,
-                  fake.reasons,
-                  "Wiederkehrende Signatur aus Baublock-IDs und Mengen wurde bestaetigt."
-               );
-            }
-            fake.status = ChunkResult.Status.CLEAN;
-            fake.lastScanTick = this.tick;
-            fake.reasons.clear();
-            this.dirty = true;
-            this.marksDirty = true;
-            return;
          }
 
          double cluster = maxCell >= 8 ? (maxCell - 7) * this.wCluster.get() : 0.0;
@@ -692,88 +604,13 @@ public class BaseFinder extends Module {
             res.reasons.add("Umfeld-Hinweise (gedeckelter Zusatzbonus +" + fmt(softHintBonus) + ")");
          }
 
-         // Chest layout is the primary fake-base fingerprint. Auxiliary block
-         // signals are required to learn a new fingerprint, but a damaged chunk
-         // can still match an already confirmed chest pattern after those blocks
-         // have been removed.
-         chestPositions.sort(String::compareTo);
-         int fakeSignalKinds = (storage > 0 || chest > 0 || shulker > 0 ? 1 : 0)
-            + (hopper > 0 ? 1 : 0)
-            + (furnace > 0 ? 1 : 0)
-            + (redstone > 0 ? 1 : 0)
-            + (spawner > 0 ? 1 : 0)
-            + (tunnelRuns > 0 ? 1 : 0)
-            + (sculk >= 3 && !geodeSignature ? 1 : 0)
-            + (lightSources >= 4 ? 1 : 0)
-            + (redstoneBlocks >= 5 ? 1 : 0)
-            + (farmBlocks >= 12 ? 1 : 0)
-            + (rotatedDeepslate >= 3 ? 1 : 0)
-            + (amethystScore > 0.0 && !geodeSignature ? 1 : 0);
-         boolean mayLearnPattern = chestPositions.size() >= 2
-            && signalKinds >= this.minSignals.getInt()
-            && fakeSignalKinds >= 2;
-         boolean repeatedFakePattern = chestPositions.size() >= 2
-            && this.isRepeatedFakePattern(
-               chestPositions, mayLearnPattern, storage, chest, shulker, hopper, furnace, redstone, spawner,
-               cx, cz, this.isMoreThan50BlocksAway(cx, cz)
-            );
-         boolean susQualified = score >= this.threshold.get()
-            && storageSignal && signalKinds >= this.minSignals.getInt();
-         boolean repeatedSusScorePattern = !repeatedFakePattern
-            && this.isRepeatedFakeScorePattern(
-               score, storage, chest, shulker, hopper, furnace, redstone, spawner,
-               cx, cz, susQualified
-            );
-
-         if (repeatedFakePattern || repeatedSusScorePattern) {
-            if (prev == ChunkResult.Status.SUS) {
-               this.recordFalsePositive(
-                  res,
-                  repeatedSusScorePattern
-                     ? "Wiederholtes identisches SUS-Score-/Signal-Muster erkannt"
-                     : "Bekanntes Fake-Base-Kistenmuster erkannt",
-                  score,
-                  res.reasons,
-                  repeatedSusScorePattern
-                     ? "Mehrere Chunks besitzen denselben angezeigten SUS-Score und dieselbe Storage-/Technik-Signatur. Das wiederholte Muster wurde als FakeBase bestaetigt."
-                     : "Der Chunk wurde zuerst als SUS eingestuft, spaeter aber dem gespeicherten Kistenmuster einer Fake-Base zugeordnet."
-               );
-            } else if (repeatedSusScorePattern) {
-               res.lastFalsePositiveAnalysis = "Wiederholtes identisches SUS-Score-/Signal-Muster erkannt";
-               res.lastFalsePositiveScore = score;
-               res.lastFalsePositiveReasons.clear();
-               res.lastFalsePositiveReasons.addAll(res.reasons);
-            }
-            res.status = ChunkResult.Status.CLEAN;
-            res.reasons.clear();
-            this.dirty = true;
-            this.marksDirty = true;
-         } else if (score >= this.threshold.get() && storageSignal && signalKinds >= this.minSignals.getInt()) {
+         if (score >= this.threshold.get() && storageSignal && signalKinds >= this.minSignals.getInt()) {
             res.status = ChunkResult.Status.SUS;
             if (prev != ChunkResult.Status.SUS) {
                res.foundAtMillis = System.currentTimeMillis();
                this.dirty = true;
                this.marksDirty = true;
-               if (this.chat.get() && mc.field_1724 != null) {
-                  mc.field_1724
-                     .method_7353(
-                        class_2561.method_43470(
-                           "[Nightfall] SUS Chunk "
-                              + cx
-                              + ","
-                              + cz
-                              + " (Block "
-                              + res.blockX()
-                              + ", "
-                              + res.blockZ()
-                              + ") Score "
-                              + fmt(score)
-                              + " - "
-                              + String.join(", ", res.reasons)
-                        ),
-                        false
-                     );
-               }
+               if (this.chat.get()) this.announce.put(k, this.fakes.rounds() + 2L);
             }
          } else if (prev != ChunkResult.Status.SUS && prev != ChunkResult.Status.GONE) {
             res.status = ChunkResult.Status.CLEAN;
@@ -917,441 +754,41 @@ public class BaseFinder extends Module {
       }
    }
 
-   private boolean isRepeatedFakePattern(
-      List<String> chestPositions, boolean mayLearnPattern,
-      int storage, int chest, int shulker, int hopper, int furnace, int redstone, int spawner,
-      int cx, int cz, boolean distantMatch
-   ) {
-      String location = cx + "," + cz;
-      Set<ChestPoint> currentChestPoints = parseChestPoints(chestPositions);
-      boolean foundExisting = false;
-
-      for (FakePattern pattern : this.fakePatterns) {
-         if (pattern == null || pattern.version < 4 || pattern.scoreFingerprint
-            || pattern.chestPositions == null || !matchesChestPattern(pattern, currentChestPoints)) {
-            continue;
-         }
-
-         // A damaged copy may lose storage blocks, but it must not contain
-         // extra block-entity signals that were absent from the saved template.
-         if (!notMoreThan(pattern.storage, storage)
-            || !notMoreThan(pattern.shulker, shulker)
-            || !notMoreThan(pattern.hopper, hopper)
-            || !notMoreThan(pattern.furnace, furnace)
-            || !notMoreThan(pattern.redstone, redstone)
-            || !notMoreThan(pattern.spawner, spawner)) {
-            continue;
-         }
-
-         int knownSignalCount = pattern.storage + pattern.chest + pattern.shulker
-            + pattern.hopper + pattern.furnace + pattern.redstone + pattern.spawner;
-         int currentSignalCount = storage + chest + shulker + hopper + furnace + redstone + spawner;
-         int minimumSignalsRemaining = Math.max(2, (int)Math.ceil(knownSignalCount * 0.5));
-         if (currentSignalCount < minimumSignalsRemaining) continue;
-
-         foundExisting = true;
-         if (pattern.seenChunks == null) pattern.seenChunks = new ArrayList<>();
-         boolean patternChanged = false;
-         if (!pattern.seenChunks.contains(location)) {
-            pattern.seenChunks.add(location);
-            patternChanged = true;
-         }
-
-         // A distant matching layout confirms the decoy immediately; nearby copies
-         // use the three-occurrence fallback. Both paths retain the known fingerprint.
-         if ((distantMatch || pattern.seenChunks.size() >= 3) && !pattern.confirmed) {
-            pattern.confirmed = true;
-            patternChanged = true;
-         }
-
-         if (patternChanged) {
-            this.fakePatternsDirty = true;
-            this.indexFakePatternLocations(pattern);
-         }
-
-         if (pattern.confirmed) {
-            for (String seen : pattern.seenChunks) {
-               String[] parts = seen.split(",");
-               if (parts.length != 2) continue;
-               try {
-                  ChunkResult previous = this.results.get(key(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])));
-                  if (previous != null) {
-                     if (previous.status == ChunkResult.Status.SUS) {
-                        previous.lastFalsePositiveAnalysis = "Bekanntes Fake-Base-Kistenmuster erkannt";
-                        previous.lastFalsePositiveScore = previous.score;
-                        previous.lastFalsePositiveReasons.clear();
-                        previous.lastFalsePositiveReasons.addAll(previous.reasons);
-                     }
-                     previous.status = ChunkResult.Status.CLEAN;
-                     previous.reasons.clear();
-                  }
-               } catch (NumberFormatException ignored) {
-               }
-            }
-            this.dirty = true;
-            this.marksDirty = true;
-            return true;
-         }
-      }
-
-      // A known but not-yet-confirmed template keeps collecting occurrences;
-      // do not learn a duplicate template for the same layout.
-      if (foundExisting || !mayLearnPattern) return false;
-
-      FakePattern learned = new FakePattern();
-      learned.version = 4;
-      learned.storage = storage;
-      learned.chest = chest;
-      learned.shulker = shulker;
-      learned.hopper = hopper;
-      learned.furnace = furnace;
-      learned.redstone = redstone;
-      learned.spawner = spawner;
-      learned.chestPositions = new ArrayList<>(chestPositions);
-      learned.parsedChestPoints = new HashSet<>(currentChestPoints);
-      learned.seenChunks.add(location);
-      this.fakePatterns.add(learned);
-      this.indexFakePatternLocations(learned);
-
-      // Keep the local pattern database bounded. Rebuild indexes only on eviction.
-      if (this.fakePatterns.size() > 256) {
-         this.fakePatterns.remove(0);
-         this.rebuildFakePatternIndexes();
-      }
-      this.fakePatternsDirty = true;
-      return false;
-   }
-
-   /**
-    * A repeated displayed SUS score is only a trigger for a stricter check.
-    * The storage/automation block-entity counts must also match exactly across
-    * several distinct chunks, so a score collision alone never marks a fake base.
-    */
-   private boolean isRepeatedFakeScorePattern(
-      double score,
-      int storage, int chest, int shulker, int hopper, int furnace, int redstone, int spawner,
-      int cx, int cz, boolean eligible
-   ) {
-      if (!this.detectRepeatedSusScores.get() || !eligible) return false;
-
-      // Match the one-decimal value displayed by BaseFinder, not raw float bits.
-      int scoreTenths = (int)Math.round(score * 10.0);
-      String location = cx + "," + cz;
-      ScorePatternKey signature = new ScorePatternKey(
-         scoreTenths, storage, chest, shulker, hopper, furnace, redstone, spawner
-      );
-      FakePattern matching = this.scorePatternIndex.get(signature);
-
-      if (matching == null) {
-         FakePattern learned = new FakePattern();
-         learned.version = 5;
-         learned.scoreFingerprint = true;
-         learned.scoreTenths = scoreTenths;
-         learned.storage = storage;
-         learned.chest = chest;
-         learned.shulker = shulker;
-         learned.hopper = hopper;
-         learned.furnace = furnace;
-         learned.redstone = redstone;
-         learned.spawner = spawner;
-         learned.seenChunks.add(location);
-         this.fakePatterns.add(learned);
-         this.scorePatternIndex.put(signature, learned);
-         if (this.fakePatterns.size() > 256) {
-            this.fakePatterns.remove(0);
-            this.rebuildFakePatternIndexes();
-         }
-         this.fakePatternsDirty = true;
-         return false;
-      }
-
-      boolean changed = false;
-      if (matching.seenChunks == null) matching.seenChunks = new ArrayList<>();
-      if (!matching.seenChunks.contains(location)) {
-         matching.seenChunks.add(location);
-         changed = true;
-      }
-
-      boolean newlyConfirmed = false;
-      if (!matching.confirmed && matching.seenChunks.size() >= this.minRepeatedSusScores.getInt()) {
-         matching.confirmed = true;
-         changed = true;
-         newlyConfirmed = true;
-      }
-
-      if (changed) this.fakePatternsDirty = true;
-      if (matching.confirmed) this.indexFakePatternLocations(matching);
-      if (!matching.confirmed) return false;
-
-      // Remove prior copies from the SUS list but preserve the confirmed
-      // signature so future chunks with the same fingerprint are filtered too.
-      for (String seen : matching.seenChunks) {
-         String[] parts = seen.split(",");
-         if (parts.length != 2) continue;
-         try {
-            ChunkResult previous = this.results.get(key(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])));
-            if (previous != null) {
-               if (previous.status == ChunkResult.Status.SUS) {
-                  previous.lastFalsePositiveAnalysis =
-                     "Wiederholtes identisches SUS-Score-/Signal-Muster erkannt";
-                  previous.lastFalsePositiveScore = previous.score;
-                  previous.lastFalsePositiveReasons.clear();
-                  previous.lastFalsePositiveReasons.addAll(previous.reasons);
-               }
-               previous.status = ChunkResult.Status.CLEAN;
-               previous.reasons.clear();
-            }
-         } catch (NumberFormatException ignored) {
-         }
-      }
-
-      this.dirty = true;
-      this.marksDirty = true;
-      if (newlyConfirmed && this.chat.get() && mc.field_1724 != null) {
-         mc.field_1724.method_7353(
-            class_2561.method_43470(
-               "[Nightfall] FakeBase-Muster: " + matching.seenChunks.size()
-                  + " SUS-Chunks mit identischem Score " + fmt(score)
-                  + " und gleicher Storage-/Technik-Signatur erkannt."
-            ),
-            false
-         );
-      }
-      return true;
-   }
-
-   private boolean isRepeatedBuildBlockPattern(Map<String, Integer> blockTypes, int totalBlocks, int maxBuildCell, int cx, int cz) {
-      if (totalBlocks < this.minBuildPatternBlocks.getInt() || blockTypes.size() < 2 || maxBuildCell < 4) return false;
-
-      List<String> entries = new ArrayList<>();
-      blockTypes.entrySet().stream()
-         .sorted(Map.Entry.comparingByKey())
-         .forEach(entry -> entries.add(entry.getKey() + "=" + entry.getValue()));
-      String signature = String.join("|", entries);
-      String location = cx + "," + cz;
-      FakePattern pattern = this.buildPatternIndex.get(signature);
-
-      if (pattern == null) {
-         FakePattern learned = new FakePattern();
-         learned.version = 6;
-         learned.buildFingerprint = true;
-         learned.buildSignature = signature;
-         learned.buildBlocks = totalBlocks;
-         learned.seenChunks.add(location);
-         this.fakePatterns.add(learned);
-         this.buildPatternIndex.put(signature, learned);
-         if (this.fakePatterns.size() > 256) {
-            this.fakePatterns.remove(0);
-            this.rebuildFakePatternIndexes();
-         }
-         this.fakePatternsDirty = true;
-         return false;
-      }
-
-      if (pattern.seenChunks == null) pattern.seenChunks = new ArrayList<>();
-      if (!pattern.seenChunks.contains(location)) {
-         pattern.seenChunks.add(location);
-         this.fakePatternsDirty = true;
-      }
-      if (!pattern.confirmed && pattern.seenChunks.size() >= this.minRepeatedSusScores.getInt()) {
-         pattern.confirmed = true;
-         this.fakePatternsDirty = true;
-         this.indexFakePatternLocations(pattern);
-         if (this.chat.get() && mc.field_1724 != null) {
-            mc.field_1724.method_7353(
-               class_2561.method_43470("[Nightfall] Wiederholtes Baublock-Fake-Muster bestaetigt: "
-                  + pattern.seenChunks.size() + " Chunks, " + totalBlocks + " Baubloecke."),
-               false
-            );
-         }
-      }
-
-      if (pattern.confirmed) {
-         this.indexFakePatternLocations(pattern);
-         for (String seen : pattern.seenChunks) {
-            String[] parts = seen.split(",");
-            if (parts.length != 2) continue;
-            try {
-               ChunkResult previous = this.results.get(key(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])));
-               if (previous != null) {
-                  previous.status = ChunkResult.Status.CLEAN;
-                  previous.reasons.clear();
-               }
-            } catch (NumberFormatException ignored) {
-            }
-         }
+   /** Sucht gleiche Basen und meldet neue Funde erst, wenn klar ist, dass es kein Fake ist. */
+   private void updateFakes(class_638 w, int pcx, int pcz) {
+      boolean on = this.hugo.get();
+      if (on != this.hugoBefore) {
+         this.hugoBefore = on;
          this.dirty = true;
-         this.marksDirty = true;
+      }
+      if (on) {
+         this.fakes.configure(this.fakeCopies.getInt(), this.fakeSimilarity.get() / 100.0);
+         this.fakes.tick(w, pcx, pcz, this.range.getInt(), this.tick);
+         int copies = this.fakes.takeNewlyFound();
+         if (copies > 0 && this.chat.get()) this.say("Fake-Basis erkannt: derselbe Bau steht " + copies + " mal, ausgeblendet");
+         if (this.fakes.takeChanged()) this.dirty = true;
+      }
+      if (this.announce.isEmpty()) return;
+      this.announce.entrySet().removeIf(entry -> {
+         if (on && this.fakes.rounds() < entry.getValue()) return false;
+         ChunkResult r = this.results.get(entry.getKey());
+         if (r != null && r.status == ChunkResult.Status.SUS && !this.isFakeChunk(r.cx, r.cz)) {
+            this.say("SUS Chunk " + r.cx + "," + r.cz + " (Block " + r.blockX() + ", " + r.blockZ() + ") Score " + fmt(r.score) + " - " + String.join(", ", r.reasons));
+         }
          return true;
-      }
-      return false;
+      });
    }
 
-   private void indexFakePatternLocations(FakePattern pattern) {
-      if (pattern == null || pattern.seenChunks == null) return;
-      if (pattern.buildFingerprint) {
-         if (pattern.confirmed) {
-            this.suppressedFakeLocations.addAll(pattern.seenChunks);
-            this.confirmedFakeLocations.addAll(pattern.seenChunks);
-         }
-         return;
-      }
-      if (pattern.scoreFingerprint) {
-         if (!pattern.confirmed) return;
-         this.suppressedFakeLocations.addAll(pattern.seenChunks);
-         this.confirmedFakeLocations.addAll(pattern.seenChunks);
-         return;
-      }
-      this.suppressedFakeLocations.addAll(pattern.seenChunks);
-      if (pattern.confirmed || pattern.seenChunks.size() >= 3) {
-         this.confirmedFakeLocations.addAll(pattern.seenChunks);
-      }
+   private void say(String text) {
+      if (mc.field_1724 != null) mc.field_1724.method_7353(class_2561.method_43470("[Nightfall] " + text), false);
    }
 
-   private void clearFakePatternIndexes() {
-      this.suppressedFakeLocations.clear();
-      this.confirmedFakeLocations.clear();
-      this.scorePatternIndex.clear();
-      this.buildPatternIndex.clear();
-   }
-
-   private void rebuildFakePatternIndexes() {
-      this.clearFakePatternIndexes();
-      for (FakePattern pattern : this.fakePatterns) {
-         if (pattern == null) continue;
-         if (pattern.buildFingerprint && pattern.buildSignature != null) {
-            this.buildPatternIndex.putIfAbsent(pattern.buildSignature, pattern);
-         }
-         if (pattern.scoreFingerprint) {
-            ScorePatternKey signature = new ScorePatternKey(
-               pattern.scoreTenths, pattern.storage, pattern.chest, pattern.shulker,
-               pattern.hopper, pattern.furnace, pattern.redstone, pattern.spawner
-            );
-            this.scorePatternIndex.putIfAbsent(signature, pattern);
-         }
-         this.indexFakePatternLocations(pattern);
-      }
-   }
-
-   private boolean isMoreThan50BlocksAway(int cx, int cz) {
-      if (mc.field_1724 == null) return false;
-      long dx = (long)cx * 16L + 8L - mc.field_1724.method_31477();
-      long dz = (long)cz * 16L + 8L - mc.field_1724.method_31479();
-      return dx * dx + dz * dz > 50L * 50L;
-   }
-
-   private static boolean notMoreThan(int known, int current) {
-      return known == 0 ? current == 0 : current <= known;
-   }
-
-   private static boolean matchesChestPattern(FakePattern pattern, Set<ChestPoint> current) {
-      if (pattern.parsedChestPoints == null) {
-         pattern.parsedChestPoints = parseChestPoints(pattern.chestPositions);
-      }
-      Set<ChestPoint> known = pattern.parsedChestPoints;
-      if (known.size() < 2 || current.size() < 2 || current.size() > known.size()) return false;
-
-      // At least half of the original chests must remain (minimum two). This
-      // permits partially destroyed decoys without matching a random single chest.
-      int minimumRemaining = Math.max(2, (int)Math.ceil(known.size() * 0.6));
-      if (current.size() < minimumRemaining) return false;
-
-      for (int rotation = 0; rotation < 4; rotation++) {
-         List<ChestPoint> rotated = new ArrayList<>(current.size());
-         for (ChestPoint point : current) rotated.add(rotate(point, rotation));
-
-         // Try every possible anchor pair. This makes the comparison independent
-         // of the fake base's offset inside the chunk and tolerant of rotations.
-         for (ChestPoint candidateAnchor : rotated) {
-            for (ChestPoint knownAnchor : known) {
-               int dx = knownAnchor.x - candidateAnchor.x;
-               int dy = knownAnchor.y - candidateAnchor.y;
-               int dz = knownAnchor.z - candidateAnchor.z;
-               boolean subset = true;
-
-               for (ChestPoint point : rotated) {
-                  if (!known.contains(new ChestPoint(point.x + dx, point.y + dy, point.z + dz))) {
-                     subset = false;
-                     break;
-                  }
-               }
-               if (subset) return true;
-            }
-         }
-      }
-      return false;
-   }
-
-   private static Set<ChestPoint> parseChestPoints(List<String> encoded) {
-      Set<ChestPoint> points = new HashSet<>();
-      if (encoded == null) return points;
-      for (String value : encoded) {
-         if (value == null) continue;
-         String[] parts = value.split(",");
-         if (parts.length != 3) continue;
-         try {
-            points.add(new ChestPoint(
-               Integer.parseInt(parts[0]),
-               Integer.parseInt(parts[1]),
-               Integer.parseInt(parts[2])
-            ));
-         } catch (NumberFormatException ignored) {
-         }
-      }
-      return points;
-   }
-
-   private static ChestPoint rotate(ChestPoint point, int rotation) {
-      return switch (rotation) {
-         case 1 -> new ChestPoint(point.z, point.y, -point.x);
-         case 2 -> new ChestPoint(-point.x, point.y, -point.z);
-         case 3 -> new ChestPoint(-point.z, point.y, point.x);
-         default -> point;
-      };
-   }
-
-   private Path fakePatternsFile() {
-      return Storage.dir().resolve("fake_patterns_" + this.ctxKey + ".json");
+   private Path fakesFile() {
+      return Storage.dir().resolve("fake_basen_" + this.ctxKey + ".json");
    }
 
    private void saveFakePatterns() {
-      if (this.ctxKey != null && this.fakePatternsDirty) {
-         try {
-            writeAtomically(this.fakePatternsFile(), GSON.toJson(this.fakePatterns));
-            this.fakePatternsDirty = false;
-         } catch (IOException exception) {
-            Nightfall.LOGGER.error("Fake-Base-Fingerprints konnten nicht gespeichert werden", exception);
-         }
-      }
-   }
-
-   private void loadFakePatterns() {
-      this.fakePatterns.clear();
-      this.fakePatternsDirty = false;
-      this.clearFakePatternIndexes();
-      Path file = this.fakePatternsFile();
-      if (!Files.exists(file)) return;
-
-      try {
-         List<FakePattern> loaded = (List<FakePattern>)GSON.fromJson(Files.readString(file), FAKE_LIST);
-         if (loaded == null) return;
-
-         int skipped = 0;
-         for (FakePattern pattern : loaded) {
-            if (pattern == null || pattern.seenChunks == null) {
-               skipped++;
-               continue;
-            }
-            if (pattern.chestPositions == null) pattern.chestPositions = new ArrayList<>();
-            this.fakePatterns.add(pattern);
-         }
-         this.rebuildFakePatternIndexes();
-         if (skipped > 0) {
-            Nightfall.LOGGER.warn("{} ungueltige Fake-Pattern-Eintraege uebersprungen: {}", skipped, file);
-         }
-      } catch (Exception exception) {
-         Nightfall.LOGGER.error("Fake-Base-Fingerprints defekt: {}", file, exception);
-      }
+      if (this.ctxKey != null) this.fakes.save(this.fakesFile());
    }
 
    private int[] countTunnelRuns(byte[] air, int height) {
@@ -1494,7 +931,7 @@ public class BaseFinder extends Module {
             List<BaseFinder.Mark> out = new ArrayList<>();
 
             for (ChunkResult r : this.results.values()) {
-               if (!this.isSuppressedChunk(r.cx, r.cz) && r.status != ChunkResult.Status.CLEAN) {
+               if (r.status != ChunkResult.Status.CLEAN) {
                   BaseFinder.Mark m = new BaseFinder.Mark();
                   m.cx = r.cx;
                   m.cz = r.cz;
@@ -1582,34 +1019,6 @@ public class BaseFinder extends Module {
       } catch (AtomicMoveNotSupportedException unsupported) {
          Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
       }
-   }
-
-   private static final class FakePattern {
-      int version;
-      int storage;
-      int chest;
-      int shulker;
-      int hopper;
-      int furnace;
-      int redstone;
-      int spawner;
-      boolean confirmed;
-      boolean scoreFingerprint;
-      int scoreTenths;
-      boolean buildFingerprint;
-      String buildSignature;
-      int buildBlocks;
-      transient Set<ChestPoint> parsedChestPoints;
-      List<String> chestPositions = new ArrayList<>();
-      List<String> seenChunks = new ArrayList<>();
-   }
-
-   private record ScorePatternKey(
-      int scoreTenths, int storage, int chest, int shulker, int hopper,
-      int furnace, int redstone, int spawner
-   ) { }
-
-   private record ChestPoint(int x, int y, int z) {
    }
 
    private static final class Mark {

@@ -28,6 +28,7 @@ import net.minecraft.class_2902;
 import net.minecraft.class_332;
 
 public final class ChunkEsp extends Module {
+   private final BoolSetting hugo = this.add(new BoolSetting("Hugo-Modus (Fake-Basen ausblenden)", true));
    private final ModeSetting style = this.add(new ModeSetting("Marker-Design", "Ring", "Ring", "Pulse", "Beacon", "Box", "Filled", "Wave"));
    private static ChunkEsp instance;
    private static boolean registered;
@@ -41,7 +42,7 @@ public final class ChunkEsp extends Module {
    private final NumberSetting outlineSpread = this.add(new NumberSetting("Glow auf dem Boden (Blöcke)", 1.6, 0.0, 16.0, 0.1));
    private final NumberSetting outlinePulse = this.add(new NumberSetting("Glow-Bewegung", 0.35, 0.0, 1.0, 0.05));
    private final BoolSetting outlineMerge = this.add(new BoolSetting("Nachbar-Chunks verbinden", true));
-   private final BoolSetting showFake = this.add(new BoolSetting("Fake-Basen zeigen", true));
+   private final BoolSetting showFake = this.add(new BoolSetting("Im Hugo-Modus: Fakes in eigener Farbe", false));
    private final ColorSetting fakeColor = this.add(new ColorSetting("Fake-Basen-Farbe", 0xFF9A3D));
    private final NumberSetting boundaryGlowOpacity = this.add(new NumberSetting("Grenz-Glow-Deckkraft", 0.85, 0.1, 1.0, 0.05));
    private final NumberSetting boundaryGlowWidth = this.add(new NumberSetting("Grenz-Glow-Stärke", 3.0, 1.0, 20.0, 1.0));
@@ -92,8 +93,7 @@ public final class ChunkEsp extends Module {
    private List<Region> collectRegions(Collection<ChunkResult> source, BaseFinder finder, int pcx, int pcz, int maxRange) {
       Map<Long, ChunkResult> candidates = new HashMap<>();
       for (ChunkResult result : source) {
-         // Never render chunks classified as repeated fake-base patterns.
-         if (finder.isFakeChunk(result.cx, result.cz)) continue;
+         if (this.hugo.get() && finder.isFakeChunk(result.cx, result.cz)) continue;
          if (result.status == ChunkResult.Status.GONE && !this.showGone.get()) continue;
          int dx = result.cx - pcx;
          int dz = result.cz - pcz;
@@ -220,13 +220,11 @@ public final class ChunkEsp extends Module {
       Map<Long, Integer> marked = new HashMap<>();
       List<int[]> chunks = new ArrayList<>();
       if (!finder.isEnabled()) return;
-      List<ChunkResult> all = new ArrayList<>(finder.marks());
-      all.addAll(finder.results());
-      for (ChunkResult result : all) {
+      for (ChunkResult result : finder.results()) {
          if (marked.containsKey(key(result.cx, result.cz))) continue;
          int dx = result.cx - pcx, dz = result.cz - pcz;
          if (dx * dx + dz * dz > limit * limit) continue;
-         boolean fake = finder.isFakeChunk(result.cx, result.cz);
+         boolean fake = this.hugo.get() && result.status != ChunkResult.Status.CLEAN && finder.isFakeChunk(result.cx, result.cz);
          int color;
          if (fake) {
             if (!this.showFake.get()) continue;
@@ -416,7 +414,7 @@ public final class ChunkEsp extends Module {
          || playerChunkX != this.cachedPlayerChunkX
          || playerChunkZ != this.cachedPlayerChunkZ
          || markCount != this.cachedMarkCount) {
-         this.cachedRegions = this.collectRegions(finder.marks(), finder, playerChunkX, playerChunkZ, this.range.getInt());
+         this.cachedRegions = this.collectRegions(this.hugo.get() ? finder.marks() : finder.marksWithFakes(), finder, playerChunkX, playerChunkZ, this.range.getInt());
          this.lastRegionBuildNanos = now;
          this.cachedPlayerChunkX = playerChunkX;
          this.cachedPlayerChunkZ = playerChunkZ;

@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.Setting;
 import dev.nightfall.modules.AntiKnockback;
+import dev.nightfall.modules.BaseFinder;
 import dev.nightfall.modules.BlockESP;
 import dev.nightfall.modules.StorageEsp;
 import dev.nightfall.modules.*;
@@ -581,6 +582,7 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
          context.waitTicks(10);
          shot("menue");
+         context.runOnClient(mc -> mc.method_1507(null));
          // StorageESP: Formen, Doppelkiste, Farben, Merken und ob die Boxen fest am Block sitzen.
          server(world, "kill @e[type=!minecraft:player]");
          server(world, "fill 0 -61 -20 20 -61 20 minecraft:grass_block");
@@ -646,6 +648,42 @@ public final class SpielTest implements FabricClientGameTest {
          enable(BlockESP.class);
          disable(BlockESP.class);
          disable(StorageEsp.class);
+
+         // Hugo-Modus: dreimal derselbe Bau (einmal gedreht, einmal mit fehlendem Fass) und eine Basis, die es nur einmal gibt.
+         server(world, "tp @a 8.5 -60 8.5 0 8");
+         context.waitTicks(20);
+         String[] parts = {"0 0 barrel", "1 0 barrel", "2 0 barrel", "0 2 barrel", "1 1 hopper", "2 1 hopper", "3 3 furnace", "3 0 furnace", "3 1 dispenser"};
+         int[][] spots = {{36, 5, 0}, {46, 46, 1}, {-34, -20, 0}};
+         for (int n = 0; n < spots.length; n++) {
+            for (int i = n == 2 ? 1 : 0; i < parts.length; i++) {
+               String[] q = parts[i].split(" ");
+               int px = Integer.parseInt(q[0]), pz = Integer.parseInt(q[1]);
+               int bx = spots[n][0] + (spots[n][2] == 1 ? -pz : px), bz = spots[n][1] + (spots[n][2] == 1 ? px : pz);
+               server(world, "setblock " + bx + " -60 " + bz + " minecraft:" + q[2]);
+            }
+         }
+         for (String real : new String[]{"-40 -60 40 barrel", "-40 -59 40 barrel", "-38 -60 42 barrel", "-37 -60 40 barrel", "-36 -60 44 barrel", "-39 -60 43 hopper", "-35 -60 41 hopper", "-38 -60 45 furnace", "-34 -60 44 dispenser"})
+            server(world, "setblock " + real.replaceFirst(" ([a-z]+)$", " minecraft:$1"));
+         enable(BaseFinder.class);
+         set(BaseFinder.class, "Rescan (s)", 2);
+         int[][] where = {{36, 5}, {46, 46}, {-34, -20}, {-38, 42}};
+         for (int round = 0; round < 3; round++) {
+            if (round == 1) set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", false);
+            if (round == 2) set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
+            context.waitTicks(round == 0 ? 400 : 60);
+            String seen = context.computeOnClient(mc -> {
+               BaseFinder finder = ModuleManager.get(BaseFinder.class);
+               StringBuilder line = new StringBuilder();
+               for (int[] w : where) {
+                  boolean shown = false;
+                  for (var r : finder.suspects()) shown |= Math.abs(r.cx - (w[0] >> 4)) <= 0 && Math.abs(r.cz - (w[1] >> 4)) <= 0;
+                  line.append(shown ? "sichtbar " : finder.isFakeChunk(w[0] >> 4, w[1] >> 4) ? "FAKE " : "fehlt ");
+               }
+               return line + "| Plaene " + finder.fakes().fakeLayouts() + ", Fake-Chunks " + finder.fakes().fakeChunks() + ", sichtbare Basen " + finder.suspects().size();
+            });
+            say("Hugo-Modus " + (round == 1 ? "AUS" : "AN") + " (Kopie, gedreht, beschaedigt, echte): " + seen);
+         }
+         disable(BaseFinder.class);
 
          // Freunde-Menue: Namen anzeigen, tippen, entfernen, alle entfernen, rueckgaengig.
          context.runOnClient(mc -> {

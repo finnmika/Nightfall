@@ -286,6 +286,11 @@ public final class Commands {
                         )
                      )
                ))
+            .then(((LiteralArgumentBuilder)ClientCommandManager.literal("fakes").executes(c -> say((CommandContext<FabricClientCommandSource>)c, "Fake-Basen: " + finder.fakes().fakeLayouts()
+               + " Baupläne in " + finder.fakes().fakeChunks() + " Chunks"))).then(ClientCommandManager.literal("clear").executes(c -> {
+               finder.fakes().forget();
+               return say(c, "Gelernte Fake-Basen vergessen");
+            })))
             .then(ClientCommandManager.literal("clear").executes(c -> {
                finder.clearMarks();
                return say(c, "Markierungen dieses Servers/Dimension geloescht");
