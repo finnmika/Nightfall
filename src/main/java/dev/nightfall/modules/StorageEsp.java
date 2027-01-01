@@ -89,6 +89,7 @@ public class StorageEsp extends EspBase {
       private final Map<Kind, Integer> counts = new EnumMap<>(Kind.class);
       private final Set<Long> members = new HashSet<>();
       private boolean loaded;
+      private long id;
    }
 
    private static final int MAX_BOXES = 2500;
@@ -111,6 +112,9 @@ public class StorageEsp extends EspBase {
    private List<Shown> visible = List.of();
    private List<Group> groups = List.of();
    private final double[] point = new double[2];
+   private final List<float[]> taken = new ArrayList<>();
+   /** Wie weit ein Schild nach oben gerueckt ist. Wird behalten, damit es nicht hin und her springt. */
+   private final Map<Long, Integer> levels = new HashMap<>();
    private String world = "";
    private boolean dirty;
    private int ticks;
@@ -276,6 +280,7 @@ public class StorageEsp extends EspBase {
       for (Shown first : found) {
          if (open.remove(first.entry().pos()) == null) continue;
          Group group = new Group();
+         group.id = Long.MAX_VALUE;
          ArrayDeque<Shown> queue = new ArrayDeque<>(List.of(first));
          while (!queue.isEmpty()) {
             Shown shown = queue.poll();
@@ -283,6 +288,7 @@ public class StorageEsp extends EspBase {
             group.bounds = group.bounds == null ? entry.box() : group.bounds.method_991(entry.box());
             group.counts.merge(entry.kind(), entry.large() ? 2 : 1, Integer::sum);
             group.members.add(entry.pos());
+            group.id = Math.min(group.id, entry.pos());
             group.loaded |= shown.loaded();
             class_2338 pos = class_2338.method_10092(entry.pos());
             for (int x = -3; x <= 3; x++)
@@ -480,7 +486,10 @@ public class StorageEsp extends EspBase {
       }
       if (this.signs.is("Aus")) return;
       long aimed = mc.field_1765 instanceof class_3965 hit ? hit.method_17777().method_10063() : Long.MIN_VALUE;
-      for (int i = Math.min(24, this.groups.size()) - 1; i >= 0; i--) {
+      // Nahe zuerst: sie behalten ihren Platz, fernere ruecken darueber.
+      this.taken.clear();
+      if (this.levels.size() > 2000) this.levels.clear();
+      for (int i = 0; i < Math.min(24, this.groups.size()); i++) {
          Group group = this.groups.get(i);
          boolean looking = group.members.contains(aimed) || this.aimedLarge(group, aimed);
          if (looking || this.signs.is("Immer")) this.drawSign(ctx, group, looking);
@@ -509,13 +518,27 @@ public class StorageEsp extends EspBase {
       if (!this.names.get()) width = 6;
       if (!far.isEmpty()) width += mc.field_1772.method_1727(far) + 4;
       if (width <= 6) return;
+      // Platz suchen, auf dem noch kein anderes Schild steht.
+      float half = width * scale / 2.0F + 2.0F, tall = 18.0F * scale;
+      int before = this.levels.getOrDefault(group.id, 0), level = before;
+      for (int lower = 0; lower < before; lower++) {
+         if (this.fits(half + 6.0F, tall + 2.0F, lower)) {
+            level = lower;
+            break;
+         }
+      }
+      while (level < 6 && !this.fits(half, tall, level)) level++;
+      if (level == 6) return;
+      this.levels.put(group.id, level);
+      double signY = this.point[1] - level * tall;
+      this.taken.add(new float[]{(float)this.point[0] - half, (float)signY - tall, (float)this.point[0] + half, (float)signY});
       int accent = this.typeColors.get() ? group.counts.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey().rgb : this.color.rgb() & 0xFFFFFF;
       int solid = group.loaded ? 0xD0 : 0x80;
       Matrix3x2fStack m = ctx.method_51448();
       double pixel = Math.max(1, mc.method_22683().method_4495());
       m.pushMatrix();
       try {
-         m.translate((float)(Math.round(this.point[0] * pixel) / pixel), (float)(Math.round(this.point[1] * pixel) / pixel));
+         m.translate((float)(Math.round(this.point[0] * pixel) / pixel), (float)(Math.round(signY * pixel) / pixel));
          m.scale(scale, scale);
          float left = -width / 2.0F;
          // Abgerundetes Schild mit farbigem Streifen.
@@ -537,6 +560,14 @@ public class StorageEsp extends EspBase {
       } finally {
          m.popMatrix();
       }
+   }
+
+   private boolean fits(float half, float tall, int level) {
+      double x = this.point[0], bottom = this.point[1] - level * tall;
+      for (float[] other : this.taken) {
+         if (x + half > other[0] && x - half < other[2] && bottom > other[1] && bottom - tall < other[3]) return false;
+      }
+      return true;
    }
 
    private static String text(Map.Entry<Kind, Integer> count, boolean looking) {

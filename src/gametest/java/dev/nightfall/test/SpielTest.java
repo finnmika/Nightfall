@@ -599,6 +599,7 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "setblock 9 -60 9 minecraft:barrel");
          server(world, "time set noon");
          server(world, "tp @a 8.5 -60 -2.5 0 14");
+         view(class_5498.field_26664);
          enable(StorageEsp.class);
          set(StorageEsp.class, "Ender Chest", true);
          context.waitTicks(20);
@@ -608,6 +609,9 @@ public final class SpielTest implements FabricClientGameTest {
             shot("storage-" + style.replace(" ", "-").toLowerCase());
          }
          set(StorageEsp.class, "3D-Aussehen", "Glas");
+         server(world, "tp @a 9.0 -60 0.5 0 12");
+         context.waitTicks(12);
+         shot("storage-nah");
          int[] near = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
          say("StorageESP: " + near[0] + " Boxen (erwartet 7), " + near[1] + " gemerkt");
          // Beim Laufen mit Laufwackeln: weicht die alte eigene Rechnung vom echten Weltbild ab?
@@ -653,7 +657,7 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
          context.waitTicks(20);
          String[] parts = {"0 0 barrel", "1 0 barrel", "2 0 barrel", "0 2 barrel", "1 1 hopper", "2 1 hopper", "3 3 furnace", "3 0 furnace", "3 1 dispenser"};
-         int[][] spots = {{36, 5, 0}, {46, 46, 1}, {-34, -20, 0}};
+         int[][] spots = {{36, 5, 0}, {57, 52, 1}, {-44, -28, 0}};
          for (int n = 0; n < spots.length; n++) {
             for (int i = n == 2 ? 1 : 0; i < parts.length; i++) {
                String[] q = parts[i].split(" ");
@@ -662,11 +666,11 @@ public final class SpielTest implements FabricClientGameTest {
                server(world, "setblock " + bx + " -60 " + bz + " minecraft:" + q[2]);
             }
          }
-         for (String real : new String[]{"-40 -60 40 barrel", "-40 -59 40 barrel", "-38 -60 42 barrel", "-37 -60 40 barrel", "-36 -60 44 barrel", "-39 -60 43 hopper", "-35 -60 41 hopper", "-38 -60 45 furnace", "-34 -60 44 dispenser"})
+         for (String real : new String[]{"-42 -60 40 barrel", "-42 -59 40 barrel", "-38 -60 42 barrel", "-37 -60 40 barrel", "-36 -60 44 barrel", "-39 -60 43 hopper", "-35 -60 41 hopper", "-38 -60 45 furnace", "-34 -60 44 dispenser"})
             server(world, "setblock " + real.replaceFirst(" ([a-z]+)$", " minecraft:$1"));
          enable(BaseFinder.class);
          set(BaseFinder.class, "Rescan (s)", 2);
-         int[][] where = {{36, 5}, {46, 46}, {-34, -20}, {-38, 42}};
+         int[][] where = {{36, 5}, {57, 52}, {-44, -28}, {-38, 42}};
          for (int round = 0; round < 3; round++) {
             if (round == 1) set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", false);
             if (round == 2) set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
