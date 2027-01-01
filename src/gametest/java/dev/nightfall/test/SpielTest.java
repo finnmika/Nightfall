@@ -101,7 +101,7 @@ public final class SpielTest implements FabricClientGameTest {
                if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
             }
          });
-         for (int i = 0, webs = 0; i < 80; i++) {
+         for (int i = 0, webs = 0; i < 160; i++) {
             context.waitTick();
             String now = context.computeOnClient(mc -> {
                int n = 0;
@@ -113,7 +113,7 @@ public final class SpielTest implements FabricClientGameTest {
                return n + ";" + state;
             });
             int n = Integer.parseInt(now.split(";")[0]);
-            if (n != webs || i == 0 || i == 79) say("  Box Tick " + i + ": Cobwebs " + n + ", " + now.split(";")[1]);
+            if (n != webs || i == 0 || i == 159) say("  Box Tick " + i + ": Cobwebs " + n + ", " + now.split(";")[1]);
             webs = n;
             if (!ModuleManager.get(ObiTrapBot.class).isEnabled()) { for (String line : java.util.List.copyOf(SETZEN)) say("  Box gesetzt: " + line); SETZEN.clear(); say("  Box fertig nach " + i + " Ticks, " + now.split(";")[1]); break; }
          }
@@ -135,13 +135,14 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
          // ObsidianBox, wenn Stellen nicht erreichbar sind: zu weit weg, dann Gegner auf einem Podest.
-         for (int run = 0; run < 3; run++) {
+         for (int run = 0; run < 6; run++) {
+            SETZEN.clear();
             set(ObiTrapBot.class, "Wenn ein Block nicht geht", run == 2 ? "Nur hüpfen" : "Hüpfen und hinlaufen");
             server(world, "kill @e[type=minecraft:zombie]");
             server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
-            if (run > 0) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
-            server(world, "summon minecraft:zombie 9.5 " + (run == 0 ? "-60" : "-58") + " 13.5 {NoAI:1b}");
-            server(world, "tp @a 9.5 -60 " + (run == 0 ? "6.5" : "9.5") + " 0 10");
+            if (run == 1 || run == 2) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
+            server(world, "summon minecraft:zombie " + (run == 5 ? "10.0 " : "9.5 ") + (run == 1 || run == 2 ? "-58" : "-60") + (run == 5 ? " 14.0" : " 13.5") + " {NoAI:1b}");
+            server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10"}[run]);
             context.waitTicks(10);
             context.runOnClient(mc -> { ModuleManager.get(ObiTrapBot.class).jumps = 0; ModuleManager.get(ObiTrapBot.class).steps = 0; });
             enable(ObiTrapBot.class);
@@ -152,15 +153,17 @@ public final class SpielTest implements FabricClientGameTest {
             int needed = 0;
             while (needed < 200 && ModuleManager.get(ObiTrapBot.class).isEnabled()) { context.waitTick(); needed++; }
             context.waitTicks(5);
-            int height = run == 0 ? -60 : -58;
+            int height = run == 1 || run == 2 ? -58 : -60;
             String result = context.computeOnClient(mc -> {
                int walls = 0;
                for (int[] p : new int[][]{{8, 0, 13}, {10, 0, 13}, {9, 0, 12}, {9, 0, 14}, {8, 1, 13}, {10, 1, 13}, {9, 1, 12}, {9, 1, 14}, {9, 2, 13}})
                   if (mc.field_1687.method_8320(new net.minecraft.class_2338(p[0], height + p[1], p[2])).method_27852(net.minecraft.class_2246.field_10540)) walls++;
                return walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
             });
-            say("  Box " + (run == 0 ? "zu weit weg" : run == 1 ? "auf Podest" : "auf Podest, nur huepfen") + ": " + result + ", " + needed + " Ticks, Spruenge "
+            say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
                + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);
+            for (String line : java.util.List.copyOf(SETZEN)) say("  Box gesetzt: " + line);
+            SETZEN.clear();
             disable(ObiTrapBot.class);
          }
          server(world, "kill @e[type=minecraft:zombie]");

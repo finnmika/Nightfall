@@ -70,7 +70,11 @@ public final class Aim {
 
    /** Punkt auf dieser Seite des Blocks, den man von hier wirklich sieht, sonst null. */
    public static class_3965 visibleFace(class_2338 block, class_2350 side, double reach) {
-      class_243 eye = MC.field_1724.method_33571();
+      return visibleFace(MC.field_1724.method_33571(), block, side, reach);
+   }
+
+   /** Dasselbe von einer anderen Stelle aus, zum Beispiel vom hoechsten Punkt eines Sprungs. */
+   public static class_3965 visibleFace(class_243 eye, class_2338 block, class_2350 side, double reach) {
       class_243 middle = class_243.method_24953(block).method_1031(side.method_10148() * 0.5, side.method_10164() * 0.5, side.method_10165() * 0.5);
       for (double[] spot : SPOTS) {
          double ax = side.method_10148() != 0 ? 0.0 : spot[0];
@@ -90,13 +94,16 @@ public final class Aim {
 
    /** Womit man einen Block an diese Stelle setzen kann. Mit onlyVisible nur ueber Flaechen, die man sieht. */
    public static class_3965 placement(class_2338 pos, double reach, boolean onlyVisible) {
+      return placement(MC.field_1724.method_33571(), pos, reach, onlyVisible);
+   }
+
+   public static class_3965 placement(class_243 eye, class_2338 pos, double reach, boolean onlyVisible) {
       class_3965 hidden = null;
-      class_243 eye = MC.field_1724.method_33571();
       for (class_2350 direction : class_2350.values()) {
          class_2338 neighbour = pos.method_10093(direction);
          if (!solid(neighbour)) continue;
          class_2350 side = direction.method_10153();
-         class_3965 seen = visibleFace(neighbour, side, reach);
+         class_3965 seen = visibleFace(eye, neighbour, side, reach);
          if (seen != null) return seen;
          class_243 point = class_243.method_24953(neighbour).method_1031(side.method_10148() * 0.5, side.method_10164() * 0.5, side.method_10165() * 0.5);
          if (hidden == null && eye.method_1025(point) <= reach * reach) hidden = new class_3965(point, side, neighbour, false);

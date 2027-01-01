@@ -61,6 +61,9 @@ public final class ObiTrapBot extends Module {
    private class_2338 aimedAt;
    private int aimTicks;
    private class_3965 aimedHit;
+   private boolean aimedHidden;
+   private Plan plan;
+   private final Map<class_2338, Integer> nextPlan = new HashMap<>();
    private class_2338 webAimed;
    private int webTries;
    private boolean turned;
@@ -74,7 +77,6 @@ public final class ObiTrapBot extends Module {
    private final Map<class_2338, Integer> lastTry = new HashMap<>();
    private final Map<class_2338, Integer> tries = new HashMap<>();
    private final MoveKeys keys = new MoveKeys();
-   private int stuck;
    /** Wie oft gehuepft und wie viele Ticks gelaufen wurde, fuer den Spieltest. */
    public int jumps;
    public int steps;
@@ -120,7 +122,8 @@ public final class ObiTrapBot extends Module {
       this.lastTry.clear();
       this.tries.clear();
       this.keys.release();
-      this.stuck = 0;
+      this.plan = null;
+      this.nextPlan.clear();
    }
 
    private void finish(String message) {
@@ -164,7 +167,10 @@ public final class ObiTrapBot extends Module {
       }
 
       // Zuerst festhalten, dann in Ruhe zubauen.
-      if (this.webs.is("Zuerst") && this.placeWeb()) return;
+      if (this.webs.is("Zuerst") && this.placeWeb()) {
+         this.keys.release();
+         return;
+      }
 
       Set<class_2338> inside = this.interior();
       List<class_2338> open = this.openShell(inside);
@@ -201,129 +207,229 @@ public final class ObiTrapBot extends Module {
       if (placed == 0) {
          for (class_2338 pos : open) {
             if (this.hasSupport(pos) || this.occupied(pos)) continue;
-            class_2338 helper = this.findHelper(pos, inside);
-            if (helper != null && this.tryPlace(helper)) {
-               placed++;
-               break;
+            for (class_2338 helper : this.findHelpers(pos, inside)) {
+               if (this.tryPlace(helper)) {
+                  placed++;
+                  break;
+               }
             }
+            if (placed > 0) break;
          }
       }
-      this.helpOut(open);
+      if (placed == 0) this.move(this.wanted(open, inside), inside);
       if (placed > 0) {
+         this.keys.release();
          this.lastProgress = this.ticks;
          this.wait = this.delay.getInt();
       }
    }
 
-   /** Pro Tick ein Block: den im vorigen Tick angeschauten setzen, dann den naechsten anschauen. */
+   /** Schaut einen Block an, setzt ihn und nimmt dann den naechsten. */
    private void placeLooking(List<class_2338> open, Set<class_2338> inside) {
       if (this.aimedAt != null) {
          class_2338 pos = this.aimedAt;
-         class_3965 hit = this.aimedHit;
-         if (++this.aimTicks < this.lookTicks.getInt() && this.replaceable(pos) && !this.occupied(pos)) {
+         boolean possible = this.replaceable(pos) && !this.occupied(pos);
+         // Im Sprung oder beim Laufen aendert sich der Blickwinkel, deshalb jedes Mal neu zielen.
+         class_3965 seen = possible ? Aim.placement(pos, this.reach.get(), true) : null;
+         class_3965 hit = seen != null ? seen : this.aimedHidden ? this.aimedHit : null;
+         if (possible && hit != null) {
             Aim.lookAtBlock(hit.method_17784());
-            return;
-         }
-         this.aimedAt = null;
-         this.aimedHit = null;
-         if (this.replaceable(pos) && !this.occupied(pos)) {
+            int needed = mc.field_1724.method_24828() ? this.lookTicks.getInt() : Math.min(2, this.lookTicks.getInt());
+            if (++this.aimTicks < needed) return;
+            this.aimedAt = null;
             this.lastTry.put(pos, this.ticks);
             this.tries.merge(pos, 1, Integer::sum);
             if (Aim.use(hit)) {
                this.lastProgress = this.ticks;
                this.wait = this.delay.getInt();
             }
+         } else {
+            this.aimedAt = null;
          }
       }
+      List<class_2338> wanted = this.wanted(open, inside);
       class_2338 next = null;
       class_3965 nextHit = null;
-      for (class_2338 pos : open) {
-         nextHit = this.canAim(pos);
+      boolean hidden = false;
+      for (class_2338 pos : wanted) {
+         if (this.pending(pos) || this.occupied(pos)) continue;
+         nextHit = Aim.placement(pos, this.reach.get(), true);
+         if (nextHit == null && this.hiddenAllowed(pos, inside)) {
+            nextHit = Aim.placement(pos, this.reach.get(), false);
+            hidden = nextHit != null;
+         }
          if (nextHit != null) {
             next = pos;
             break;
          }
+         // Der beste Stuetzblock ist wichtiger als ein schneller auf der falschen Seite: erst hinlaufen oder huepfen.
+         if (pos.method_10264() > top(inside) && this.move(List.of(pos), inside)) return;
       }
       if (next == null) {
-         // Decke oder Boden haengen ohne Kanten in der Luft: dann genau einen Stuetzblock setzen.
-         for (class_2338 pos : open) {
-            if (this.hasSupport(pos) || this.occupied(pos)) continue;
-            class_2338 helper = this.findHelper(pos, inside);
-            nextHit = helper == null ? null : this.canAim(helper);
-            if (nextHit != null) {
-               next = helper;
-               break;
-            }
-         }
+         this.move(wanted, inside);
+         return;
       }
-      this.helpOut(open);
-      if (next == null) return;
+      this.plan = null;
+      this.keys.release();
       this.rememberView();
       Aim.lookAtBlock(nextHit.method_17784());
       this.aimTicks = 0;
       this.aimedAt = next;
       this.aimedHit = nextHit;
+      this.aimedHidden = hidden;
+   }
+
+   private static int top(Set<class_2338> inside) {
+      int top = Integer.MIN_VALUE;
+      for (class_2338 p : inside) top = Math.max(top, p.method_10264());
+      return top;
+   }
+
+   /** Gerade erst gesetzt: abwarten, ob der Server den Block annimmt. */
+   private boolean pending(class_2338 pos) {
+      Integer last = this.lastTry.get(pos);
+      return last != null && this.ticks - last < 4;
    }
 
    /**
-    * Kommt man an eine Stelle nicht ran (zu weit, zu hoch, ich stehe im Weg oder der Server lehnt sie immer wieder ab),
-    * hilft huepfen oder ein Stueck laufen. Sobald wieder ein Block geht, wird losgelassen.
+    * Waende duerfen auch ueber verdeckte Flaechen gesetzt werden, das geht schnell. Die Decke nicht: Sie wird nur gesetzt,
+    * wo man sie wirklich sieht. Hat der Server abgelehnt, gilt das fuer jede Stelle. Erst wenn lange nichts geht, doch verdeckt.
     */
-   private void helpOut(List<class_2338> open) {
-      class_2338 problem = null;
-      for (class_2338 pos : open) {
-         boolean refused = this.tries.getOrDefault(pos, 0) >= 3;
-         Integer last = this.lastTry.get(pos);
-         if (!refused && last != null && this.ticks - last < 4) continue;
-         if (!refused && !this.occupied(pos) && Aim.placement(pos, this.reach.get(), this.onlyVisible.get()) != null) {
-            // Hier geht noch etwas ohne Hilfe.
-            this.stuck = 0;
-            this.keys.release();
-            return;
-         }
-         if (problem == null && this.replaceable(pos)) problem = pos;
-      }
-      if (problem == null || this.help.is("Nichts")) {
-         this.keys.release();
-         return;
-      }
-      // Kurz abwarten, oft loest es sich von selbst.
-      if (++this.stuck < 3) return;
-      class_746 me = mc.field_1724;
-      class_243 eye = me.method_33571(), middle = class_243.method_24953(problem);
-      double dx = middle.field_1352 - eye.field_1352, dy = middle.field_1351 - eye.field_1351, dz = middle.field_1350 - eye.field_1350;
-      double flat = Math.hypot(dx, dz), limit = this.reach.get() - 0.2;
-      boolean mayJump = !this.help.is("Nur hinlaufen"), mayWalk = !this.help.is("Nur hüpfen");
-      boolean inWay = cells(me).contains(problem);
-      boolean tooFar = Math.sqrt(flat * flat + dy * dy) > limit;
-      // Am hoechsten Punkt des Sprungs sind die Augen gut 1,2 Bloecke hoeher.
-      boolean jumpReaches = Math.hypot(flat, dy - 1.2) <= limit;
-      boolean jump = mayJump && (!tooFar && !inWay || tooFar && dy > 0.5 && jumpReaches || !mayWalk || flat < 1.0);
-      this.keys.release();
-      if (jump) {
-         if (me.method_24828()) this.jumps++;
-         this.keys.set(mc.field_1690.field_1903, true);
-         return;
-      }
-      if (!mayWalk) return;
-      this.rememberView();
-      Aim.look(inWay ? this.target.method_33571() : middle);
-      // Steh ich selbst im Weg, rueckwaerts vom Gegner weg. Nie ueber eine Kante laufen.
-      double turn = inWay ? -1.0 : 1.0;
-      double tx = inWay ? this.target.method_23317() - me.method_23317() : dx, tz = inWay ? this.target.method_23321() - me.method_23321() : dz;
-      double length = Math.max(0.01, Math.hypot(tx, tz));
-      class_2338 ahead = class_2338.method_49637(me.method_23317() + turn * tx / length, me.method_23318() - 0.5, me.method_23321() + turn * tz / length);
-      if (!this.solid(ahead) && !this.solid(ahead.method_10074()) && !this.solid(ahead.method_10084())) return;
-      this.steps++;
-      this.keys.set(inWay ? mc.field_1690.field_1881 : mc.field_1690.field_1894, true);
-      if (me.field_5976 && mayJump) this.keys.set(mc.field_1690.field_1903, true);
+   private boolean hiddenAllowed(class_2338 pos, Set<class_2338> inside) {
+      if (this.onlyVisible.get()) return false;
+      if (this.help.is("Nichts") || this.ticks - this.lastProgress > 70) return true;
+      return pos.method_10264() <= top(inside) && this.tries.getOrDefault(pos, 0) < 2;
    }
 
-   private class_3965 canAim(class_2338 pos) {
-      if (!this.replaceable(pos) || this.occupied(pos)) return null;
-      Integer last = this.lastTry.get(pos);
-      if (last != null && this.ticks - last < 4) return null;
-      return Aim.placement(pos, this.reach.get(), this.onlyVisible.get());
+   /** Was jetzt gesetzt werden kann. Haengt die Decke in der Luft, kommt zuerst ein Stuetzblock auf der anderen Seite. */
+   private List<class_2338> wanted(List<class_2338> open, Set<class_2338> inside) {
+      List<class_2338> wanted = new ArrayList<>();
+      for (class_2338 pos : open) if (this.hasSupport(pos)) wanted.add(pos);
+      if (!wanted.isEmpty()) return wanted;
+      for (class_2338 pos : open) {
+         if (!this.occupied(pos)) wanted.addAll(this.findHelpers(pos, inside));
+         if (!wanted.isEmpty()) break;
+      }
+      // Wer schon unterwegs ist, bleibt bei seinem Ziel, auch wenn jetzt eine andere Seite weiter weg ist.
+      if (this.plan != null && wanted.remove(this.plan.pos())) wanted.add(0, this.plan.pos());
+      return wanted;
+   }
+
+   // ---------------------------------------------------------------- Hinlaufen und huepfen
+
+   /** Von dieser Stelle aus (im Stehen oder im Sprung) sieht man, wo der Block hin muss. */
+   private record Plan(class_2338 pos, double x, double z, boolean jump, int since) {
+   }
+
+   /** Bewegt mich dahin, wo sich eine der Stellen wirklich anklicken laesst. false, wenn es keinen solchen Platz gibt. */
+   private boolean move(List<class_2338> places, Set<class_2338> inside) {
+      if (this.help.is("Nichts")) return false;
+      class_746 me = mc.field_1724;
+      if (this.plan != null && (this.ticks - this.plan.since() > 40 || !places.contains(this.plan.pos()) || !this.replaceable(this.plan.pos()))) this.plan = null;
+      if (this.plan == null) {
+         boolean waiting = false;
+         for (class_2338 pos : places) waiting |= this.pending(pos);
+         // Mitten im Sprung oder solange der Server noch antwortet, nicht umplanen.
+         if (waiting || !me.method_24828()) {
+            this.keys.release();
+            return true;
+         }
+         for (class_2338 pos : places) {
+            if (this.ticks < this.nextPlan.getOrDefault(pos, 0)) continue;
+            this.plan = this.findPlan(pos, inside);
+            if (this.plan != null) break;
+            this.nextPlan.put(pos, this.ticks + 5);
+         }
+         if (this.plan == null) {
+            this.keys.release();
+            return false;
+         }
+      }
+      double dx = this.plan.x() - me.method_23317(), dz = this.plan.z() - me.method_23321();
+      double distance = Math.hypot(dx, dz);
+      this.rememberView();
+      Aim.look(class_243.method_24953(this.plan.pos()));
+      this.keys.release();
+      if (distance > 0.2) {
+         // Seitwaerts oder vorwaerts, der Blick bleibt dabei auf der Box.
+         double yaw = Math.toRadians(me.method_36454());
+         double ahead = (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / distance;
+         double left = (Math.cos(yaw) * dx + Math.sin(yaw) * dz) / distance;
+         if (ahead > 0.38) this.keys.set(mc.field_1690.field_1894, true);
+         if (ahead < -0.38) this.keys.set(mc.field_1690.field_1881, true);
+         if (left > 0.38) this.keys.set(mc.field_1690.field_1913, true);
+         if (left < -0.38) this.keys.set(mc.field_1690.field_1849, true);
+         this.steps++;
+         if (me.field_5976 && !this.help.is("Nur hinlaufen")) this.keys.set(mc.field_1690.field_1903, true);
+      }
+      if (this.plan.jump() && distance < 0.45) {
+         if (me.method_24828()) this.jumps++;
+         this.keys.set(mc.field_1690.field_1903, true);
+      }
+      return true;
+   }
+
+   private Plan findPlan(class_2338 pos, Set<class_2338> inside) {
+      class_746 me = mc.field_1724;
+      boolean mayJump = !this.help.is("Nur hinlaufen"), mayWalk = !this.help.is("Nur hüpfen");
+      boolean together = false;
+      for (class_2338 p : cells(me)) together |= inside.contains(p);
+      double eye = me.method_33571().field_1351 - me.method_23318();
+      Set<class_2338> enemy = this.standing(this.target);
+      List<double[]> spots = new ArrayList<>();
+      int range = mayWalk && !together ? 12 : 0;
+      for (int x = -range; x <= range; x++) {
+         for (int z = -range; z <= range; z++) {
+            double way = Math.hypot(x, z) * 0.5;
+            if (way > 6.0) continue;
+            spots.add(new double[]{x * 0.5, z * 0.5, way, 0.0});
+            if (mayJump) spots.add(new double[]{x * 0.5, z * 0.5, way + 0.8, 1.0});
+         }
+      }
+      spots.sort(Comparator.comparingDouble(a -> a[2]));
+      for (double[] spot : spots) {
+         double x = me.method_23317() + spot[0], z = me.method_23321() + spot[1];
+         // Mit Sicherheitsabstand: im Sprung bleiben so ein paar Ticks zum Zielen.
+         class_243 from = new class_243(x, me.method_23318() + eye + spot[3] * 1.05, z);
+         if (from.method_1022(class_243.method_24953(pos)) > this.reach.get() + 1.0) continue;
+         if (!this.canStand(x, z, pos, inside, enemy, together, spot[3] > 0.0)) continue;
+         if (Aim.placement(from, pos, this.reach.get() - 0.15, true) == null) continue;
+         if (spot[2] >= 1.0 && !this.wayFree(x, z)) continue;
+         return new Plan(pos, x, z, spot[3] > 0.0, this.ticks);
+      }
+      return null;
+   }
+
+   private boolean canStand(double x, double z, class_2338 pos, Set<class_2338> inside, Set<class_2338> enemy, boolean together, boolean jump) {
+      class_746 me = mc.field_1724;
+      class_238 body = new class_238(x - 0.3, me.method_23318(), z - 0.3, x + 0.3, me.method_23318() + 1.8, z + 0.3);
+      if (jump && !mc.field_1687.method_8587(me, body.method_1012(0.0, 1.0, 0.0))) return false;
+      if (together) return true;
+      if (!mc.field_1687.method_8587(me, body)) return false;
+      Set<class_2338> mine = new LinkedHashSet<>();
+      int feet = (int)Math.floor(me.method_23318() + 0.01);
+      for (int cx = (int)Math.floor(x - 0.3); cx <= (int)Math.floor(x + 0.3); cx++)
+         for (int cz = (int)Math.floor(z - 0.3); cz <= (int)Math.floor(z + 0.3); cz++)
+            for (int y = 0; y < 2; y++) mine.add(new class_2338(cx, feet + y, cz));
+      // Nicht dahin, wo noch eine Wand fehlt, und nicht so nah, dass ich selbst mit in die Box komme.
+      if (mine.contains(pos)) return false;
+      for (class_2338 wall : this.shell(inside)) if (mine.contains(wall)) return false;
+      return !this.includeSelf.get() || !beside(enemy, mine);
+   }
+
+   /** Gerader Weg ohne Hindernis und ohne Kante, ueber die man faellt. */
+   private boolean wayFree(double x, double z) {
+      class_746 me = mc.field_1724;
+      double dx = x - me.method_23317(), dz = z - me.method_23321();
+      int parts = (int)Math.ceil(Math.hypot(dx, dz) / 0.25);
+      for (int i = 1; i <= parts; i++) {
+         double px = me.method_23317() + dx * i / parts, pz = me.method_23321() + dz * i / parts;
+         class_238 body = new class_238(px - 0.3, me.method_23318() + 0.01, pz - 0.3, px + 0.3, me.method_23318() + 1.8, pz + 0.3);
+         if (!mc.field_1687.method_8587(me, body)) return false;
+         class_2338 below = class_2338.method_49637(px, me.method_23318() - 0.5, pz);
+         if (!this.solid(below)) return false;
+      }
+      return true;
    }
 
    // ---------------------------------------------------------------- Form der Box
@@ -435,7 +541,9 @@ public final class ObiTrapBot extends Module {
       for (class_2338 wall : this.shell(inside)) {
          if (this.replaceable(wall)) open.add(wall);
       }
-      open.sort(Comparator.comparingInt(class_2338::method_10264));
+      // In jeder Hoehe zuerst die hinteren, sonst versperrt die vordere Wand die Sicht.
+      class_243 eye = mc.field_1724.method_33571();
+      open.sort(Comparator.comparingInt(class_2338::method_10264).thenComparingDouble(p -> -eye.method_1025(class_243.method_24953(p))));
       return open;
    }
 
@@ -469,20 +577,17 @@ public final class ObiTrapBot extends Module {
       return false;
    }
 
-   private class_2338 findHelper(class_2338 pos, Set<class_2338> inside) {
-      class_2338 best = null;
-      double bestDistance = Double.MAX_VALUE;
+   /** Moegliche Stuetzbloecke, der am weitesten von mir entfernte zuerst. So bleibt die Oeffnung zu mir hin frei. */
+   private List<class_2338> findHelpers(class_2338 pos, Set<class_2338> inside) {
+      List<class_2338> helpers = new ArrayList<>();
       class_243 eye = mc.field_1724.method_33571();
       for (class_2350 side : class_2350.values()) {
          class_2338 helper = pos.method_10093(side);
          if (inside.contains(helper) || !this.replaceable(helper) || this.occupied(helper) || !this.hasSupport(helper)) continue;
-         double distance = eye.method_1025(class_243.method_24953(helper));
-         if (distance < bestDistance) {
-            bestDistance = distance;
-            best = helper;
-         }
+         helpers.add(helper);
       }
-      return best;
+      helpers.sort(Comparator.comparingDouble(helper -> -Math.hypot(helper.method_10263() + 0.5 - eye.field_1352, helper.method_10260() + 0.5 - eye.field_1350)));
+      return helpers;
    }
 
    private boolean tryPlace(class_2338 pos) {
