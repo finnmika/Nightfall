@@ -566,9 +566,12 @@ public final class SpielTest implements FabricClientGameTest {
          });
          context.waitTicks(5);
          shot("freunde");
-         for (int key : new int[]{77, 65, 88, 257}) context.getInput().pressKey(key);
+         context.getInput().typeChars("Max!_1");
+         context.waitTicks(2);
+         shot("freunde-tippen");
+         context.getInput().pressKey(257);
          context.waitTicks(3);
-         say("Freunde nach Tippen von max + Enter: " + friendCount());
+         say("Freunde nach Tippen von Max_1 + Enter: " + friendCount() + ", dabei: " + context.computeOnClient(mc -> ModuleManager.get(FriendManager.class).isFriend("Max_1")));
          friendClick(246, 106);
          say("Freunde nach Klick auf X in Zeile 1: " + friendCount());
          friendClick(90, 279);
