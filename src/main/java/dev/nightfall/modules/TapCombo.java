@@ -70,6 +70,8 @@ abstract class TapCombo extends Module {
    private int sinceDamage;
    private int previousSlot = -1;
    private int weaponSlot = -1;
+   /** Bloecke, auf denen in dieser Kombi schon gezuendet wurde. Der naechste Obsidian-Schritt nimmt immer einen anderen. */
+   private final java.util.Set<class_2338> used = new java.util.HashSet<>();
    private float yaw;
    private float pitch;
    private class_2338 base;
@@ -122,6 +124,7 @@ abstract class TapCombo extends Module {
       if (living instanceof class_1657 player ? CombatUtil.isFriend(player) : !this.mobs.get()) return false;
       int crystals = 0;
       for (Step step : this.steps) if (step == Step.CRYSTAL) crystals++;
+      this.used.clear();
       this.target = living;
       boolean obsidian = this.count(class_1802.field_8281) > 0 || this.readyObsidian() != null;
       this.target = null;
@@ -277,7 +280,10 @@ abstract class TapCombo extends Module {
       this.crystalPlaced = false;
       this.wait = this.stepDelay.getInt();
       // Jeder Obsidian-Schritt sucht einen frischen Platz, passend zur neuen Position des Gegners.
-      if (this.index < this.steps.size() && this.steps.get(this.index) == Step.OBSIDIAN) this.base = null;
+      if (this.index < this.steps.size() && this.steps.get(this.index) == Step.OBSIDIAN) {
+         if (this.base != null) this.used.add(this.base.method_10062());
+         this.base = null;
+      }
       if (this.index >= this.steps.size()) this.stop(null);
       // Gleich auf das naechste Ziel schauen, dann geht kein Tick verloren.
       else if (this.wait == 0) this.run();
@@ -416,6 +422,7 @@ abstract class TapCombo extends Module {
             for (int y = 1; y >= -4; y--) {
                class_2338 pos = new class_2338(cx + x, feet + y, cz + z);
                if (existing ? !this.isBase(pos) : !Aim.replaceable(pos) || !Aim.solid(pos.method_10074())) continue;
+               if (existing && this.used.contains(pos)) continue;
                if (onlyObsidian && !isObsidian(pos)) continue;
                // Nie Obsidian auf Obsidian stapeln.
                if (!existing && isObsidian(pos.method_10074())) continue;
