@@ -787,7 +787,7 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, run == 9 ? "give @a minecraft:netherite_axe" : "give @a minecraft:diamond_sword");
             boolean high = run == 2;
             if (high) server(world, "fill 4 -50 -10 12 -50 -2 minecraft:stone");
-            int floor = high ? -49 : -60;
+            int groundY = high ? -49 : -60;
             if (run == 3) { server(world, "fill 2 -60 -2 15 -58 -2 minecraft:bedrock"); server(world, "fill 15 -60 -8 15 -58 -2 minecraft:bedrock"); }
             if (run == 4) server(world, "give @a minecraft:ender_pearl 16");
             if (run == 5) { server(world, "give @a minecraft:golden_apple 16"); }
@@ -797,7 +797,7 @@ public final class SpielTest implements FabricClientGameTest {
             if (run == 11) server(world, "fill 6 -61 -5 11 -61 -4 minecraft:lava");
             server(world, "effect give @a minecraft:instant_health 1 5");
             server(world, "effect give @a minecraft:saturation 1 10");
-            server(world, "tp @a 8.5 " + floor + " -8.5 0 0");
+            server(world, "tp @a 8.5 " + groundY + " -8.5 0 0");
             context.waitTicks(25);
             enable(dev.nightfall.modules.AutoPvp.class);
             set(dev.nightfall.modules.AutoPvp.class, "Auch Monster bekämpfen", true);
@@ -806,7 +806,7 @@ public final class SpielTest implements FabricClientGameTest {
             context.runOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class); bot.hits = bot.crits = bot.smashes = bot.combos = bot.pearls = bot.eaten = 0; });
             if (run == 5) server(world, "damage @a 40 minecraft:generic");
             String who = run == 1 ? normal : run == 4 || run == 8 ? still : tank;
-            server(world, "summon minecraft:zombie 8.5 " + floor + " " + (run == 4 ? "17.5 " : run == 3 ? "3.5 " : run == 2 ? "-3.5 " : "0.5 ") + who);
+            server(world, "summon minecraft:zombie 8.5 " + groundY + " " + (run == 4 ? "17.5 " : run == 3 ? "3.5 " : run == 2 ? "-3.5 " : "0.5 ") + who);
             if (run == 1) { server(world, "summon minecraft:zombie 4.5 -60 0.5 " + who); server(world, "summon minecraft:zombie 12.5 -60 0.5 " + who); }
             float lowest = 40.0F;
             double deepest = 99.0;
@@ -828,7 +828,7 @@ public final class SpielTest implements FabricClientGameTest {
             int nr = run;
             String stats = context.computeOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class);
                return bot.hits + " Schlaege, " + bot.crits + " Crits, " + bot.smashes + " Mace, " + bot.combos + " Kombis, " + bot.pearls + " Pearls, " + bot.eaten + " gegessen, an: " + bot.isEnabled(); });
-            say(String.format(java.util.Locale.ROOT, "AutoPvP %s: erster Schlag Tick %d, %s, Gegner hat noch %.0f, %s, mein tiefstes Leben %.1f, tiefster Punkt %.1f", fights[nr], firstHit, stats, ghostHealth(), dead < 0 ? "lebt" : "besiegt nach Tick " + dead, lowest, deepest - floor));
+            say(String.format(java.util.Locale.ROOT, "AutoPvP %s: erster Schlag Tick %d, %s, Gegner hat noch %.0f, %s, mein tiefstes Leben %.1f, tiefster Punkt %.1f", fights[nr], firstHit, stats, ghostHealth(), dead < 0 ? "lebt" : "besiegt nach Tick " + dead, lowest, deepest - groundY));
             disable(dev.nightfall.modules.AutoPvp.class);
             context.runOnClient(mc -> { if (mc.field_1724.method_29504()) mc.field_1724.method_7331(); });
             context.waitTicks(10);
