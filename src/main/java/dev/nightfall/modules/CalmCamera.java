@@ -25,6 +25,7 @@ public final class CalmCamera extends Module {
    private int sinceTurn = 100;
    private int sinceSelect = 100;
    private int sinceExact = 100;
+   private int sinceAim = 100;
    /** So viele Ticks bleiben, bis der Block gesetzt wird. */
    private int ticksLeft;
    private boolean moving;
@@ -41,11 +42,13 @@ public final class CalmCamera extends Module {
 
    private void beforeTick() {
       class_746 me = mc.field_1724;
-      this.started = me != null && this.isEnabled() && !me.method_5765() && !FreecamController.isActive() && !FreeLook.isActive();
+      this.started = me != null && this.running() && !me.method_5765() && !FreecamController.isActive() && !FreeLook.isActive();
       if (!this.started) {
          this.clear();
          return;
       }
+      this.sinceAim++;
+      if (SilentAim.on() && this.moving && this.sinceTurn >= SilentAim.releaseTicks() && this.sinceAim >= SilentAim.releaseTicks() && !TapCombo.anyRunning()) this.turnBack(me);
       this.startYaw = me.method_36454();
       this.startPitch = me.method_36455();
       this.sinceTurn++;
@@ -59,7 +62,7 @@ public final class CalmCamera extends Module {
       if (c == null || !c.started) return;
       c.started = false;
       class_746 me = mc.field_1724;
-      if (me == null || c.mode.is("Normal")) return;
+      if (me == null || c.mode.is("Normal") && !SilentAim.on()) return;
       if (FreecamController.isActive() || FreeLook.isActive()) {
          c.clear();
          return;
@@ -86,6 +89,24 @@ public final class CalmCamera extends Module {
       me.field_3914 += pitch;
    }
 
+   private boolean running() {
+      return this.isEnabled() || SilentAim.on();
+   }
+
+   /** Silent Aim ist fertig: Der Spieler schaut wieder genau dorthin, wo das Bild die ganze Zeit hingeschaut hat. */
+   private void turnBack(class_746 me) {
+      float yaw = this.offsetYaw, pitch = Math.max(-90.0F, Math.min(90.0F, me.method_36455() + this.offsetPitch)) - me.method_36455();
+      me.method_36456(me.method_36454() + yaw);
+      me.method_36457(me.method_36455() + pitch);
+      me.field_5982 += yaw;
+      me.field_6004 += pitch;
+      me.field_3932 += yaw;
+      me.field_3931 += yaw;
+      me.field_3916 += pitch;
+      me.field_3914 += pitch;
+      this.clear();
+   }
+
    private void clear() {
       this.moving = false;
       this.offsetYaw = 0.0F;
@@ -99,12 +120,12 @@ public final class CalmCamera extends Module {
    /** Pro Bild einmal, bevor yaw() und pitch() gelesen werden. */
    public static void frame() {
       CalmCamera c = instance;
-      if (c == null || !c.isEnabled() || !c.moving) return;
+      if (c == null || !c.running() || !c.moving) return;
       long now = System.nanoTime();
-      if (c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && c.sinceExact >= 3) {
+      if (SilentAim.on() || c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && c.sinceExact >= 3) {
          // Bild steht, die Bewegung faengt erst danach an.
-         c.yawPath.begin(c.offsetYaw, 0.0, c.yawPath.length, now);
-         c.pitchPath.begin(c.offsetPitch, 0.0, c.pitchPath.length, now);
+         c.yawPath.begin(c.offsetYaw, 0.0, c.softness.get(), now);
+         c.pitchPath.begin(c.offsetPitch, 0.0, c.softness.get(), now);
          return;
       }
       c.offsetYaw = (float)c.yawPath.at(now);
@@ -160,7 +181,7 @@ public final class CalmCamera extends Module {
 
    public static boolean active() {
       CalmCamera c = instance;
-      return c != null && c.isEnabled() && (c.offsetYaw != 0.0F || c.offsetPitch != 0.0F) && mc.method_1560() == mc.field_1724;
+      return c != null && c.running() && (c.offsetYaw != 0.0F || c.offsetPitch != 0.0F) && mc.method_1560() == mc.field_1724;
    }
 
    public static float yaw() {
@@ -178,6 +199,11 @@ public final class CalmCamera extends Module {
       instance.ticksLeft = ticksLeft;
    }
 
+   /** Ein Modul schaut gerade irgendwo hin, auch wenn es sich dafuer nicht drehen musste. */
+   public static void aiming() {
+      if (instance != null) instance.sinceAim = 0;
+   }
+
    /** Ein Modul hat gerade den Slot gewechselt. */
    public static void selected() {
       if (instance != null) instance.sinceSelect = 0;
@@ -185,7 +211,7 @@ public final class CalmCamera extends Module {
 
    public static boolean handCalm() {
       CalmCamera c = instance;
-      return c != null && c.isEnabled() && c.calmHand.get() && c.sinceSelect < 10;
+      return c != null && (c.isEnabled() && c.calmHand.get() || SilentAim.calmHand()) && c.sinceSelect < 10;
    }
 
    @Override

@@ -182,6 +182,56 @@ public final class SpielTest implements FabricClientGameTest {
             SETZEN.clear();
             disable(ObiTrapBot.class);
          }
+         // Silent Aim: Box, D-Tap und Triple-Tap laufen, das Bild darf sich dabei nicht bewegen.
+         enable(dev.nightfall.modules.SilentAim.class);
+         for (int run = 0; run < 3; run++) {
+            Class<? extends Module> type = run == 0 ? ObiTrapBot.class : run == 1 ? DTap.class : TripleTap.class;
+            SETZEN.clear();
+            server(world, "gamerule mob_griefing false");
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
+            server(world, "fill 2 -61 5 16 -61 20 minecraft:bedrock");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "give @a minecraft:obsidian 64");
+            server(world, "give @a minecraft:end_crystal 64");
+            server(world, "give @a minecraft:cobweb 16");
+            server(world, "give @a minecraft:netherite_axe");
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "summon minecraft:zombie 9.5 -60 " + (run == 0 ? "13.5 {NoAI:1b}" : "13.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}"));
+            server(world, "tp @a 9.5 -60 10.5 0 12");
+            context.waitTicks(30);
+            enable(type);
+            if (run > 0) {
+               set(type, "Auch bei Mobs", true);
+               set(type, "Höchster Eigenschaden", 40);
+            }
+            context.runOnClient(mc -> {
+               if (type == ObiTrapBot.class) {
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
+               } else net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
+            });
+            double[] most = new double[2];
+            for (int i = 0; i < 110; i++) {
+               context.waitTick();
+               context.runOnClient(mc -> {
+                  var cam = mc.field_1773.method_19418();
+                  double a = Math.abs(net.minecraft.class_3532.method_15393(cam.method_19330())) , b = Math.abs(cam.method_19329() - 12.0F);
+                  most[0] = Math.max(most[0], Math.max(a, b));
+                  most[1] = Math.max(most[1], Math.max(Math.abs(net.minecraft.class_3532.method_15393(mc.field_1724.method_36454())), Math.abs(mc.field_1724.method_36455() - 12.0F)));
+               });
+               if (i == 12 && run == 0) shot("silentaim");
+            }
+            String end = context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, "Spieler schaut am Ende %.2f / %.2f", mc.field_1724.method_36454(), mc.field_1724.method_36455()));
+            say(String.format(java.util.Locale.ROOT, "SilentAim %s: Bild hat sich hoechstens %.2f Grad bewegt, Spieler %.1f Grad, %d mal gesetzt, %s", type.getSimpleName(), most[0], most[1], SETZEN.size(), end));
+            for (String line : java.util.List.copyOf(SETZEN)) if (!line.contains("Spieler daneben 0.0")) say("  SilentAim ungenau: " + line);
+            SETZEN.clear();
+            disable(type);
+         }
+         disable(dev.nightfall.modules.SilentAim.class);
+         server(world, "clear @a");
+         server(world, "give @a minecraft:obsidian 64");
+
          server(world, "kill @e[type=minecraft:zombie]");
          server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
          server(world, "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}");

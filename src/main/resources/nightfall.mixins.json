@@ -37,7 +37,8 @@
     "ServerPositionMixin",
     "KnockbackMixin",
     "GhostHandTargetMixin",
-    "GhostHandUseMixin"
+    "GhostHandUseMixin",
+    "SilentOutlineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
