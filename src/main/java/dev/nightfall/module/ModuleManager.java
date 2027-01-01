@@ -123,6 +123,7 @@ public final class ModuleManager {
       MODULES.add(new FriendManager());
       MODULES.add(new AutoPvp());
       MODULES.add(new ObiTrapBot());
+      MODULES.add(new dev.nightfall.modules.ElyWeb());
       MODULES.add(new AutoShield());
       MODULES.add(new ShieldBreaker());
       MODULES.add(new CrystalAura());

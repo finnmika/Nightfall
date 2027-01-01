@@ -693,6 +693,60 @@ public final class SpielTest implements FabricClientGameTest {
          }
          disable(BaseFinder.class);
 
+         // ElyWeb: Zombies mit Mace werden auf mich geschleudert.
+         server(world, "kill @e[type=!minecraft:player]");
+         enable(dev.nightfall.modules.ElyWeb.class);
+         context.runOnClient(mc -> ModuleManager.get(dev.nightfall.modules.ElyWeb.class).mobsToo = true);
+         // Name, Start x/y/z relativ zu mir, Zielversatz x.
+         String[][] flights = {{"flach von vorne", "0 1 26 0"}, {"schraeg von oben", "0 16 22 0"}, {"steil von oben", "0 24 8 0"}, {"schraeg von hinten", "0 12 -18 0"}, {"schraeg von der Seite", "11 14 12 0"}, {"senkrecht von oben", "0 24 0 0"}, {"fliegt 9 Bloecke vorbei", "9 6 24 9"}, {"ohne Mace", "0 16 22 0"}};
+         for (int run = 0; run < flights.length; run++) {
+            String[] q = flights[run][1].split(" ");
+            double sx = Double.parseDouble(q[0]), sy = Double.parseDouble(q[1]), sz = Double.parseDouble(q[2]), tx = Double.parseDouble(q[3]);
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill -2 -60 -30 20 -55 20 minecraft:air");
+            server(world, "fill -2 -61 -30 20 -61 20 minecraft:stone");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "give @a minecraft:cobweb 16");
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "tp @a 8.5 -60 -5.5 0 0");
+            context.waitTicks(50);
+            double flat = (1.0 - Math.pow(0.91, 14)) / 0.09, tall = (1.0 - Math.pow(0.98, 14)) / 0.02;
+            server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {NoGravity:1b,Silent:1b,Health:1000f,Motion:[%.3f,%.3f,%.3f],%sattributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}",
+               8.5 + sx, -60 + sy, -5.5 + sz, (tx - sx) / flat, (0.3 - sy) / tall, -sz / flat, run == 7 ? "" : "equipment:{mainhand:{id:\"minecraft:mace\"}},"));
+            String caught = "nie im Cobweb";
+            double nearest = 99.0;
+            int webs = 0, firstWeb = -1;
+            for (int i = 0; i < 45; i++) {
+               context.waitTick();
+               String now = context.computeOnClient(mc -> {
+                  int n = 0;
+                  for (int x = 2; x < 15; x++) for (int y = -61; y < -53; y++) for (int z = -12; z < 2; z++)
+                     if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10343)) n++;
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) {
+                     boolean in = false;
+                     var b = zombie.method_5829();
+                     for (double x : new double[]{b.field_1323, b.field_1320}) for (double z : new double[]{b.field_1321, b.field_1324}) for (double y : new double[]{b.field_1322 + 0.05, b.field_1322 + 1.0, b.field_1325 - 0.05})
+                        in |= mc.field_1687.method_8320(net.minecraft.class_2338.method_49637(x, y, z)).method_27852(net.minecraft.class_2246.field_10343);
+                     return n + ";" + in + ";" + dev.nightfall.util.Aim.reachTo(zombie) + ";" + String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321());
+                  }
+                  return n + ";false;99;weg";
+               });
+               String[] part = now.split(";");
+               webs = Math.max(webs, Integer.parseInt(part[0]));
+               if (firstWeb < 0 && webs > 0) firstWeb = i;
+               nearest = Math.min(nearest, Double.parseDouble(part[2]));
+               if (part[1].equals("true") && caught.startsWith("nie")) caught = "im Cobweb ab Tick " + i + " bei " + part[3];
+               if (i == 44) caught += ", am Ende bei " + part[3];
+               if (run == 1 && i == 22) shot("elyweb");
+            }
+            say("ElyWeb " + flights[run][0] + ": " + webs + " Cobwebs (erstes Tick " + firstWeb + "), " + caught + String.format(java.util.Locale.ROOT, ", naechster Abstand %.1f", nearest));
+            say("  ElyWeb gesetzt: " + String.join(" | ", SETZEN));
+            SETZEN.clear();
+         }
+         disable(dev.nightfall.modules.ElyWeb.class);
+         server(world, "fill -2 -60 -30 20 -55 20 minecraft:air");
+
          // GhostHand und Hitbox durch eine Wand.
          server(world, "kill @e[type=!minecraft:player]");
          server(world, "clear @a");

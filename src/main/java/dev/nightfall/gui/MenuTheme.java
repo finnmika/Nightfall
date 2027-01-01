@@ -197,7 +197,7 @@ public enum MenuTheme {
       String[] pairs = {
          "Safe Mode", "barrier", "AntiKnockback", "netherite_chestplate", "Ruhige Kamera", "spyglass", "TriggerBot", "bow", "KnockDisplacement", "wind_charge", "D-Tap", "end_crystal", "Triple-Tap", "respawn_anchor", "FriendManager", "name_tag", "AutoPvP", "netherite_sword", "ObsidianBox", "obsidian",
          "AutoShield", "shield", "ShieldBreaker", "iron_axe", "CrystalAura", "end_crystal", "AutoAnchor", "respawn_anchor", "MaceAssist", "mace", "FastMine", "golden_pickaxe",
-         "Hitbox", "target", "GhostHand", "ender_chest", "AutoTotem", "totem_of_undying", "Fly", "feather", "ElytraFly", "elytra", "BoatFly", "oak_boat", "Speed", "sugar",
+         "ElyWeb", "cobweb", "Hitbox", "target", "GhostHand", "ender_chest", "AutoTotem", "totem_of_undying", "Fly", "feather", "ElytraFly", "elytra", "BoatFly", "oak_boat", "Speed", "sugar",
          "LongJump", "rabbit_foot", "Freecam", "ender_eye", "NoFall", "hay_block", "FreeLook", "spyglass", "Privat", "carved_pumpkin",
          "PlayerESP", "player_head", "LogoutSpots", "red_bed", "EntityESP", "armor_stand", "EntityESP 2D", "item_frame", "ItemESP", "diamond",
          "DropGlow", "glow_ink_sac", "SpotifyLyricsHUD", "jukebox", "WorldLyrics", "music_disc_cat", "StorageESP", "chest",
