@@ -641,8 +641,8 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "setblock 8 -60 4 minecraft:air");
          server(world, "tp @a 8.5 -60 -2.5 0 14");
          context.waitTicks(80);
-         int[] back = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
-         say("StorageESP zurueck, ein Fass abgebaut: " + back[0] + " Boxen (erwartet 6), " + back[1] + " gemerkt");
+         int[] returned = context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).counts());
+         say("StorageESP zurueck, ein Fass abgebaut: " + returned[0] + " Boxen (erwartet 6), " + returned[1] + " gemerkt");
          enable(BlockESP.class);
          disable(BlockESP.class);
          disable(StorageEsp.class);
