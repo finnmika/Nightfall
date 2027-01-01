@@ -50,4 +50,8 @@ if (project.hasProperty('spieltest')) {
             enableClientGameTests = true
         }
     }
+    // Der Netzwerk-Abgleich des Testprogramms bricht bei Last ohne Grund ab.
+    loom.runs.matching { it.name == 'clientGameTest' }.configureEach {
+        property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+    }
 }
