@@ -307,8 +307,10 @@ public final class ObiTrapBot extends Module {
       for (class_2338 pos : open) if (this.hasSupport(pos)) wanted.add(pos);
       if (!wanted.isEmpty()) return wanted;
       for (class_2338 pos : open) {
-         if (!this.occupied(pos)) wanted.addAll(this.findHelpers(pos, inside));
-         if (!wanted.isEmpty()) break;
+         // Bei Waenden zaehlt jede Stelle, an der es weitergeht. Bei der Decke nur die Reihenfolge der einen.
+         if (pos.method_10264() > top(inside) && !wanted.isEmpty()) break;
+         if (this.occupied(pos)) continue;
+         for (class_2338 helper : this.findHelpers(pos, inside)) if (!wanted.contains(helper)) wanted.add(helper);
       }
       // Wer schon unterwegs ist, bleibt bei seinem Ziel, auch wenn jetzt eine andere Seite weiter weg ist.
       if (this.plan != null && wanted.remove(this.plan.pos())) wanted.add(0, this.plan.pos());
