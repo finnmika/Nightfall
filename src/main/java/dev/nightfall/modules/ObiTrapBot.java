@@ -63,6 +63,7 @@ public final class ObiTrapBot extends Module {
    private class_3965 aimedHit;
    private boolean aimedHidden;
    private Plan plan;
+   private int noWay;
    private final Map<class_2338, Integer> nextPlan = new HashMap<>();
    private class_2338 webAimed;
    private int webTries;
@@ -124,6 +125,7 @@ public final class ObiTrapBot extends Module {
       this.keys.release();
       this.plan = null;
       this.nextPlan.clear();
+      this.noWay = 0;
    }
 
    private void finish(String message) {
@@ -241,6 +243,7 @@ public final class ObiTrapBot extends Module {
             this.tries.merge(pos, 1, Integer::sum);
             if (Aim.use(hit)) {
                this.lastProgress = this.ticks;
+               this.noWay = 0;
                this.wait = this.delay.getInt();
             }
          } else {
@@ -266,7 +269,9 @@ public final class ObiTrapBot extends Module {
          if (pos.method_10264() > top(inside) && this.move(List.of(pos), inside)) return;
       }
       if (next == null) {
-         this.move(wanted, inside);
+         // Gibt es keinen Platz, von dem man eine der Stellen sieht, nicht lange warten.
+         if (this.move(wanted, inside)) this.noWay = 0;
+         else this.noWay++;
          return;
       }
       this.plan = null;
@@ -297,7 +302,7 @@ public final class ObiTrapBot extends Module {
     */
    private boolean hiddenAllowed(class_2338 pos, Set<class_2338> inside) {
       if (this.onlyVisible.get()) return false;
-      if (this.help.is("Nichts") || this.ticks - this.lastProgress > 70) return true;
+      if (this.help.is("Nichts") || this.noWay > 3 || this.ticks - this.lastProgress > 70) return true;
       return pos.method_10264() <= top(inside) && this.tries.getOrDefault(pos, 0) < 2;
    }
 
