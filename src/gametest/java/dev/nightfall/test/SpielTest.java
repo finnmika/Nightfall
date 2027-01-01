@@ -230,6 +230,32 @@ public final class SpielTest implements FabricClientGameTest {
             disable(type);
          }
          disable(dev.nightfall.modules.SilentAim.class);
+         // Volle Hotbar, Obsidian und Cobwebs liegen nur im Inventar: Client und Server muessen danach dasselbe sehen.
+         for (int run = 0; run < 2; run++) {
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
+            server(world, "fill 2 -61 5 16 -61 20 minecraft:stone");
+            server(world, "clear @a");
+            String[] bar = run == 0 ? new String[]{"diamond_sword", "dirt", "dirt", "dirt", "dirt", "dirt", "dirt", "dirt", "dirt"}
+               : new String[]{"diamond_sword", "netherite_axe", "ender_pearl", "golden_apple", "end_crystal", "mace", "shield", "totem_of_undying", "bow"};
+            for (int k = 0; k < 9; k++) server(world, "item replace entity @a hotbar." + k + " with minecraft:" + bar[k]);
+            server(world, "item replace entity @a inventory.3 with minecraft:obsidian 64");
+            server(world, "item replace entity @a inventory.7 with minecraft:cobweb 64");
+            server(world, "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b}");
+            server(world, "tp @a 9.5 -60 10.5 0 10");
+            context.waitTicks(20);
+            enable(ObiTrapBot.class);
+            context.runOnClient(mc -> { for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity); });
+            int used = 0;
+            while (used < 250 && ModuleManager.get(ObiTrapBot.class).isEnabled()) { context.waitTick(); used++; }
+            context.waitTicks(10);
+            String mine = context.computeOnClient(mc -> sees(mc.field_1687, mc.field_1724));
+            String[] theirs = {""};
+            world.getServer().runOnServer(server -> theirs[0] = sees(server.method_30002(), (net.minecraft.class_1657)server.method_3760().method_14571().get(0)));
+            say("Ghost-Test " + (run == 0 ? "Hotbar voll Erde" : "Hotbar voll Kampf-Items") + ": " + (mine.equals(theirs[0]) ? "Client und Server GLEICH" : "VERSCHIEDEN, Server: " + theirs[0]) + ", " + used + " Ticks, " + mine);
+            disable(ObiTrapBot.class);
+         }
+
          // D-Tap und Triple-Tap auf einen Gegner, der in zwei Cobwebs uebereinander haengt.
          for (int run = 0; run < 6; run++) {
             Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
@@ -848,6 +874,8 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "summon minecraft:zombie 8.5 " + groundY + " " + (run == 4 ? "17.5 " : run == 3 ? "3.5 " : run == 2 ? "-3.5 " : "0.5 ") + who);
             if (run == 1) { server(world, "summon minecraft:zombie 4.5 -60 0.5 " + who); server(world, "summon minecraft:zombie 12.5 -60 0.5 " + who); }
             float lowest = 40.0F;
+            java.util.ArrayDeque<String> trace = new java.util.ArrayDeque<>();
+            boolean fell = false;
             double deepest = 99.0;
             int firstHit = -1, dead = -1;
             String shotName = run == 0 ? "autopvp" : null;
@@ -860,6 +888,12 @@ public final class SpielTest implements FabricClientGameTest {
                   return mc.field_1724.method_6032() + ";" + mc.field_1724.method_23318() + ";" + ModuleManager.get(dev.nightfall.modules.AutoPvp.class).hits + ";" + alive;
                }).split(";");
                lowest = Math.min(lowest, Float.parseFloat(now[0]));
+               if (run == 2 && !fell) {
+                  trace.addLast(context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, "[%.1f %.1f %.1f v%.2f/%.2f h%d %s]", mc.field_1724.method_23317(), mc.field_1724.method_23318(), mc.field_1724.method_23321(),
+                     mc.field_1724.method_18798().field_1352, mc.field_1724.method_18798().field_1350, mc.field_1724.field_6235, mc.field_1724.method_24828() ? "B" : "L")));
+                  if (trace.size() > 16) trace.removeFirst();
+                  if (Double.parseDouble(now[1]) < groundY - 0.6) { fell = true; say("AutoPvP Sturz: " + String.join(" ", trace)); }
+               }
                deepest = Math.min(deepest, Double.parseDouble(now[1]));
                if (firstHit < 0 && !now[2].equals("0")) firstHit = i;
                if (i > 20 && now[3].equals("0")) { dead = i; break; }
@@ -910,6 +944,8 @@ public final class SpielTest implements FabricClientGameTest {
             double nearest = 99.0, before = 99.0;
             int webs = 0, firstWeb = -1, meInWeb = 0;
             for (int i = 0; i < 45; i++) {
+               // Ein Elytra-Spieler zielt bis zuletzt auf mich.
+               if (run > 7 && run != 12) server(world, "execute as @e[type=minecraft:zombie] at @s run rotate @s facing entity @p " + (run == 9 ? "eyes" : "feet"));
                context.waitTick();
                String now = context.computeOnClient(mc -> {
                   int n = 0;
@@ -1021,6 +1057,24 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
       }
+   }
+
+   /** Bloecke der Box und Hotbar, so wie diese Seite sie sieht. */
+   private static String sees(net.minecraft.class_1937 world, net.minecraft.class_1657 player) {
+      int obsidian = 0, webs = 0;
+      StringBuilder where = new StringBuilder();
+      for (int x = 5; x < 14; x++) for (int y = -60; y < -54; y++) for (int z = 9; z < 18; z++) {
+         var state = world.method_8320(new net.minecraft.class_2338(x, y, z));
+         if (state.method_27852(net.minecraft.class_2246.field_10540)) obsidian++;
+         if (state.method_27852(net.minecraft.class_2246.field_10343)) webs++;
+         where.append(state.method_26215() ? "" : x + y * 31 + z * 997);
+      }
+      StringBuilder bar = new StringBuilder();
+      for (int i = 0; i < 36; i++) {
+         var stack = player.method_31548().method_5438(i);
+         if (!stack.method_7960()) bar.append(i).append(stack.method_7909().toString().replace("minecraft:", "=")).append('x').append(stack.method_7947()).append(' ');
+      }
+      return obsidian + " Obsidian, " + webs + " Cobwebs (" + where.toString().hashCode() + "), " + bar;
    }
 
    private float ghostHealth() {

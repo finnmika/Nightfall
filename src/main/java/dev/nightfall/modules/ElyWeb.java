@@ -195,7 +195,7 @@ public final class ElyWeb extends Module {
          class_243 way = body.method_1020(flight.get(0).method_1031(0.0, half, 0.0));
          double angle = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, way.method_1026(speed) / Math.max(1.0E-6, way.method_1033() * speed.method_1033())))));
          if (miss > this.nearMiss.get()) {
-            if (angle > 15.0 || way.method_1033() > speed.method_1033() * LOOK_AHEAD) continue;
+            if (angle > 10.0 || way.method_1033() > speed.method_1033() * LOOK_AHEAD) continue;
             time = way.method_1033() / speed.method_1033();
          }
          if (time < 0.5) continue;

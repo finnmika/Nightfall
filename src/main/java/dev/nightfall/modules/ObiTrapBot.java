@@ -110,6 +110,9 @@ public final class ObiTrapBot extends Module {
       if (this.target == living) return;
       this.reset();
       this.target = living;
+      // Beides gleich am Anfang in die Hotbar, jedes in einen eigenen Platz. Spaeter wird nur noch umgeschaltet.
+      if (!this.webs.is("Aus")) InvUtil.ensureHotbar(class_1802.field_8786);
+      InvUtil.ensureHotbar(class_1802.field_8281);
       NotificationCenter.push("ObsidianBox", "Boxe " + living.method_5477().getString() + " ein");
    }
 
