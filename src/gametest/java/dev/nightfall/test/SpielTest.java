@@ -144,6 +144,10 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "summon minecraft:zombie " + (run == 5 ? "10.0 " : "9.5 ") + (run == 1 || run == 2 ? "-58" : "-60") + (run == 5 ? " 14.0" : " 13.5") + " {NoAI:1b}");
             server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10"}[run]);
             context.waitTicks(10);
+            server(world, "clear @a");
+            server(world, "give @a minecraft:obsidian 64");
+            server(world, "give @a minecraft:cobweb 16");
+            context.waitTicks(5);
             context.runOnClient(mc -> { ModuleManager.get(ObiTrapBot.class).jumps = 0; ModuleManager.get(ObiTrapBot.class).steps = 0; });
             enable(ObiTrapBot.class);
             context.runOnClient(mc -> {
@@ -151,14 +155,23 @@ public final class SpielTest implements FabricClientGameTest {
                   if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
             });
             int needed = 0;
-            while (needed < 200 && ModuleManager.get(ObiTrapBot.class).isEnabled()) { context.waitTick(); needed++; }
+            while (needed < 300 && ModuleManager.get(ObiTrapBot.class).isEnabled()) { context.waitTick(); needed++; }
             context.waitTicks(5);
             int height = run == 1 || run == 2 ? -58 : -60;
             String result = context.computeOnClient(mc -> {
                int walls = 0;
                for (int[] p : new int[][]{{8, 0, 13}, {10, 0, 13}, {9, 0, 12}, {9, 0, 14}, {8, 1, 13}, {10, 1, 13}, {9, 1, 12}, {9, 1, 14}, {9, 2, 13}})
                   if (mc.field_1687.method_8320(new net.minecraft.class_2338(p[0], height + p[1], p[2])).method_27852(net.minecraft.class_2246.field_10540)) walls++;
-               return walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
+               // Offene Flaechen rund um alle Bloecke, in denen der Gegner steht.
+               int gaps = 0;
+               for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) {
+                  java.util.Set<net.minecraft.class_2338> in = new java.util.HashSet<>();
+                  for (double ox : new double[]{-0.29, 0.29}) for (double oz : new double[]{-0.29, 0.29}) for (int y = 0; y < 2; y++)
+                     in.add(net.minecraft.class_2338.method_49637(zombie.method_23317() + ox, height + y, zombie.method_23321() + oz));
+                  for (var cell : in) for (var side : net.minecraft.class_2350.values())
+                     if (!in.contains(cell.method_10093(side)) && mc.field_1687.method_8320(cell.method_10093(side)).method_26215()) gaps++;
+               }
+               return gaps + " Luecken, " + walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0;
             });
             say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
                + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);

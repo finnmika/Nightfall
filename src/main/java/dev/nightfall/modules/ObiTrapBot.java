@@ -577,7 +577,7 @@ public final class ObiTrapBot extends Module {
       return false;
    }
 
-   /** Moegliche Stuetzbloecke, der am weitesten von mir entfernte zuerst. So bleibt die Oeffnung zu mir hin frei. */
+   /** Moegliche Stuetzbloecke. Fuer die Decke der hinterste zuerst, damit die Oeffnung zu mir hin frei bleibt, sonst der naechste. */
    private List<class_2338> findHelpers(class_2338 pos, Set<class_2338> inside) {
       List<class_2338> helpers = new ArrayList<>();
       class_243 eye = mc.field_1724.method_33571();
@@ -586,7 +586,8 @@ public final class ObiTrapBot extends Module {
          if (inside.contains(helper) || !this.replaceable(helper) || this.occupied(helper) || !this.hasSupport(helper)) continue;
          helpers.add(helper);
       }
-      helpers.sort(Comparator.comparingDouble(helper -> -Math.hypot(helper.method_10263() + 0.5 - eye.field_1352, helper.method_10260() + 0.5 - eye.field_1350)));
+      double order = pos.method_10264() > top(inside) ? -1.0 : 1.0;
+      helpers.sort(Comparator.comparingDouble(helper -> order * Math.hypot(helper.method_10263() + 0.5 - eye.field_1352, helper.method_10260() + 0.5 - eye.field_1350)));
       return helpers;
    }
 
