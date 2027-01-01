@@ -7,6 +7,7 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Draw;
+import dev.nightfall.util.EspShape;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.Storage;
 import dev.nightfall.util.Theme;
@@ -46,7 +47,6 @@ import net.minecraft.class_2531;
 import net.minecraft.class_2818;
 import net.minecraft.class_332;
 import net.minecraft.class_3719;
-import net.minecraft.class_3965;
 import org.joml.Matrix3x2fStack;
 import org.joml.Vector3f;
 
@@ -87,9 +87,13 @@ public class StorageEsp extends EspBase {
    private static final class Group {
       private class_238 bounds;
       private final Map<Kind, Integer> counts = new EnumMap<>(Kind.class);
-      private final Set<Long> members = new HashSet<>();
+      private final List<class_238> boxes = new ArrayList<>();
       private boolean loaded;
       private long id;
+   }
+
+   /** Eine gezeichnete Form aus einem oder mehreren Lagern. */
+   private record Shape(EspShape form, int rgb, boolean loaded) {
    }
 
    private static final int MAX_BOXES = 2500;
@@ -101,16 +105,21 @@ public class StorageEsp extends EspBase {
    private final BoolSetting furnaces = this.add(new BoolSetting("Furnace", false));
    private final BoolSetting dispensers = this.add(new BoolSetting("Werfer und Spender", false));
    private final ModeSetting look = this.add(new ModeSetting("3D-Aussehen", "Glas", "Glas", "Ecken", "Nur Linien"));
+   private final BoolSetting together = this.add(new BoolSetting("Nebeneinander als eine Box", true));
+   private final BoolSetting mixed = this.add(new BoolSetting("Auch verschiedene Arten verbinden", false));
    private final BoolSetting typeColors = this.add(new BoolSetting("Farbe nach Art", true));
    private final ModeSetting innerStyle = this.add(new ModeSetting("Innen-Leuchten", "Leuchten", "Aus", "Leuchten", "Voll"));
    private final NumberSetting innerOpacity = this.add(new NumberSetting("Innen-Deckkraft", 0.22, 0.0, 1.0, 0.05));
-   private final ModeSetting signs = this.add(new ModeSetting("Schilder", "Immer", "Immer", "Nur beim Anschauen", "Aus"));
+   private final ModeSetting signs = this.add(new ModeSetting("Info-Schild", "Nur beim Anschauen", "Nur beim Anschauen", "Immer", "Aus"));
    private final BoolSetting wholeView = this.add(new BoolSetting("Ganze Sichtweite", true));
    private final BoolSetting remember = this.add(new BoolSetting("Gesehene Kisten merken", true));
    private final Map<Long, Map<Long, Entry>> chunks = new HashMap<>();
    private final Set<Long> loaded = new HashSet<>();
    private List<Shown> visible = List.of();
    private List<Group> groups = List.of();
+   private List<Shape> shapes = List.of();
+   private List<Shape> merged = List.of();
+   private long shapeKey;
    private final double[] point = new double[2];
    private final List<float[]> taken = new ArrayList<>();
    /** Wie weit ein Schild nach oben gerueckt ist. Wird behalten, damit es nicht hin und her springt. */
@@ -266,6 +275,7 @@ public class StorageEsp extends EspBase {
       // Von hinten nach vorne, damit nahe Boxen ueber fernen liegen.
       java.util.Collections.reverse(found);
       this.visible = found;
+      this.shapes = this.merge(found);
    }
 
    private static double middle(double a, double b) {
@@ -287,7 +297,7 @@ public class StorageEsp extends EspBase {
             Entry entry = shown.entry();
             group.bounds = group.bounds == null ? entry.box() : group.bounds.method_991(entry.box());
             group.counts.merge(entry.kind(), entry.large() ? 2 : 1, Integer::sum);
-            group.members.add(entry.pos());
+            group.boxes.add(entry.box());
             group.id = Math.min(group.id, entry.pos());
             group.loaded |= shown.loaded();
             class_2338 pos = class_2338.method_10092(entry.pos());
@@ -365,6 +375,8 @@ public class StorageEsp extends EspBase {
    protected void onDisable() {
       this.save();
       this.visible = List.of();
+      this.shapes = List.of();
+      this.shapeKey = 0L;
       this.groups = List.of();
       this.ticks = 0;
    }
@@ -375,6 +387,8 @@ public class StorageEsp extends EspBase {
       this.chunks.clear();
       this.loaded.clear();
       this.visible = List.of();
+      this.shapes = List.of();
+      this.shapeKey = 0L;
       this.groups = List.of();
       this.world = "";
       this.ticks = 0;
@@ -391,8 +405,8 @@ public class StorageEsp extends EspBase {
       return this.typeColors.get() ? entry.rgb() : this.color.rgb() & 0xFFFFFF;
    }
 
-   private double alphaOf(Shown shown, double distance) {
-      double alpha = this.opacity.get() * (shown.loaded() ? 1.0 : 0.5);
+   private double alphaOf(boolean loaded, double distance) {
+      double alpha = this.opacity.get() * (loaded ? 1.0 : 0.5);
       if (this.distanceFade.get()) {
          double start = this.fadeStart.get();
          alpha *= Math.max(0.0, Math.min(1.0, 1.0 - (distance / this.reach() - start) / Math.max(0.01, 1.0 - start)));
@@ -401,71 +415,76 @@ public class StorageEsp extends EspBase {
    }
 
    private void renderWorld(WorldRenderContext context) {
-      if (!this.isEnabled() || !this.style.is("3D") || this.visible.isEmpty()) return;
+      if (!this.isEnabled() || !this.style.is("3D") || this.shapes.isEmpty()) return;
       WorldFx fx = WorldFx.begin(context, true);
       if (fx == null) return;
       Vector3f forward = new Vector3f(fx.up).cross(fx.right);
       double fill = this.innerStyle.is("Aus") || this.look.is("Nur Linien") ? 0.0 : this.innerOpacity.get() * (this.innerStyle.is("Voll") ? 1.6 : 1.0);
       if (this.look.is("Ecken")) fill *= 0.6;
-      for (Shown shown : this.visible) {
-         class_238 b = shown.entry().box();
+      EspShape.Look looks = new EspShape.Look(this.look.is("Ecken"), this.innerStyle.is("Leuchten"), Math.min(1.0, fill), this.thickness.get() * 0.34);
+      for (Shape shape : this.shapes) {
+         class_238 b = shape.form().bounds;
          double dx = middle(b.field_1323, b.field_1320) - fx.camX, dy = middle(b.field_1322, b.field_1325) - fx.camY, dz = middle(b.field_1321, b.field_1324) - fx.camZ;
+         double size = Math.max(b.field_1320 - b.field_1323, Math.max(b.field_1325 - b.field_1322, b.field_1324 - b.field_1321));
          // Hinter der Kamera gibt es nichts zu zeichnen.
-         if (dx * forward.x + dy * forward.y + dz * forward.z < -2.0) continue;
-         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-         double alpha = this.alphaOf(shown, distance);
-         if (alpha > 0.01) this.drawBox(fx, b, this.colorOf(shown.entry()), alpha, Math.min(1.0, fill), distance);
+         if (dx * forward.x + dy * forward.y + dz * forward.z < -1.0 - size) continue;
+         double distance = shape.form().distance(fx), alpha = this.alphaOf(shape.loaded(), distance);
+         if (alpha > 0.01) shape.form().draw(fx, shape.rgb(), alpha, looks, distance);
       }
    }
 
-   private void drawBox(WorldFx fx, class_238 b, int rgb, double alpha, double fill, double distance) {
-      double x0 = b.field_1323 - 0.003, y0 = b.field_1322 - 0.003, z0 = b.field_1321 - 0.003;
-      double x1 = b.field_1320 + 0.003, y1 = b.field_1325 + 0.003, z1 = b.field_1324 + 0.003;
-      boolean west = fx.camX < x0, east = fx.camX > x1, down = fx.camY < y0, up = fx.camY > y1, north = fx.camZ < z0, south = fx.camZ > z1;
-      if (fill > 0.0) {
-         // Glas: unten kraeftig, nach oben heller. Nur die Seiten, die man von hier sieht.
-         int low = WorldFx.argb(rgb, alpha * fill), high = WorldFx.argb(Theme.lerp(rgb, 0xFFFFFF, 0.25F), alpha * fill * 0.45);
-         if (north) fx.quad(x1, y0, z0, low, x0, y0, z0, low, x0, y1, z0, high, x1, y1, z0, high);
-         if (south) fx.quad(x0, y0, z1, low, x1, y0, z1, low, x1, y1, z1, high, x0, y1, z1, high);
-         if (west) fx.quad(x0, y0, z0, low, x0, y0, z1, low, x0, y1, z1, high, x0, y1, z0, high);
-         if (east) fx.quad(x1, y0, z1, low, x1, y0, z0, low, x1, y1, z0, high, x1, y1, z1, high);
-         int lid = WorldFx.argb(Theme.lerp(rgb, 0xFFFFFF, 0.35F), alpha * fill * 0.8);
-         if (up) fx.quad(x0, y1, z0, lid, x0, y1, z1, lid, x1, y1, z1, lid, x1, y1, z0, lid);
-         if (down) fx.quad(x0, y0, z0, low, x1, y0, z0, low, x1, y0, z1, low, x0, y0, z1, low);
-      }
-      double[] x = {x0, x1}, y = {y0, y1}, z = {z0, z1};
-      boolean[] fx0 = {west, east}, fy0 = {down, up}, fz0 = {north, south};
-      for (int i = 0; i < 2; i++) {
-         for (int j = 0; j < 2; j++) {
-            this.edge(fx, x0, y[i], z[j], x1, y[i], z[j], fy0[i] || fz0[j], rgb, alpha, distance);
-            this.edge(fx, x[i], y0, z[j], x[i], y1, z[j], fx0[i] || fz0[j], rgb, alpha, distance);
-            this.edge(fx, x[i], y[j], z0, x[i], y[j], z1, fx0[i] || fy0[j], rgb, alpha, distance);
+   /** Fasst Lager zusammen, die Flaeche an Flaeche stehen. */
+   private List<Shape> merge(List<Shown> found) {
+      long key = found.size() * 31L + (this.together.get() ? 7 : 0) + (this.mixed.get() ? 13 : 0) + (this.typeColors.get() ? 0 : this.color.rgb());
+      for (Shown shown : found) key += (shown.entry().pos() * 0x9E3779B97F4A7C15L ^ shown.entry().box().hashCode() * 31L ^ shown.entry().rgb()) * (shown.loaded() ? 3 : 5);
+      if (key != this.shapeKey) {
+         this.shapeKey = key;
+         this.merged = new ArrayList<>();
+         Map<Long, Shown> cells = new HashMap<>();
+         if (this.together.get()) for (Shown shown : found) for (long cell : cellsOf(shown.entry())) cells.put(cell, shown);
+         Set<Shown> done = new HashSet<>();
+         for (Shown first : found) {
+            if (!done.add(first)) continue;
+            List<class_238> boxes = new ArrayList<>();
+            Map<Integer, Integer> colors = new HashMap<>();
+            ArrayDeque<Shown> queue = new ArrayDeque<>(List.of(first));
+            while (!queue.isEmpty()) {
+               Shown shown = queue.poll();
+               boxes.add(shown.entry().box());
+               colors.merge(this.colorOf(shown.entry()), 1, Integer::sum);
+               if (!this.together.get() || boxes.size() > 400) continue;
+               for (long cell : cellsOf(shown.entry())) for (class_2350 side : class_2350.values()) {
+                  Shown next = cells.get(class_2338.method_10092(cell).method_10093(side).method_10063());
+                  if (next == null || next.loaded() != first.loaded() || !this.mixed.get() && (next.entry().kind() != first.entry().kind() || next.entry().rgb() != first.entry().rgb())) continue;
+                  if (done.add(next)) queue.add(next);
+               }
+            }
+            int rgb = colors.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey();
+            this.merged.add(new Shape(EspShape.union(boxes), rgb, first.loaded()));
          }
       }
+      // Von hinten nach vorne, damit nahe Boxen ueber fernen liegen.
+      double x = mc.field_1724.method_23317(), y = mc.field_1724.method_23318(), z = mc.field_1724.method_23321();
+      List<Shape> sorted = new ArrayList<>(this.merged);
+      sorted.sort(Comparator.comparingDouble((Shape shape) -> shape.form().bounds.method_1005().method_1028(x, y, z)).reversed());
+      return sorted;
    }
 
-   /** Kante. Vordere sind hell, die hinteren scheinen nur schwach durch. */
-   private void edge(WorldFx fx, double x0, double y0, double z0, double x1, double y1, double z1, boolean front, int rgb, double alpha, double distance) {
-      if (!front && (distance > 40.0 || this.look.is("Ecken"))) return;
-      double strength = front ? 1.0 : 0.25;
-      int core = WorldFx.argb(Theme.lerp(rgb, 0xFFFFFF, front ? 0.18F : 0.0F), alpha * strength);
-      // Ferne Kisten bekommen duennere Linien, sonst werden sie zu Klecksen.
-      double width = this.thickness.get() * 0.34 * (distance > 24.0 ? Math.max(0.45, 24.0 / distance) : 1.0);
-      boolean glow = front && distance < 48.0 && this.innerStyle.is("Leuchten");
-      int soft = WorldFx.argb(rgb, alpha * 0.16);
-      if (!this.look.is("Ecken")) {
-         if (glow) fx.screenLine(x0, y0, z0, x1, y1, z1, width * 3.4, soft);
-         fx.screenLine(x0, y0, z0, x1, y1, z1, width, core);
-         return;
-      }
-      double length = Math.abs(x1 - x0) + Math.abs(y1 - y0) + Math.abs(z1 - z0), part = Math.min(0.5, 0.26 / length);
-      double dx = (x1 - x0) * part, dy = (y1 - y0) * part, dz = (z1 - z0) * part;
-      if (glow) {
-         fx.screenLine(x0, y0, z0, x0 + dx, y0 + dy, z0 + dz, width * 4.0, soft);
-         fx.screenLine(x1 - dx, y1 - dy, z1 - dz, x1, y1, z1, width * 4.0, soft);
-      }
-      fx.screenLine(x0, y0, z0, x0 + dx, y0 + dy, z0 + dz, width * 1.35, core);
-      fx.screenLine(x1 - dx, y1 - dy, z1 - dz, x1, y1, z1, width * 1.35, core);
+   private static List<Long> cellsOf(Entry entry) {
+      if (!entry.large()) return List.of(entry.pos());
+      class_238 b = entry.box();
+      List<Long> cells = new ArrayList<>();
+      for (int x = (int)Math.floor(b.field_1323 + 0.01); x <= (int)Math.floor(b.field_1320 - 0.01); x++)
+         for (int z = (int)Math.floor(b.field_1321 + 0.01); z <= (int)Math.floor(b.field_1324 - 0.01); z++)
+            cells.add(new class_2338(x, (int)Math.floor(b.field_1322 + 0.01), z).method_10063());
+      return cells;
+   }
+
+   /** Fuer den Spieltest: verbundene Formen und ihre Kanten. */
+   public String shapeInfo() {
+      StringBuilder text = new StringBuilder();
+      for (Shape shape : this.shapes) text.append(shape.form().faceCount()).append('/').append(shape.form().edgeCount()).append(' ');
+      return this.shapes.size() + " Formen (Flaechen/Kanten: " + text.toString().trim() + ")";
    }
 
    // ------------------------------------------------------------------ Schilder und Tracer
@@ -481,28 +500,35 @@ public class StorageEsp extends EspBase {
             class_238 box = shown.entry().box();
             int rgb = this.colorOf(shown.entry());
             if (flat) this.drawTarget(ctx, box, null, rgb);
-            else this.tracerTo(ctx, box, 0.0, 0.0, 0.0, WorldFx.argb(rgb, this.alphaOf(shown, shown.distance())), 1.0);
+            else this.tracerTo(ctx, box, 0.0, 0.0, 0.0, WorldFx.argb(rgb, this.alphaOf(shown.loaded(), shown.distance())), 1.0);
          }
       }
       if (this.signs.is("Aus")) return;
-      long aimed = mc.field_1765 instanceof class_3965 hit ? hit.method_17777().method_10063() : Long.MIN_VALUE;
+      // Nur ein Schild: das der Box, auf die das Crosshair am genauesten zeigt. Geht auch weit weg und durch Waende.
+      Group aimed = null;
+      double best = Double.MAX_VALUE;
+      for (Group group : this.groups) {
+         if (EspShape.lookedAt(group.bounds) < 0.0) continue;
+         for (class_238 box : group.boxes) {
+            double off = EspShape.lookedAt(box);
+            if (off < 0.0 || off >= best) continue;
+            best = off;
+            aimed = group;
+         }
+      }
+      if (aimed != null && !this.signs.is("Immer")) {
+         this.taken.clear();
+         this.drawSign(ctx, aimed, true);
+         return;
+      }
       // Nahe zuerst: sie behalten ihren Platz, fernere ruecken darueber.
       this.taken.clear();
       if (this.levels.size() > 2000) this.levels.clear();
       for (int i = 0; i < Math.min(24, this.groups.size()); i++) {
          Group group = this.groups.get(i);
-         boolean looking = group.members.contains(aimed) || this.aimedLarge(group, aimed);
+         boolean looking = group == aimed;
          if (looking || this.signs.is("Immer")) this.drawSign(ctx, group, looking);
       }
-   }
-
-   /** Die zweite Haelfte einer Doppelkiste zaehlt auch als angeschaut. */
-   private boolean aimedLarge(Group group, long aimed) {
-      if (aimed == Long.MIN_VALUE) return false;
-      class_2338 pos = class_2338.method_10092(aimed);
-      if (!(mc.field_1687.method_8320(pos).method_26204() instanceof class_2281)) return false;
-      for (class_2350 side : class_2350.values()) if (group.members.contains(pos.method_10093(side).method_10063())) return true;
-      return false;
    }
 
    private void drawSign(class_332 ctx, Group group, boolean looking) {

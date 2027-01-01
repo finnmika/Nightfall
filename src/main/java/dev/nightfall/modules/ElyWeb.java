@@ -134,8 +134,22 @@ public final class ElyWeb extends Module {
       class_243 v = speed, look = entity.method_5828(1.0F);
       double pitch = Math.toRadians(entity.method_36455()), flatLook = Math.hypot(look.field_1352, look.field_1350), lift = Math.cos(pitch) * Math.cos(pitch);
       boolean glides = entity.method_6128(), floats = entity.method_5740();
+      class_746 me = mc.field_1724;
+      class_243 body = new class_243(me.method_23317(), me.method_23318() + 0.9, me.method_23321());
+      // Schaut er ungefaehr zu mir, zielt er auf mich und dreht im Flug immer weiter nach.
+      class_243 first = body.method_1020(at.method_1031(0.0, 1.0, 0.0));
+      boolean aims = first.method_1026(look) > 0.85 * Math.max(0.01, first.method_1033());
       for (int t = 1; t <= LOOK_AHEAD; t++) {
          double x = v.field_1352, y = v.field_1351, z = v.field_1350;
+         if (glides && aims) {
+            class_243 to = body.method_1020(points.get(points.size() - 1).method_1031(0.0, 1.0, 0.0));
+            if (to.method_1033() > 1.5) {
+               look = to.method_1029();
+               pitch = -Math.asin(Math.max(-1.0, Math.min(1.0, look.field_1351)));
+               flatLook = Math.hypot(look.field_1352, look.field_1350);
+               lift = Math.cos(pitch) * Math.cos(pitch);
+            }
+         }
          if (glides) {
             double fast = Math.hypot(x, z);
             if (!floats) y += 0.08 * (-1.0 + lift * 0.75);

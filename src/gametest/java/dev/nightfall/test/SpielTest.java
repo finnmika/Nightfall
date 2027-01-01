@@ -835,6 +835,80 @@ public final class SpielTest implements FabricClientGameTest {
          }
          disable(BaseFinder.class);
 
+         // Verbundene Boxen, Spieler-Boxen und Lichtwerte.
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "clear @a");
+         server(world, "fill -4 -60 -30 22 -50 20 minecraft:air");
+         server(world, "fill -4 -61 -30 22 -61 20 minecraft:stone");
+         server(world, "fill 3 -60 -2 7 -60 -2 minecraft:barrel");
+         for (String l : new String[]{"10 -60 -2", "11 -60 -2", "10 -59 -2"}) server(world, "setblock " + l + " minecraft:barrel");
+         for (int k = 0; k < 4; k++) server(world, "setblock " + (13 + k % 2) + " " + (-60 + k / 2) + " -2 minecraft:chest[facing=north]");
+         server(world, "setblock 16 -60 -2 minecraft:red_shulker_box");
+         server(world, "setblock 17 -60 -2 minecraft:blue_shulker_box");
+         server(world, "tp @a 9.5 -60 -9.5 0 12");
+         view(class_5498.field_26664);
+         enable(StorageEsp.class);
+         context.waitTicks(30);
+         shot("storage-verbunden");
+         say("Storage verbunden: " + context.computeOnClient(mc -> ModuleManager.get(StorageEsp.class).shapeInfo()));
+         look(33.0F, 8.0F);
+         context.waitTicks(10);
+         shot("storage-anschauen");
+         server(world, "fill -4 -60 -4 22 -50 0 minecraft:stone");
+         disable(StorageEsp.class);
+         // Hinter dieser Wand stehen zwei "Spieler".
+         server(world, "fill -4 -60 -5 22 -50 -3 minecraft:air");
+         server(world, "fill 2 -60 -4 17 -56 -4 minecraft:stone");
+         server(world, "fill -4 -60 -2 22 -50 0 minecraft:air");
+         server(world, "summon minecraft:zombie 9.5 -60 -1.5 {NoAI:1b,CustomName:'Testgegner',Health:13f,equipment:{head:{id:\"minecraft:netherite_helmet\"},chest:{id:\"minecraft:diamond_chestplate\"},legs:{id:\"minecraft:diamond_leggings\"},feet:{id:\"minecraft:netherite_boots\"},mainhand:{id:\"minecraft:netherite_sword\"},offhand:{id:\"minecraft:totem_of_undying\"}}}");
+         server(world, "summon minecraft:zombie 13.5 -60 2.5 {NoAI:1b}");
+         server(world, "tp @a 9.5 -60 -9.5 0 5");
+         enable(dev.nightfall.modules.PlayerEsp.class);
+         context.runOnClient(mc -> ModuleManager.get(dev.nightfall.modules.PlayerEsp.class).mobsToo = true);
+         context.waitTicks(15);
+         shot("spieler-box");
+         context.runOnClient(mc -> ModuleManager.get(dev.nightfall.modules.PlayerEsp.class).mobsToo = false);
+         disable(dev.nightfall.modules.PlayerEsp.class);
+         server(world, "kill @e[type=!minecraft:player]");
+         server(world, "setblock 9 -60 -1 minecraft:torch");
+         enable(dev.nightfall.modules.LightEsp.class);
+         server(world, "tp @a 9.5 -60 -9.5 0 20");
+         context.waitTicks(40);
+         shot("lichtwerte");
+         say("Light ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.LightEsp.class).valueInfo()));
+         disable(dev.nightfall.modules.LightEsp.class);
+         // Gegner, der nicht hochfliegt: einmal nie, einmal erst nach dem zweiten Schlag.
+         for (int run = 0; run < 4; run++) {
+            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill -4 -60 -30 22 -50 20 minecraft:air");
+            server(world, "fill -4 -61 -30 22 -61 20 minecraft:bedrock");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "give @a minecraft:obsidian 64");
+            server(world, "give @a minecraft:end_crystal 64");
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "summon minecraft:zombie 9.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0},{id:\"minecraft:knockback_resistance\",base:1.0}]}");
+            server(world, "tp @a 9.5 -60 -9.5 0 12");
+            context.waitTicks(25);
+            enable(type);
+            set(type, "Auch bei Mobs", true);
+            set(type, "Höchster Eigenschaden", 40);
+            context.getInput().pressKey(options -> options.field_1886);
+            String far = "";
+            int used = 0;
+            for (; used < 170; used++) {
+               if (run > 1 && used == 7) server(world, "attribute @e[type=minecraft:zombie,limit=1] minecraft:knockback_resistance base set 0");
+               context.waitTick();
+               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               if (now.equals("fertig") && used > 2) break;
+               far = now;
+            }
+            int again = run % 2 == 0 ? ModuleManager.get(DTap.class).retries() : ModuleManager.get(TripleTap.class).retries();
+            say("Kein Hochflug " + type.getSimpleName() + (run < 2 ? " (fliegt nie)" : " (fliegt ab dem zweiten Schlag)") + ": " + again + " mal nachgeschlagen, kam bis " + far + ", " + used + " Ticks, Leben " + ghostHealth());
+            disable(type);
+         }
+
          // AutoPvP in verschiedenen Lagen. Die Zombies schlagen wirklich zurueck.
          String tank = "{Health:400f,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
          String normal = "{PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";

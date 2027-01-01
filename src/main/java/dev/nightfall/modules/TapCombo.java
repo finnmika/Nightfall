@@ -60,6 +60,7 @@ abstract class TapCombo extends Module {
    private final ModeSetting lift;
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting minHeight = this.add(new NumberSetting("Mindest-Flughöhe vor dem Kristall", 0.6, 0.0, 1.1, 0.1));
+   private final ModeSetting noFlight = this.add(new ModeSetting("Wenn der Gegner nicht hochfliegt", "Nochmal schlagen", "Nochmal schlagen", "Abbrechen", "Trotzdem zünden"));
    private final NumberSetting lookTicks = this.add(new NumberSetting("Auf den Obsidian-Platz schauen (Ticks)", 3.0, 1.0, 10.0, 1.0));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
    private final NumberSetting crystalPause = this.add(new NumberSetting("Schadenspause (Ticks)", 10.0, 0.0, 30.0, 1.0));
@@ -90,6 +91,10 @@ abstract class TapCombo extends Module {
    private double startHeight;
    private int sinceStart;
    private boolean highEnough;
+   /** Hoechster Punkt seit dem letzten Schlag und wie oft schon nachgeschlagen wurde. */
+   private double rise;
+   private int retries;
+   private int liftTicks;
    private boolean walking;
    private int hits;
    private String airHit = "keiner";
@@ -202,6 +207,9 @@ abstract class TapCombo extends Module {
       this.startHeight = living.method_23318();
       this.sinceStart = 0;
       this.highEnough = false;
+      this.rise = 0.0;
+      this.retries = 0;
+      this.liftTicks = 0;
       this.hits = 0;
       this.airHit = "keiner";
       this.base = null;
@@ -331,6 +339,10 @@ abstract class TapCombo extends Module {
       mc.field_1690.field_1894.method_23481(code >= 32 && Keys.down(mc.method_22683().method_4490(), code));
    }
 
+   public int retries() {
+      return this.retries;
+   }
+
    /** Wie viele Schlaege der letzten Kombi wirklich rausgingen, fuer den Spieltest. */
    public int hits() {
       return this.hits;
@@ -419,7 +431,9 @@ abstract class TapCombo extends Module {
          return;
       }
       if (this.target.method_23318() - this.startHeight >= this.minHeight.get()) this.highEnough = true;
+      this.rise = Math.max(this.rise, this.target.method_23318() - this.startHeight);
       this.chase();
+      if (this.liftAgain()) return;
       if (this.wait > 0) {
          this.wait--;
          return;
@@ -433,6 +447,48 @@ abstract class TapCombo extends Module {
          return;
       }
       this.run();
+   }
+
+   /**
+    * Der erste Schlag muss ihn hochwerfen, sonst bringt der Kristall kaum etwas. Kommt nichts (Schild, Schadenspause,
+    * Treffer abgelehnt), wird noch einmal geschlagen. true, solange das laeuft.
+    */
+   private boolean liftAgain() {
+      if (this.noFlight.is("Trotzdem zünden") || this.minHeight.get() <= 0.0 || this.hits == 0 || this.index == 0 || this.index > this.steps.indexOf(Step.CRYSTAL)) return false;
+      // Im Cobweb kann er nicht fliegen, da zuendet die Kombi einfach neben ihm.
+      if (this.highEnough || this.rise > 0.3 || inWeb(this.target)) return false;
+      if (this.sinceDamage < 6 + ping() / 50) return false;
+      if (this.noFlight.is("Abbrechen") || this.retries >= 3) {
+         this.stop("Abgebrochen: Gegner fliegt nicht hoch");
+         return true;
+      }
+      // Hinter dem Schild hilft nur die Axt, danach kommt der Schlag wieder durch.
+      int axe = -1;
+      if (this.target.method_6039()) for (int i = 0; i < 9; i++) if (axeRank(InvUtil.hotbarStack(i)) >= 0) axe = i;
+      boolean inHand = InvUtil.press(axe >= 0 ? axe : this.weaponSlot(true));
+      boolean ready = this.aim(this.target, Aim.center(this.target));
+      if (++this.liftTicks > 40) {
+         this.stop("Abgebrochen: Gegner nicht erreichbar");
+         return true;
+      }
+      if (!ready || !inHand || this.sinceDamage < this.crystalPause.getInt() || Aim.reachTo(this.target) > this.hitReach.get()) return true;
+      this.strike();
+      this.hits++;
+      this.retries++;
+      this.liftTicks = 0;
+      this.sinceDamage = 0;
+      this.sinceStart = 0;
+      this.stepTicks = 0;
+      this.rise = 0.0;
+      this.startHeight = this.target.method_23318();
+      this.aimed = null;
+      return true;
+   }
+
+   private static int ping() {
+      if (mc.method_1562() == null) return 0;
+      net.minecraft.class_640 entry = mc.method_1562().method_2871(mc.field_1724.method_5667());
+      return entry == null ? 0 : Math.max(0, Math.min(1000, entry.method_2959()));
    }
 
    private void run() {
