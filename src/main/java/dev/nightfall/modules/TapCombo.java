@@ -54,6 +54,8 @@ abstract class TapCombo extends Module {
    private final NumberSetting hitReach = this.add(new NumberSetting("Schlag-Reichweite", 3.0, 2.0, 6.0, 0.1));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
    private final ModeSetting side;
+   /** Je frueher und naeher der erste Kristall zuendet, desto hoeher fliegt der Gegner. */
+   private final ModeSetting lift;
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting minHeight = this.add(new NumberSetting("Mindest-Flughöhe vor dem Kristall", 0.6, 0.0, 1.1, 0.1));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
@@ -90,9 +92,10 @@ abstract class TapCombo extends Module {
    private Object aimed;
    private class_3965 aimedHit;
 
-   protected TapCombo(String name, String description, String place, Step... steps) {
+   protected TapCombo(String name, String description, String place, String lift, Step... steps) {
       super(name, description, Category.COMBAT);
       this.steps = List.of(steps);
+      this.lift = this.add(new ModeSetting("Flughöhe nach dem ersten Kristall", lift, "Niedrig", "Mittel", "Hoch"));
       this.side = this.add(new ModeSetting("Platz für Obsidian", place, "Beste Stelle", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
       if (ALL.isEmpty()) {
          ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
@@ -405,7 +408,7 @@ abstract class TapCombo extends Module {
       // Ein kleines Stueck in Flugrichtung, dann drueckt die Explosion den Gegner nicht aus der Reichweite.
       // Folgt noch ein Schlag, liegt der Block weiter hinten: dann schubst die Explosion den Gegner zu mir zurueck.
       boolean hitLater = this.steps.lastIndexOf(Step.HIT) > this.index;
-      double ahead = hitLater ? 1.6 : 0.6;
+      double ahead = hitLater ? this.lift.is("Hoch") ? 0.7 : this.lift.is("Mittel") ? 1.1 : 1.6 : 0.6;
       double wantX = this.target.method_23317() + sx + dx * ahead, wantZ = this.target.method_23321() + sz + dz * ahead;
       class_238 body = this.target.method_5829();
       // Direkt nach dem Schlag weiss der Client noch nichts vom Flug, deshalb mindestens gut einen Block in Schlagrichtung.
@@ -552,7 +555,8 @@ abstract class TapCombo extends Module {
          if (first && this.sinceStart < 12 && !this.highEnough) return;
          // Erst kurz vor dem Ende der Schadenspause zuenden: Der Gegner faellt schon wieder und fliegt nicht so hoch und weit,
          // und der naechste Kristall oder Schlag kommt direkt danach und zaehlt voll.
-         if (bonus && this.sinceDamage < this.crystalPause.getInt() - 2) return;
+         int early = !first || this.lift.is("Niedrig") ? 2 : this.lift.is("Mittel") ? 4 : 6;
+         if (bonus && this.sinceDamage < this.crystalPause.getInt() - early) return;
          if (Aim.reachTo(crystal) > this.reach.get() || !bonus && this.sinceDamage < this.crystalPause.getInt()) return;
          Aim.attack(crystal);
          this.exploded = crystal;

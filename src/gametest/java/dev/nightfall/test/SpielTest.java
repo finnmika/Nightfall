@@ -292,8 +292,8 @@ public final class SpielTest implements FabricClientGameTest {
          look(0.0F, 8.0F);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 8; run++) {
-            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
+         for (int run = 0; run < 14; run++) {
+            Class<? extends Module> type = run < 8 && run % 2 == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
             server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
@@ -306,15 +306,20 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "tp @a 8.5 -60 -9.5 0 12");
             server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
             if (run == 4 || run == 5) server(world, "setblock 7 -60 -6 minecraft:obsidian");
-            if (run > 5) server(world, "fill 0 -61 -20 20 -61 4 minecraft:obsidian");
+            if (run == 6 || run == 7) server(world, "fill 0 -61 -20 20 -61 4 minecraft:obsidian");
             if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
             context.waitTicks(30);
             enable(type);
             enable(dev.nightfall.modules.CalmCamera.class);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
-            boolean weak = run == 2 || run == 3;
-            if (run > 3) say(run < 6 ? "  (Obsidian liegt schon rechts)" : "  (Boden ist komplett Obsidian)");
+            boolean weak = run == 2 || run == 3 || run > 10;
+            if (run > 7) {
+               String[] lifts = {"Niedrig", "Mittel", "Hoch"};
+               set(type, "Flughöhe nach dem ersten Kristall", lifts[(run - 8) % 3]);
+               say("  (Flughoehe " + lifts[(run - 8) % 3] + ")");
+            }
+            if (run > 3 && run < 8) say(run < 6 ? "  (Obsidian liegt schon rechts)" : "  (Boden ist komplett Obsidian)");
             say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
             if (weak) { context.getInput().holdKey(options -> options.field_1867); context.getInput().holdKey(options -> options.field_1894); context.waitTicks(2); }
             context.runOnClient(mc -> {
@@ -328,7 +333,7 @@ public final class SpielTest implements FabricClientGameTest {
             view(run == 1 ? class_5498.field_26665 : class_5498.field_26664);
             float[] turn = {0.0F, 0.0F, context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330())};
             for (int i = 0; i < 160; i++) {
-               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               String now = run < 8 && run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
                float hp = context.computeOnClient(mc -> {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
                   return -1.0F;
@@ -341,6 +346,10 @@ public final class SpielTest implements FabricClientGameTest {
                if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
                last = now;
                health = hp;
+               if (i > 2) peak = Math.max(peak, context.computeOnClient(mc -> {
+                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_23318() + 60.0;
+                  return 0.0;
+               }));
                context.runOnClient(mc -> {
                   float yaw = mc.field_1724.method_36454(), cam = mc.field_1773.method_19418().method_19330();
                   turn[0] = Math.max(turn[0], Math.abs(yaw - turn[2]));
@@ -353,7 +362,7 @@ public final class SpielTest implements FabricClientGameTest {
                context.waitTick();
             }
             if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
-            say("  Schlaege: " + (run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
+            say("  Schlaege: " + (run < 8 && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
             for (int i = 0; i < 25; i++) {
                context.waitTick();
                peak = Math.max(peak, context.computeOnClient(mc -> {
@@ -361,7 +370,7 @@ public final class SpielTest implements FabricClientGameTest {
                   return 0.0;
                }));
             }
-            say("  Hoechster Punkt danach: " + peak);
+            say("  Hoechster Punkt insgesamt: " + peak);
             say(String.format(java.util.Locale.ROOT, "  Groesster Ruck pro Tick%s: Spieler %.1f Grad, Kamera %.1f Grad, Unterschied am Ende %.2f", run == 1 ? " in F5" : "", turn[0], turn[1],
                context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330() - mc.field_1724.method_36454())));
             view(class_5498.field_26664);
