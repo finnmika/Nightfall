@@ -48,6 +48,7 @@ public final class ObiTrapBot extends Module {
    private final NumberSetting delay = this.add(new NumberSetting("Pause (Ticks)", 0.0, 0.0, 20.0, 1.0));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
    private final BoolSetting realLook = this.add(new BoolSetting("Blöcke wirklich anschauen", true));
+   private final NumberSetting lookTicks = this.add(new NumberSetting("Auf jeden Block schauen (Ticks)", 2.0, 1.0, 10.0, 1.0));
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", false));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", true));
    private final ModeSetting webs = this.add(new ModeSetting("Cobwebs", "Zuerst", "Zuerst", "Danach", "Aus"));
@@ -58,6 +59,7 @@ public final class ObiTrapBot extends Module {
 
    private class_1309 target;
    private class_2338 aimedAt;
+   private int aimTicks;
    private class_3965 aimedHit;
    private class_2338 webAimed;
    private int webTries;
@@ -218,6 +220,10 @@ public final class ObiTrapBot extends Module {
       if (this.aimedAt != null) {
          class_2338 pos = this.aimedAt;
          class_3965 hit = this.aimedHit;
+         if (++this.aimTicks < this.lookTicks.getInt() && this.replaceable(pos) && !this.occupied(pos)) {
+            Aim.lookAtBlock(hit.method_17784());
+            return;
+         }
          this.aimedAt = null;
          this.aimedHit = null;
          if (this.replaceable(pos) && !this.occupied(pos)) {
@@ -253,7 +259,8 @@ public final class ObiTrapBot extends Module {
       this.helpOut(open);
       if (next == null) return;
       this.rememberView();
-      Aim.look(nextHit.method_17784());
+      Aim.lookAtBlock(nextHit.method_17784());
+      this.aimTicks = 0;
       this.aimedAt = next;
       this.aimedHit = nextHit;
    }
@@ -530,7 +537,7 @@ public final class ObiTrapBot extends Module {
          if (this.realLook.get() && !pos.equals(this.webAimed)) {
             // Erst anschauen, im naechsten Tick setzen.
             this.rememberView();
-            Aim.look(hit.method_17784());
+            Aim.lookAtBlock(hit.method_17784());
             this.webAimed = pos;
             return true;
          }

@@ -115,7 +115,7 @@ public final class SpielTest implements FabricClientGameTest {
             int n = Integer.parseInt(now.split(";")[0]);
             if (n != webs || i == 0 || i == 79) say("  Box Tick " + i + ": Cobwebs " + n + ", " + now.split(";")[1]);
             webs = n;
-            if (!ModuleManager.get(ObiTrapBot.class).isEnabled()) { say("  Box fertig nach " + i + " Ticks, " + now.split(";")[1]); break; }
+            if (!ModuleManager.get(ObiTrapBot.class).isEnabled()) { for (String line : java.util.List.copyOf(SETZEN)) say("  Box gesetzt: " + line); SETZEN.clear(); say("  Box fertig nach " + i + " Ticks, " + now.split(";")[1]); break; }
          }
          context.waitTicks(10);
          int[] count = new int[2];
@@ -366,6 +366,8 @@ public final class SpielTest implements FabricClientGameTest {
                context.waitTick();
             }
             if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
+            if (run < 2 || run == 12) for (String line : java.util.List.copyOf(SETZEN)) say("  Gesetzt: " + line);
+            SETZEN.clear();
             say("  Schlaege: " + ((run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
             for (int i = 0; i < 25; i++) {
                context.waitTick();
@@ -646,6 +648,28 @@ public final class SpielTest implements FabricClientGameTest {
    }
 
    private static volatile boolean KAMERA_DREHEN;
+   private static final java.util.List<String> SETZEN = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+   static {
+      // Bei jedem gesetzten Block: Wie weit zeigen Spieler und Bild am angeklickten Punkt vorbei, und trifft der Blick den Block?
+      net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+         var mc = net.minecraft.class_310.method_1551();
+         if (player == mc.field_1724 && mc.method_18854()) {
+            var to = hit.method_17784().method_1020(player.method_33571());
+            double yaw = Math.toDegrees(Math.atan2(-to.field_1352, to.field_1350)), pitch = -Math.toDegrees(Math.atan2(to.field_1351, Math.hypot(to.field_1352, to.field_1350)));
+            var cam = mc.field_1773.method_19418();
+            SETZEN.add(String.format(java.util.Locale.ROOT, "%s an %s %s: Spieler daneben %.1f, Bild daneben %.1f, Neigung %.0f", player.method_6047().method_7909(), hit.method_17777().method_23854(), hit.method_17780(),
+               off(player.method_36454() - yaw, player.method_36455() - pitch), off(cam.method_19330() - yaw, cam.method_19329() - pitch), player.method_36455()));
+         }
+         return net.minecraft.class_1269.field_5811;
+      });
+   }
+
+   private static double off(double yaw, double pitch) {
+      yaw -= 360.0 * Math.round(yaw / 360.0);
+      return Math.hypot(yaw, pitch);
+   }
+
 
    static {
       // Dreht mitten im Tick wie ein Modul.

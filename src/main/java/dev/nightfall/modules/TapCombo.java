@@ -58,6 +58,7 @@ abstract class TapCombo extends Module {
    private final ModeSetting lift;
    private final BoolSetting onlyVisible = this.add(new BoolSetting("Nur sichtbare Flächen anklicken", true));
    private final NumberSetting minHeight = this.add(new NumberSetting("Mindest-Flughöhe vor dem Kristall", 0.6, 0.0, 1.1, 0.1));
+   private final NumberSetting lookTicks = this.add(new NumberSetting("Auf den Obsidian-Platz schauen (Ticks)", 3.0, 1.0, 10.0, 1.0));
    private final NumberSetting stepDelay = this.add(new NumberSetting("Pause zwischen Schritten (Ticks)", 0.0, 0.0, 10.0, 1.0));
    private final NumberSetting crystalPause = this.add(new NumberSetting("Schadenspause (Ticks)", 10.0, 0.0, 30.0, 1.0));
    private final NumberSetting maxSelfDamage = this.add(new NumberSetting("Höchster Eigenschaden", 12.0, 0.0, 40.0, 1.0));
@@ -72,6 +73,7 @@ abstract class TapCombo extends Module {
    private int sinceDamage;
    private int previousSlot = -1;
    private int weaponSlot = -1;
+   private int aimTicks;
    /** In dieser Kombi selbst gesetzte Bloecke. Fuer sie gelten Abstand und Hoehe von vorhandenem Obsidian nicht. */
    private final java.util.Set<class_2338> placed = new java.util.HashSet<>();
    /** Hoehe des Blocks, in dem meine Fuesse stehen. */
@@ -278,7 +280,9 @@ abstract class TapCombo extends Module {
    /** Schaut hin und meldet, ob dasselbe Ziel schon im vorigen Tick angeschaut wurde. */
    private boolean aim(Object what, class_243 point) {
       boolean ready = what.equals(this.aimed);
-      Aim.look(point);
+      if (what instanceof class_2338) Aim.lookAtBlock(point);
+      else Aim.look(point);
+      this.aimTicks = ready ? this.aimTicks + 1 : 0;
       this.aimed = what;
       return ready;
    }
@@ -549,7 +553,8 @@ abstract class TapCombo extends Module {
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) return false;
       boolean inHand = InvUtil.press(slot);
-      if (!this.aim(this.base, hit.method_17784()) || !inHand || !Aim.use(hit)) return false;
+      // So lange hinschauen, dass man es auch sieht. Die Kombi wird dadurch nicht langsamer, der Kristall muss ohnehin warten.
+      if (!this.aim(this.base, hit.method_17784()) || this.aimTicks < this.lookTicks.getInt() || !inHand || !Aim.use(hit)) return false;
       this.placed.add(this.base.method_10062());
       return true;
    }

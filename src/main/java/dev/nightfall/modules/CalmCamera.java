@@ -24,6 +24,7 @@ public final class CalmCamera extends Module {
    private float offsetPitch;
    private int sinceTurn = 100;
    private int sinceSelect = 100;
+   private int sinceExact = 100;
    private long lastFrame;
 
    public CalmCamera() {
@@ -45,6 +46,7 @@ public final class CalmCamera extends Module {
       this.startPitch = me.method_36455();
       this.sinceTurn++;
       this.sinceSelect++;
+      this.sinceExact++;
    }
 
    /** Nach allen Modulen: Was sich in diesem Tick gedreht hat, kam nicht von der Maus. */
@@ -87,9 +89,10 @@ public final class CalmCamera extends Module {
       double passed = Math.min(100.0, (now - c.lastFrame) / 1.0E6);
       c.lastFrame = now;
       if (c.offsetYaw == 0.0F && c.offsetPitch == 0.0F) return;
-      boolean hold = c.mode.is("Stehen bleiben") && c.sinceTurn < 8;
+      boolean exact = c.sinceExact < 3;
+      boolean hold = c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && !exact;
       if (!hold) {
-         float left = (float)Math.exp(-passed / c.softness.get());
+         float left = (float)Math.exp(-passed / (exact ? Math.min(20.0, c.softness.get()) : c.softness.get()));
          c.offsetYaw *= left;
          c.offsetPitch *= left;
          if (Math.abs(c.offsetYaw) < 0.02F && Math.abs(c.offsetPitch) < 0.02F) c.clear();
@@ -107,6 +110,11 @@ public final class CalmCamera extends Module {
 
    public static float pitch(float real) {
       return Math.max(-90.0F, Math.min(90.0F, real + instance.offsetPitch));
+   }
+
+   /** Gleich wird ein Block gesetzt: Die Kamera soll bis dahin genau auf ihn zeigen. */
+   public static void exact() {
+      if (instance != null) instance.sinceExact = 0;
    }
 
    /** Ein Modul hat gerade den Slot gewechselt. */
