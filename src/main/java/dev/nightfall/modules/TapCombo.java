@@ -112,7 +112,8 @@ abstract class TapCombo extends Module {
             for (TapCombo combo : ALL) {
                if (!combo.isEnabled()) continue;
                if (combo.target != null) return true;
-               class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : clicks > 0 ? SilentAim.pick() : null;
+               class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : clicks > 0 ? throughWeb() : null;
+               if (aimed == null && clicks > 0) aimed = SilentAim.pick();
                if (clicks > 0 && aimed != null && combo.trigger.is("Mein Schlag") && combo.start(aimed)) return true;
             }
             return false;
@@ -129,6 +130,33 @@ abstract class TapCombo extends Module {
    /** Schritt und Fortschritt, fuer den Spieltest. */
    public String progress() {
       return this.target == null ? "fertig" : this.steps.get(this.index) + " " + (this.index + 1) + "/" + this.steps.size();
+   }
+
+   /** Steckt jemand im Cobweb, sieht das Crosshair nur das Cobweb. Hier zaehlt, wer dahinter oder darin auf meiner Blicklinie steht. */
+   private static class_1297 throughWeb() {
+      class_746 me = mc.field_1724;
+      if (me == null || !(mc.field_1765 instanceof class_3965 seen) || !mc.field_1687.method_8320(seen.method_17777()).method_27852(class_2246.field_10343)) return null;
+      class_243 eye = me.method_33571(), end = eye.method_1019(me.method_5828(1.0F).method_1021(me.method_55755()));
+      // Nur feste Bloecke halten den Blick auf, Cobwebs nicht.
+      class_3965 wall = mc.field_1687.method_17742(new net.minecraft.class_3959(eye, end, net.minecraft.class_3959.class_3960.field_17558, net.minecraft.class_3959.class_242.field_1348, me));
+      double best = eye.method_1025(wall.method_17784());
+      class_1297 found = null;
+      for (class_1297 entity : mc.field_1687.method_8335(me, new class_238(eye, end).method_1014(1.0))) {
+         if (!(entity instanceof class_1309) || !entity.method_5805()) continue;
+         java.util.Optional<class_243> point = entity.method_5829().method_1014(entity.method_5871()).method_992(eye, end);
+         if (point.isEmpty() || eye.method_1025(point.get()) > best) continue;
+         best = eye.method_1025(point.get());
+         found = entity;
+      }
+      return found;
+   }
+
+   public static boolean inWeb(class_1297 entity) {
+      class_238 b = entity.method_5829();
+      for (double y = b.field_1322 + 0.05; y < b.field_1325; y += 0.8)
+         for (double x : new double[]{b.field_1323 + 0.02, b.field_1320 - 0.02}) for (double z : new double[]{b.field_1321 + 0.02, b.field_1324 - 0.02})
+            if (mc.field_1687.method_8320(class_2338.method_49637(x, y, z)).method_27852(class_2246.field_10343)) return true;
+      return false;
    }
 
    public boolean active() {

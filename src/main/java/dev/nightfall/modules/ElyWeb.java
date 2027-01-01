@@ -9,9 +9,10 @@ import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.class_1297;
@@ -28,7 +29,7 @@ import net.minecraft.class_640;
 import net.minecraft.class_746;
 
 /**
- * Faengt Elytra-Angreifer mit der Mace ab: rechnet die Flugbahn voraus und setzt zwei Cobwebs genau hinein.
+ * Faengt Elytra-Angreifer mit der Mace ab: rechnet die Flugbahn voraus und setzt zwei Cobwebs uebereinander hinein, nie in den eigenen Koerper.
  * Im Cobweb wird er stark gebremst und verliert die Fallhoehe, von der der Mace-Schaden kommt.
  */
 public final class ElyWeb extends Module {
@@ -38,13 +39,11 @@ public final class ElyWeb extends Module {
    /** So lange schaut man auf den Platz, bevor gesetzt wird. */
    private static final int LOOK_TICKS = 2;
 
-   private final NumberSetting amount = this.add(new NumberSetting("Cobwebs pro Anflug", 2.0, 1.0, 4.0, 1.0));
    private final BoolSetting onlyMace = this.add(new BoolSetting("Nur Gegner mit Mace", true));
    private final BoolSetting falling = this.add(new BoolSetting("Auch im Sturzflug ohne Elytra", true));
    private final NumberSetting lead = this.add(new NumberSetting("Setzen ab (Ticks vor dem Einschlag)", 14.0, 5.0, 30.0, 1.0));
    private final NumberSetting nearMiss = this.add(new NumberSetting("Anflug zählt ab Abstand (Blöcke)", 4.0, 1.0, 8.0, 0.5));
    private final NumberSetting reach = this.add(new NumberSetting("Bau-Reichweite", 4.5, 2.0, 6.0, 0.1));
-   private final BoolSetting ownPlace = this.add(new BoolSetting("Notfalls auf meinem eigenen Platz", true));
    private final BoolSetting restoreView = this.add(new BoolSetting("Blick danach zurück", true));
    private final NumberSetting pause = this.add(new NumberSetting("Pause nach einem Anflug (Ticks)", 40.0, 0.0, 200.0, 5.0));
 
@@ -56,6 +55,7 @@ public final class ElyWeb extends Module {
    private class_2338 aimed;
    private class_2338 last;
    private int aimTicks;
+   private int aimNeeded;
    private int previousSlot = -1;
    private boolean turned;
    private float yaw;
@@ -84,11 +84,11 @@ public final class ElyWeb extends Module {
    private record Touch(double arrival, double miss) {
    }
 
-   private record Threat(class_1309 entity, class_243 position, class_243 speed, double arrival) {
+   private record Threat(class_1309 entity, List<class_243> flight, double arrival) {
    }
 
    public ElyWeb() {
-      super("ElyWeb", "Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs genau in seiner Flugbahn. Darin wird er gebremst und verliert den Mace-Schaden.", Category.COMBAT);
+      super("ElyWeb", "Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs übereinander genau in seiner Flugbahn, aber nie in dir. Darin wird er gebremst und verliert den Mace-Schaden.", Category.COMBAT);
    }
 
    /** Setzt gerade Cobwebs. */
@@ -124,6 +124,49 @@ public final class ElyWeb extends Module {
       this.tracks.values().removeIf(track -> this.ticks - track.seen > 100);
    }
 
+   /**
+    * Fliegt Tick fuer Tick voraus, mit denselben Formeln wie Minecraft: Mit Elytra zieht ihn sein Blick, ohne faellt er.
+    * Eintrag t ist seine Position in t Ticks.
+    */
+   private static List<class_243> fly(class_1309 entity, class_243 at, class_243 speed) {
+      List<class_243> points = new ArrayList<>();
+      points.add(at);
+      class_243 v = speed, look = entity.method_5828(1.0F);
+      double pitch = Math.toRadians(entity.method_36455()), flatLook = Math.hypot(look.field_1352, look.field_1350), lift = Math.cos(pitch) * Math.cos(pitch);
+      boolean glides = entity.method_6128(), floats = entity.method_5740();
+      for (int t = 1; t <= LOOK_AHEAD; t++) {
+         double x = v.field_1352, y = v.field_1351, z = v.field_1350;
+         if (glides) {
+            double fast = Math.hypot(x, z);
+            if (!floats) y += 0.08 * (-1.0 + lift * 0.75);
+            if (y < 0.0 && flatLook > 0.0) {
+               double gain = y * -0.1 * lift;
+               x += look.field_1352 * gain / flatLook;
+               y += gain;
+               z += look.field_1350 * gain / flatLook;
+            }
+            if (pitch < 0.0 && flatLook > 0.0) {
+               double climb = fast * -Math.sin(pitch) * 0.04;
+               x -= look.field_1352 * climb / flatLook;
+               y += climb * 3.2;
+               z -= look.field_1350 * climb / flatLook;
+            }
+            if (flatLook > 0.0) {
+               x += (look.field_1352 / flatLook * fast - x) * 0.1;
+               z += (look.field_1350 / flatLook * fast - z) * 0.1;
+            }
+            v = new class_243(x * 0.99, y * 0.98, z * 0.99);
+         } else {
+            v = new class_243(x * 0.91, (floats ? y : y - 0.08) * 0.98, z * 0.91);
+         }
+         class_243 next = points.get(points.size() - 1).method_1019(v);
+         points.add(next);
+         // Boden oder Wand: weiter fliegt er nicht.
+         if (Aim.solid(class_2338.method_49637(next.field_1352, next.field_1351 + 0.1, next.field_1350))) break;
+      }
+      return points;
+   }
+
    /** Der Angreifer, der als erster bei mir ist. */
    private Threat threat() {
       class_746 me = mc.field_1724;
@@ -139,33 +182,43 @@ public final class ElyWeb extends Module {
          if (!flying && !(this.mobsToo && !(entity instanceof class_1657))) continue;
          class_243 speed = track.speed();
          if (speed.method_1033() < 0.4) continue;
-         class_243 at = track.points.peekLast(), middle = at.method_1031(0.0, entity.method_17682() * 0.5, 0.0);
-         class_243 way = body.method_1020(middle);
-         double time = way.method_1026(speed) / speed.method_1027();
-         if (time < 0.0 || time > LOOK_AHEAD) continue;
-         if (middle.method_1019(speed.method_1021(time)).method_1022(body) > this.nearMiss.get()) continue;
-         if (best == null || time < best.arrival()) best = new Threat((class_1309)entity, at, speed, time);
+         class_1309 living = (class_1309)entity;
+         List<class_243> flight = fly(living, track.points.peekLast(), speed);
+         double half = living.method_17682() * 0.5, miss = Double.MAX_VALUE, time = 0.0;
+         for (int t = 0; t < flight.size(); t++) {
+            double distance = flight.get(t).method_1031(0.0, half, 0.0).method_1022(body);
+            if (distance >= miss) continue;
+            miss = distance;
+            time = t;
+         }
+         // Er lenkt ja noch: Zeigt seine Flugrichtung ziemlich genau auf mich, kommt er auch an.
+         class_243 way = body.method_1020(flight.get(0).method_1031(0.0, half, 0.0));
+         double angle = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, way.method_1026(speed) / Math.max(1.0E-6, way.method_1033() * speed.method_1033())))));
+         if (miss > this.nearMiss.get()) {
+            if (angle > 15.0 || way.method_1033() > speed.method_1033() * LOOK_AHEAD) continue;
+            time = way.method_1033() / speed.method_1033();
+         }
+         if (time < 0.5) continue;
+         if (best == null || time < best.arrival()) best = new Threat(living, flight, time);
       }
       return best;
    }
 
-   /** Alle Bloecke, durch die der Koerper fliegt. grow macht ihn dicker, falls die genaue Bahn nirgends Halt bietet. */
-   private Map<class_2338, Touch> path(Threat threat, double grow) {
-      Map<class_2338, Touch> touched = new LinkedHashMap<>();
-      class_243 speed = threat.speed();
-      double half = threat.entity().method_17681() * 0.5 + grow, height = threat.entity().method_17682();
-      double step = Math.min(1.0, 0.2 / speed.method_1033());
-      double range = this.reach.get() + 2.0;
-      // Er lenkt bis zuletzt auf mich zu: Die gerade Bahn wird deshalb zum Ende hin auf mich gebogen. Danach ist es zu spaet.
+   /**
+    * Alle Bloecke, durch die der Koerper bis zum Einschlag fliegt. homing biegt die Bahn zum Ende hin auf mich, weil er bis
+    * zuletzt zielt. grow macht ihn dicker, falls die genaue Bahn nirgends Halt bietet.
+    */
+   private Map<class_2338, Touch> path(Threat threat, boolean homing, double grow) {
+      Map<class_2338, Touch> touched = new HashMap<>();
       class_746 me = mc.field_1724;
-      double end = Math.max(0.5, threat.arrival());
-      class_243 bend = new class_243(me.method_23317(), me.method_23318(), me.method_23321()).method_1020(threat.position().method_1019(speed.method_1021(end)));
-      for (double t = 0.0; t <= end; t += step) {
-         class_243 p = threat.position().method_1019(speed.method_1021(t)).method_1019(bend.method_1021(t / end * (t / end)));
-         if (p.method_1022(mc.field_1724.method_33571()) > range + height) continue;
-         // Boden oder Wand: weiter fliegt er nicht.
-         class_2338 core = class_2338.method_49637(p.field_1352, p.field_1351 + 0.2, p.field_1350);
-         if (Aim.solid(core)) break;
+      List<class_243> flight = threat.flight();
+      double half = threat.entity().method_17681() * 0.5 + grow, height = threat.entity().method_17682(), end = threat.arrival();
+      class_243 bend = homing ? new class_243(me.method_23317(), me.method_23318(), me.method_23321()).method_1020(at(flight, end)) : class_243.field_1353;
+      double range = this.reach.get() + 2.0 + height;
+      for (double t = 0.0; t <= end; t += 0.1) {
+         class_243 p = at(flight, t).method_1019(bend.method_1021(t / end * (t / end)));
+         if (p.method_1022(me.method_33571()) > range) continue;
+         if (Aim.solid(class_2338.method_49637(p.field_1352, p.field_1351 + 0.2, p.field_1350))) break;
          for (int x = floor(p.field_1352 - half); x <= floor(p.field_1352 + half); x++)
             for (int y = floor(p.field_1351 - grow); y <= floor(p.field_1351 + height + grow); y++)
                for (int z = floor(p.field_1350 - half); z <= floor(p.field_1350 + half); z++) {
@@ -178,12 +231,27 @@ public final class ElyWeb extends Module {
       return touched;
    }
 
+   /** Position zwischen zwei Ticks. Ueber das Ende hinaus geht es gerade weiter. */
+   private static class_243 at(List<class_243> flight, double t) {
+      int last = flight.size() - 1;
+      if (last == 0) return flight.get(0);
+      int i = Math.min(last - 1, (int)t);
+      class_243 a = flight.get(i), b = flight.get(i + 1);
+      return a.method_1019(b.method_1020(a).method_1021(t - i));
+   }
+
    private static int floor(double value) {
       return (int)Math.floor(value);
    }
 
+   /** Hier stehe ich oder bin ich gleich. Da kommt nie ein Cobweb hin. */
    private boolean mine(class_2338 pos) {
-      return mc.field_1724.method_5829().method_994(new class_238(pos));
+      class_746 me = mc.field_1724;
+      class_238 body = me.method_5829().method_1014(0.05), block = new class_238(pos);
+      if (body.method_994(block)) return true;
+      double vx = me.method_23317() - me.field_6014, vz = me.method_23321() - me.field_5969;
+      for (int t = 2; t <= 6; t += 2) if (body.method_989(vx * t, 0.0, vz * t).method_994(block)) return true;
+      return false;
    }
 
    private static boolean isWeb(class_2338 pos) {
@@ -207,34 +275,38 @@ public final class ElyWeb extends Module {
       return entry == null ? 0 : Math.max(0, entry.method_2959());
    }
 
-   /** Der Block, der jetzt am meisten bringt. Kommen noch zwei, zaehlt auch der Platz darueber mit. */
+   /**
+    * Der beste Platz fuer einen Turm aus zwei Cobwebs: unten eins mit Halt, direkt darauf das zweite. Bewertet wird mit zwei
+    * Flugbahnen, der berechneten und der, bei der er bis zuletzt auf mich zulenkt.
+    */
    private Map.Entry<class_2338, Double> choose(Threat threat) {
-      int left = this.amount.getInt() - this.placed.size();
       double soonest = VIEW_DELAY + this.ping() / 50.0 + LOOK_TICKS + 1.0;
+      class_746 me = mc.field_1724;
       for (double grow : new double[]{0.0, 0.5, 1.1}) {
-         Map<class_2338, Touch> path = this.path(threat, grow);
-         Set<class_2338> places = new LinkedHashSet<>(path.keySet());
-         // Mitten in der Luft haelt kein Cobweb: Dann kommt eins darunter und das zweite oben drauf in die Flugbahn.
-         if (left > 1) for (class_2338 pos : path.keySet()) places.add(pos.method_10074());
+         Map<class_2338, Touch> straight = this.path(threat, false, grow), homing = this.path(threat, true, grow);
+         Set<class_2338> places = new LinkedHashSet<>();
+         for (Map<class_2338, Touch> path : List.of(homing, straight)) for (class_2338 pos : path.keySet()) {
+            places.add(pos);
+            places.add(pos.method_10074());
+         }
          class_2338 best = null;
          double bestScore = Double.NEGATIVE_INFINITY, arrival = 0.0;
          for (class_2338 pos : places) {
-            boolean own = this.mine(pos);
-            if (own && !this.ownPlace.get()) continue;
-            Touch here = path.get(pos), above = left > 1 && Aim.replaceable(pos.method_10084()) && !isWeb(pos.method_10084()) ? path.get(pos.method_10084()) : null;
-            if (here == null && above == null) continue;
-            if (this.placement(pos) == null) continue;
+            class_2338 up = pos.method_10084();
+            if (this.mine(pos) || this.mine(up) || !Aim.replaceable(up) || isWeb(up)) continue;
             double score = 0.0, first = Double.MAX_VALUE;
-            for (Touch touch : new Touch[]{here, above}) {
-               if (touch == null) continue;
-               first = Math.min(first, touch.arrival());
-               score += 100.0 - touch.miss() * 25.0;
+            for (class_2338 cell : List.of(pos, up)) {
+               Touch a = homing.get(cell), b = straight.get(cell);
+               if (a != null) score += 65.0 - a.miss() * 16.0;
+               if (b != null) score += 35.0 - b.miss() * 9.0;
+               if (a != null) first = Math.min(first, a.arrival());
+               if (b != null) first = Math.min(first, b.arrival());
             }
-            // So frueh wie moeglich abfangen, aber nicht dort, wo er schon vorbei ist, bis das Cobweb steht.
-            score -= first * 3.0;
+            if (first == Double.MAX_VALUE) continue;
+            // Je weiter vor mir er haengen bleibt, desto weniger kommt er zum Schlagen.
+            score += Math.min(4.0, Math.hypot(pos.method_10263() + 0.5 - me.method_23317(), pos.method_10260() + 0.5 - me.method_23321())) * 7.0;
             if (first < soonest) score -= 150.0;
-            if (own) score -= 250.0;
-            if (score <= bestScore) continue;
+            if (score <= bestScore || this.placement(pos) == null) continue;
             bestScore = score;
             best = pos;
             arrival = first;
@@ -257,15 +329,23 @@ public final class ElyWeb extends Module {
       }
       if (this.cooldown > 0) return;
       if (this.aimed != null) this.place();
-      if (this.placed.size() >= this.amount.getInt()) {
+      if (this.placed.size() >= 2) {
          this.finish();
+         return;
+      }
+      // Das zweite kommt immer direkt auf das erste, egal was er inzwischen macht.
+      if (this.last != null) {
+         class_2338 up = this.last.method_10084();
+         if (this.aimed != null) return;
+         if (!this.mine(up) && this.placement(up) != null) {
+            this.look(up, 1);
+            this.idle = 0;
+         } else if (++this.idle > 20) this.finish();
          return;
       }
       Threat threat = this.threat();
       if (threat == null) {
-         // Er haengt schon im ersten Cobweb: das zweite kommt direkt darueber.
-         if (this.last != null && this.placement(this.last.method_10084()) != null) this.look(this.last.method_10084());
-         else if (++this.idle > 6) {
+         if (++this.idle > 6) {
             if (this.placed.isEmpty()) this.stop();
             else this.finish();
          }
@@ -285,11 +365,11 @@ public final class ElyWeb extends Module {
       // Cobwebs schon vorher in die Hand nehmen, dann geht spaeter kein Tick verloren.
       InvUtil.press(slot);
       if (next.getValue() > this.lead.get()) return;
-      this.look(next.getKey());
+      this.look(next.getKey(), LOOK_TICKS);
    }
 
    /** Hinschauen, gesetzt wird zwei Ticks spaeter. */
-   private void look(class_2338 pos) {
+   private void look(class_2338 pos, int needed) {
       class_3965 hit = this.placement(pos);
       if (hit == null) return;
       if (!this.turned) {
@@ -297,21 +377,22 @@ public final class ElyWeb extends Module {
          this.yaw = mc.field_1724.method_36454();
          this.pitch = mc.field_1724.method_36455();
       }
-      Aim.lookAtBlock(hit.method_17784(), LOOK_TICKS);
+      Aim.lookAtBlock(hit.method_17784(), needed);
       this.aimed = pos;
+      this.aimNeeded = needed;
       this.aimTicks = 0;
    }
 
    private void place() {
       class_3965 hit = this.placement(this.aimed);
       int slot = InvUtil.ensureHotbar(class_1802.field_8786);
-      if (hit == null || slot < 0) {
+      if (hit == null || slot < 0 || this.mine(this.aimed)) {
          this.aimed = null;
          return;
       }
       this.aimTicks++;
-      Aim.lookAtBlock(hit.method_17784(), Math.max(0, LOOK_TICKS - this.aimTicks));
-      if (!InvUtil.press(slot) || this.aimTicks < LOOK_TICKS) return;
+      Aim.lookAtBlock(hit.method_17784(), Math.max(0, this.aimNeeded - this.aimTicks));
+      if (!InvUtil.press(slot) || this.aimTicks < this.aimNeeded) return;
       if (Aim.use(hit)) {
          this.placed.add(this.aimed);
          this.last = this.aimed;
@@ -320,7 +401,7 @@ public final class ElyWeb extends Module {
    }
 
    private void finish() {
-      NotificationCenter.push("ElyWeb", this.placed.size() + (this.placed.size() == 1 ? " Cobweb" : " Cobwebs") + " in die Flugbahn gesetzt");
+      NotificationCenter.push("ElyWeb", this.placed.size() == 2 ? "2 Cobwebs übereinander in die Flugbahn gesetzt" : "1 Cobweb gesetzt, für das zweite war kein Platz");
       this.stop();
       this.cooldown = this.pause.getInt();
    }

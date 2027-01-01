@@ -230,6 +230,44 @@ public final class SpielTest implements FabricClientGameTest {
             disable(type);
          }
          disable(dev.nightfall.modules.SilentAim.class);
+         // D-Tap und Triple-Tap auf einen Gegner, der in zwei Cobwebs uebereinander haengt.
+         for (int run = 0; run < 6; run++) {
+            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
+            server(world, "fill 2 -61 5 16 -61 20 minecraft:bedrock");
+            server(world, "clear @a");
+            server(world, "give @a minecraft:diamond_sword");
+            server(world, "give @a minecraft:obsidian 64");
+            server(world, "give @a minecraft:end_crystal 64");
+            server(world, "give @a minecraft:netherite_axe");
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "fill 9 -60 13 9 -59 13 minecraft:cobweb");
+            // Oben im Turm, mit den Fuessen im unteren, oder oben drauf.
+            server(world, "summon minecraft:zombie 9.5 " + (run < 2 ? "-58.9" : run < 4 ? "-60" : "-58.2") + " 13.5 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            server(world, "tp @a 9.5 -60 11.0 0 " + (run < 2 ? "0" : run < 4 ? "15" : "-8"));
+            context.waitTicks(25);
+            enable(type);
+            set(type, "Auch bei Mobs", true);
+            set(type, "Höchster Eigenschaden", 40);
+            float before = ghostHealth();
+            String aimed = context.computeOnClient(mc -> mc.field_1765.method_17783() + "");
+            context.getInput().pressKey(options -> options.field_1886);
+            context.waitTicks(3);
+            String progress = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+            int needed = 3;
+            String far = "";
+            for (; needed < 170; needed++) {
+               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               if (now.equals("fertig")) break;
+               far = now;
+               context.waitTick();
+            }
+            say("Im Cobweb " + type.getSimpleName() + (run < 2 ? " oben drin" : run < 4 ? " unten drin" : " oben drauf") + ": Crosshair " + aimed + ", Start " + progress + ", kam bis " + far + ", " + needed + " Ticks, Leben " + before + " -> " + ghostHealth());
+            disable(type);
+         }
+         server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
+
          // Klick, waehrend ich auf den Boden schaue oder dem Gegner den Ruecken zudrehe.
          String[][] clicks = {{"aus, Blick auf den Boden", "0 85", "12.9"}, {"an, Blick auf den Boden", "0 85", "12.9"}, {"an, Ruecken zum Gegner", "180 10", "12.9"}, {"an, im Sprung zur Seite geschaut", "90 60", "12.9"}, {"an, Gegner 5 Bloecke weg", "0 85", "15.8"}};
          for (int run = 0; run < clicks.length; run++) {
@@ -844,7 +882,7 @@ public final class SpielTest implements FabricClientGameTest {
          enable(dev.nightfall.modules.ElyWeb.class);
          context.runOnClient(mc -> ModuleManager.get(dev.nightfall.modules.ElyWeb.class).mobsToo = true);
          // Name, Start x/y/z relativ zu mir, Zielversatz x.
-         String[][] flights = {{"flach von vorne", "0 1 26 0"}, {"schraeg von oben", "0 16 22 0"}, {"steil von oben", "0 24 8 0"}, {"schraeg von hinten", "0 12 -18 0"}, {"schraeg von der Seite", "11 14 12 0"}, {"senkrecht von oben", "0 24 0 0"}, {"fliegt 9 Bloecke vorbei", "9 6 24 9"}, {"ohne Mace", "0 16 22 0"}};
+         String[][] flights = {{"flach von vorne", "0 1 26 0"}, {"schraeg von oben", "0 16 22 0"}, {"steil von oben", "0 24 8 0"}, {"schraeg von hinten", "0 12 -18 0"}, {"schraeg von der Seite", "11 14 12 0"}, {"senkrecht von oben", "0 24 0 0"}, {"fliegt 9 Bloecke vorbei", "9 6 24 9"}, {"ohne Mace", "0 16 22 0"}, {"Elytra von vorne oben", "0 20 30 0"}, {"Elytra steil", "0 28 16 0"}, {"Elytra von der Seite", "24 14 8 0"}, {"Elytra von hinten flach", "0 7 -24 0"}, {"Sturzflug mit Schwerkraft", "0 30 12 0"}, {"ich laufe ihm entgegen", "0 18 26 0"}};
          for (int run = 0; run < flights.length; run++) {
             String[] q = flights[run][1].split(" ");
             double sx = Double.parseDouble(q[0]), sy = Double.parseDouble(q[1]), sz = Double.parseDouble(q[2]), tx = Double.parseDouble(q[3]);
@@ -858,11 +896,19 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "tp @a 8.5 -60 -5.5 0 0");
             context.waitTicks(50);
             double flat = (1.0 - Math.pow(0.91, 14)) / 0.09, tall = (1.0 - Math.pow(0.98, 14)) / 0.02;
-            server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {NoGravity:1b,Silent:1b,Health:1000f,Motion:[%.3f,%.3f,%.3f],%sattributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}",
+            if (run > 7) {
+               double len = Math.sqrt(sx * sx + sy * sy + sz * sz);
+               boolean glide = run != 12;
+               double fast = glide ? 1.7 : 0.0;
+               server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {Silent:1b,%sHealth:1000f,Rotation:[%.1ff,%.1ff],Motion:[%.3f,%.3f,%.3f],attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}],equipment:{mainhand:{id:\"minecraft:mace\"}%s}}",
+                  8.5 + sx, -60 + sy, -5.5 + sz, glide ? "FallFlying:1b," : "", Math.toDegrees(Math.atan2(sx, -sz)), Math.toDegrees(Math.atan2(sy, Math.hypot(sx, sz))),
+                  glide ? -sx / len * fast : -sx / flat * 0.8, glide ? -sy / len * fast : 0.0, glide ? -sz / len * fast : -sz / flat * 0.8, glide ? ",chest:{id:\"minecraft:elytra\"}" : ""));
+               if (run == 13) context.getInput().holdKey(options -> options.field_1894);
+            } else server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {NoGravity:1b,Silent:1b,Health:1000f,Motion:[%.3f,%.3f,%.3f],%sattributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}",
                8.5 + sx, -60 + sy, -5.5 + sz, (tx - sx) / flat, (0.3 - sy) / tall, -sz / flat, run == 7 ? "" : "equipment:{mainhand:{id:\"minecraft:mace\"}},"));
             String caught = "nie im Cobweb";
             double nearest = 99.0, before = 99.0;
-            int webs = 0, firstWeb = -1;
+            int webs = 0, firstWeb = -1, meInWeb = 0;
             for (int i = 0; i < 45; i++) {
                context.waitTick();
                String now = context.computeOnClient(mc -> {
@@ -884,10 +930,12 @@ public final class SpielTest implements FabricClientGameTest {
                nearest = Math.min(nearest, Double.parseDouble(part[2]));
                if (caught.startsWith("nie")) before = Math.min(before, Double.parseDouble(part[2]));
                if (part[1].equals("true") && caught.startsWith("nie")) caught = "im Cobweb ab Tick " + i + " bei " + part[3];
+               if (run == 13 && i == 14) context.getInput().releaseKey(options -> options.field_1894);
+               if (context.computeOnClient(mc -> dev.nightfall.modules.DTap.inWeb(mc.field_1724))) meInWeb++;
                if (i == 44) caught += ", am Ende bei " + part[3];
                if (run == 1 && i == 22) shot("elyweb");
             }
-            say("ElyWeb " + flights[run][0] + ": " + webs + " Cobwebs (erstes Tick " + firstWeb + "), " + caught + String.format(java.util.Locale.ROOT, ", naechster Abstand %.1f, vor dem Cobweb %.1f", nearest, before));
+            say("ElyWeb " + flights[run][0] + ": " + webs + " Cobwebs (erstes Tick " + firstWeb + "), " + caught + String.format(java.util.Locale.ROOT, ", naechster Abstand %.1f, vor dem Cobweb %.1f, ich selbst im Cobweb: %d Ticks", nearest, before, meInWeb));
             say("  ElyWeb gesetzt: " + String.join(" | ", SETZEN));
             SETZEN.clear();
          }

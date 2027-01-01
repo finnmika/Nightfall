@@ -53,7 +53,7 @@ public final class AutoPvp extends Module {
    private final NumberSetting comboPause = this.add(new NumberSetting("Pause zwischen Kombis (Ticks)", 60.0, 0.0, 400.0, 10.0));
    private final BoolSetting useShieldBreak = this.add(new BoolSetting("Schild mit Axt kontern", true));
    private final BoolSetting useMace = this.add(new BoolSetting("Mace beim Fallen", true));
-   private final BoolSetting autoWind = this.add(new BoolSetting("Windcharge -> Mace von selbst", true));
+   private final BoolSetting autoWind = this.add(new BoolSetting("Windcharge -> Mace von selbst", false));
    private final KeySetting windKey = this.add(new KeySetting("Mace Windcharge Taste", 82));
    private final BoolSetting useGap = this.add(new BoolSetting("AutoGap", true));
    private final NumberSetting gapHealth = this.add(new NumberSetting("AutoGap Leben", 10.0, 2.0, 19.0, 1.0));
@@ -79,6 +79,7 @@ public final class AutoPvp extends Module {
    private int turn = 1;
    /** Der Platz um mich herum ist sicher genug fuer einen Sprung. */
    private boolean secure = true;
+   private class_243 lastSafe;
    private int turnTicks;
    private List<class_2338> path = List.of();
    private int pathIndex;
@@ -153,6 +154,7 @@ public final class AutoPvp extends Module {
       this.previousSlot = -1;
       this.target = null;
       this.path = List.of();
+      this.lastSafe = null;
       this.eating = false;
       this.pearlAimed = false;
    }
@@ -339,7 +341,7 @@ public final class AutoPvp extends Module {
          return false;
       }
       if (me.method_5739(this.target) < 4.5F) this.comboWait++;
-      if (!me.method_24828() || !this.target.method_24828() || this.target.method_6039() || Aim.reachTo(this.target) > 2.9 || !me.method_6057(this.target)) return false;
+      if (!me.method_24828() || !this.target.method_24828() && !TapCombo.inWeb(this.target) || this.target.method_6039() || Aim.reachTo(this.target) > 2.9 || !me.method_6057(this.target)) return false;
       TapCombo module = this.combo.is("D-Tap") ? ModuleManager.get(DTap.class) : ModuleManager.get(TripleTap.class);
       if (!module.launch(this.target)) {
          // Gerade kein Platz oder kein Material: etwas spaeter wieder versuchen.
@@ -655,6 +657,12 @@ public final class AutoPvp extends Module {
       // Auf dieser Seite geht es nicht weiter: andersherum kreisen.
       if (side < -0.5) this.turn = -this.turn;
       this.secure = bestScore > -40.0;
+      if (me.method_24828() && this.secure) this.lastSafe = new class_243(me.method_23317(), me.method_23318(), me.method_23321());
+      // Ueber der Kante: zurueck dahin, wo ich zuletzt sicher stand.
+      if (!this.secure && this.careful.get() && this.lastSafe != null && Math.hypot(this.lastSafe.field_1352 - me.method_23317(), this.lastSafe.field_1350 - me.method_23321()) < 6.0) {
+         this.walk(me, this.lastSafe.field_1352 - me.method_23317() - vx * 4.0, this.lastSafe.field_1350 - me.method_23321() - vz * 4.0, false);
+         return;
+      }
       if (bx == 0.0 && bz == 0.0) return;
       this.walk(me, bx, bz, true);
    }
