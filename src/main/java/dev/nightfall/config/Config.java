@@ -175,6 +175,17 @@ public final class Config {
       }
    }
 
+   /** Frueher hatte KillAura eine eigene Freundesliste. Die Namen kommen in die gemeinsame Liste. */
+   private static void adoptOldFriends(JsonObject mods) {
+      try {
+         JsonElement old = mods.getAsJsonObject("KillAura").getAsJsonObject("settings").get("Freunde");
+         if (old == null) return;
+         for (JsonElement name : old.getAsJsonArray()) ModuleManager.get(dev.nightfall.modules.FriendManager.class).friends.add(name.getAsString());
+      } catch (RuntimeException ignored) {
+         // Keine alte Liste vorhanden.
+      }
+   }
+
    public static void load() {
       if (Files.exists(FILE)) {
          try {
@@ -264,6 +275,7 @@ public final class Config {
                }
             }
             loadModule(mods, safeMode);
+            adoptOldFriends(mods);
 
             if (root.has("panels")) {
                jsonToMap(root.getAsJsonObject("panels"), panels, 3);

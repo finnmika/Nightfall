@@ -2,8 +2,8 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
+import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
-import dev.nightfall.module.setting.ListSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import net.minecraft.class_1268;
@@ -25,7 +25,6 @@ public class KillAura extends Module {
    private final BoolSetting players = this.add(new BoolSetting("Spieler", true));
    private final BoolSetting hostile = this.add(new BoolSetting("Feindliche Mobs", true));
    private final BoolSetting passive = this.add(new BoolSetting("Passive Mobs", false));
-   public final ListSetting friends = this.add(new ListSetting("Freunde"));
    public class_1309 target;
 
    public KillAura() {
@@ -49,7 +48,7 @@ public class KillAura extends Module {
    private boolean valid(class_746 p, class_1309 e) {
       if (e != p && e.method_5805() && !e.method_7325()) {
          if (e instanceof class_1657 pe) {
-            if (!this.players.get() || this.friends.has(pe.method_5477().getString())) {
+            if (!this.players.get() || ModuleManager.get(FriendManager.class).isFriend(pe.method_5477().getString())) {
                return false;
             }
          } else if (e.method_5864().method_5891() == class_1311.field_6302) {

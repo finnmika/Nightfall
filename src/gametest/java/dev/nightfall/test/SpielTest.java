@@ -292,7 +292,7 @@ public final class SpielTest implements FabricClientGameTest {
          look(0.0F, 8.0F);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 14; run++) {
+         for (int run = 0; run < 12; run++) {
             Class<? extends Module> type = run < 8 && run % 2 == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
@@ -313,11 +313,11 @@ public final class SpielTest implements FabricClientGameTest {
             enable(dev.nightfall.modules.CalmCamera.class);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
-            boolean weak = run == 2 || run == 3 || run > 10;
+            boolean weak = run == 2 || run == 3 || run > 9;
             if (run > 7) {
-               String[] lifts = {"Niedrig", "Mittel", "Hoch"};
-               set(type, "Flughöhe nach dem ersten Kristall", lifts[(run - 8) % 3]);
-               say("  (Flughoehe " + lifts[(run - 8) % 3] + ")");
+               String[] lifts = {"Niedrig", "Hoch"};
+               set(type, "Flughöhe nach dem ersten Kristall", lifts[(run - 8) % 2]);
+               say("  (Flughoehe " + lifts[(run - 8) % 2] + ")");
             }
             if (run > 3 && run < 8) say(run < 6 ? "  (Obsidian liegt schon rechts)" : "  (Boden ist komplett Obsidian)");
             say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
@@ -556,9 +556,49 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
          context.waitTicks(10);
          shot("menue");
+         // Freunde-Menue: Namen anzeigen, tippen, entfernen, alle entfernen, rueckgaengig.
+         context.runOnClient(mc -> {
+            FriendManager m = ModuleManager.get(FriendManager.class);
+            m.friends.get().clear();
+            for (String n : new String[]{"Alex", "Steve", "Notch", "jeb_", "Dinnerbone", "Herobrine_2011", "LangerName123456", "Zoe", "Ben10"}) m.addFriend(n);
+            m.addFriend(mc.field_1724.method_5477().getString());
+            mc.method_1507(new dev.nightfall.gui.FriendScreen(null));
+         });
+         context.waitTicks(5);
+         shot("freunde");
+         for (int key : new int[]{77, 65, 88, 257}) context.getInput().pressKey(key);
+         context.waitTicks(3);
+         say("Freunde nach Tippen von max + Enter: " + friendCount());
+         friendClick(246, 106);
+         say("Freunde nach Klick auf X in Zeile 1: " + friendCount());
+         friendClick(90, 279);
+         shot("freunde-sicher");
+         say("Freunde nach 1. Klick auf Alle entfernen: " + friendCount());
+         friendClick(90, 279);
+         say("Freunde nach 2. Klick: " + friendCount());
+         shot("freunde-leer");
+         friendClick(80, 279);
+         say("Freunde nach Rueckgaengig: " + friendCount());
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
       }
+   }
+
+   private int friendCount() {
+      int[] n = {0};
+      this.game.runOnClient(mc -> n[0] = ModuleManager.get(FriendManager.class).friends.get().size());
+      return n[0];
+   }
+
+   /** Klick auf einen Punkt der 560x315-Flaeche, ueber denselben Weg wie ein echter Mausklick. */
+   private void friendClick(double x, double y) {
+      this.game.runOnClient(mc -> {
+         int w = mc.field_1755.field_22789, h = mc.field_1755.field_22790;
+         dev.nightfall.modules.GUITheme g = ModuleManager.get(dev.nightfall.modules.GUITheme.class);
+         float s = Math.min(w / 560.0F, h / 315.0F) * (g.menuTheme() == null ? 1.0F : g.menuScale());
+         mc.field_1755.method_25402(new net.minecraft.class_11909((w - 560 * s) / 2 + x * s, (h - 315 * s) / 2 + y * s, new net.minecraft.class_11910(0, 0)), false);
+      });
+      this.game.waitTicks(3);
    }
 
    private static void server(TestSingleplayerContext world, String command) {

@@ -1285,6 +1285,8 @@ public final class NightfallGuiScreen extends class_437 {
          ctx.method_51433(mc.field_1772, valuexx, x + w - 8 - mc.field_1772.method_1727(valuexx), y + 7, Theme.ACCENT, false);
          if (click && over && list.getName().equals("Eigene Block-IDs")) {
             mc.method_1507(new BlockPickerScreen(this));
+         } else if (click && over && list.getName().equals("Freunde")) {
+            mc.method_1507(new FriendScreen(this));
          } else if (click && over && list.getName().equals("Entity-Index öffnen")) {
             mc.method_1507(new EntityPickerScreen(this));
          } else if (click && over) {
@@ -1696,11 +1698,11 @@ public final class NightfallGuiScreen extends class_437 {
       return ModuleManager.get(GUITheme.class);
    }
 
-   private static int textWidth(String value, float scale) {
+   static int textWidth(String value, float scale) {
       return (int)Math.ceil(MenuTheme.width(value, guiTheme().menuFont()) * scale);
    }
 
-   private static void label(class_332 ctx, String value, float x, float y, float scale, int color) {
+   static void label(class_332 ctx, String value, float x, float y, float scale, int color) {
       GUITheme gui = guiTheme();
       var matrices = ctx.method_51448();
       matrices.pushMatrix();
@@ -1714,7 +1716,7 @@ public final class NightfallGuiScreen extends class_437 {
    }
 
    /** Schrumpft zu langen Text erst etwas und kuerzt ihn dann. So ragt nie etwas ueber seinen Platz hinaus. */
-   private static void fitLabel(class_332 ctx, String value, int x, int centerY, int room, float scale, int color, boolean alignRight) {
+   static void fitLabel(class_332 ctx, String value, int x, int centerY, int room, float scale, int color, boolean alignRight) {
       if (room <= 4 || value.isEmpty()) return;
       int width = textWidth(value, scale);
       float used = scale;
@@ -1729,7 +1731,7 @@ public final class NightfallGuiScreen extends class_437 {
       label(ctx, value, alignRight ? x + room - width : x, centerY - 4.0F * used, used, color);
    }
 
-   private static List<String> wrap(String value, int room, float scale) {
+   static List<String> wrap(String value, int room, float scale) {
       List<String> lines = new ArrayList<>();
       String line = "";
       for (String word : value.split(" ")) {
@@ -1760,11 +1762,11 @@ public final class NightfallGuiScreen extends class_437 {
       }
    }
 
-   private static void box(class_332 ctx, int x, int y, int w, int h, int radius, int color) {
+   static void box(class_332 ctx, int x, int y, int w, int h, int radius, int color) {
       sideRect(ctx, x, y, w, h, radius, color, true, true);
    }
 
-   private static int onAccent(int rgb) {
+   static int onAccent(int rgb) {
       double light = (0.299 * (rgb >> 16 & 255) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255)) / 255.0;
       return light > 0.5 ? 0xFF140C08 : 0xFFFFFFFF;
    }
@@ -1775,7 +1777,7 @@ public final class NightfallGuiScreen extends class_437 {
       box(ctx, on ? x + 10 : x + 2, centerY - 3, 7, 7, Math.min(3, radius), theme == MenuTheme.END ? 0xFFFFFFFF : theme.ink);
    }
 
-   private static void scrollBar(class_332 ctx, int x, int y, int h, int content, int scroll, int accent) {
+   static void scrollBar(class_332 ctx, int x, int y, int h, int content, int scroll, int accent) {
       if (content <= h) return;
       int thumb = Math.max(14, h * h / content);
       int top = y + (h - thumb) * scroll / Math.max(1, content - h);
@@ -1911,6 +1913,8 @@ public final class NightfallGuiScreen extends class_437 {
       } else if (setting instanceof ListSetting list) {
          if (list.getName().equals("Eigene Block-IDs")) {
             mc.method_1507(new BlockPickerScreen(this));
+         } else if (list.getName().equals("Freunde")) {
+            mc.method_1507(new FriendScreen(this));
          } else if (list.getName().equals("Entity-Index öffnen")) {
             mc.method_1507(new EntityPickerScreen(this));
          } else {

@@ -386,7 +386,7 @@ public final class TrapperBot extends Module {
    }
 
    private boolean isFriendName(String name) {
-      return ModuleManager.get(KillAura.class).friends.has(name);
+      return ModuleManager.get(FriendManager.class).isFriend(name);
    }
 
    private void startCooldown(int ticks) {
