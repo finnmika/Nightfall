@@ -280,8 +280,8 @@ public final class ObiTrapBot extends Module {
          class_3965 seen = possible ? Aim.placement(pos, this.reach.get(), true) : null;
          class_3965 hit = seen != null ? seen : this.aimedHidden ? this.aimedHit : null;
          if (possible && hit != null) {
-            Aim.lookAtBlock(hit.method_17784());
             int needed = mc.field_1724.method_24828() ? this.lookTicks.getInt() : Math.min(2, this.lookTicks.getInt());
+            Aim.lookAtBlock(hit.method_17784(), Math.max(0, needed - this.aimTicks - 1));
             if (++this.aimTicks < needed) return;
             this.aimedAt = null;
             this.lastTry.put(pos, this.ticks);
@@ -322,7 +322,7 @@ public final class ObiTrapBot extends Module {
       this.plan = null;
       this.keys.release();
       this.rememberView();
-      Aim.lookAtBlock(nextHit.method_17784());
+      Aim.lookAtBlock(nextHit.method_17784(), this.lookTicks.getInt());
       this.aimTicks = 0;
       this.aimedAt = next;
       this.aimedHit = nextHit;
@@ -684,7 +684,7 @@ public final class ObiTrapBot extends Module {
          if (this.realLook.get() && !pos.equals(this.webAimed)) {
             // Erst anschauen, im naechsten Tick setzen.
             this.rememberView();
-            Aim.lookAtBlock(hit.method_17784());
+            Aim.lookAtBlock(hit.method_17784(), 1);
             this.webAimed = pos;
             return true;
          }

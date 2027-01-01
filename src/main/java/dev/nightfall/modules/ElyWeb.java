@@ -35,6 +35,8 @@ public final class ElyWeb extends Module {
    /** Der Client zeigt andere Spieler etwa drei Ticks spaeter, als sie wirklich sind. */
    private static final int VIEW_DELAY = 3;
    private static final int LOOK_AHEAD = 40;
+   /** So lange schaut man auf den Platz, bevor gesetzt wird. */
+   private static final int LOOK_TICKS = 2;
 
    private final NumberSetting amount = this.add(new NumberSetting("Cobwebs pro Anflug", 2.0, 1.0, 4.0, 1.0));
    private final BoolSetting onlyMace = this.add(new BoolSetting("Nur Gegner mit Mace", true));
@@ -53,6 +55,7 @@ public final class ElyWeb extends Module {
    private final Set<class_2338> placed = new LinkedHashSet<>();
    private class_2338 aimed;
    private class_2338 last;
+   private int aimTicks;
    private int previousSlot = -1;
    private boolean turned;
    private float yaw;
@@ -202,7 +205,7 @@ public final class ElyWeb extends Module {
    /** Der Block, der jetzt am meisten bringt. Kommen noch zwei, zaehlt auch der Platz darueber mit. */
    private Map.Entry<class_2338, Double> choose(Threat threat) {
       int left = this.amount.getInt() - this.placed.size();
-      double soonest = VIEW_DELAY + this.ping() / 50.0 + 2.0;
+      double soonest = VIEW_DELAY + this.ping() / 50.0 + LOOK_TICKS + 1.0;
       for (double grow : new double[]{0.0, 0.5, 1.1}) {
          Map<class_2338, Touch> path = this.path(threat, grow);
          Set<class_2338> places = new LinkedHashSet<>(path.keySet());
@@ -280,7 +283,7 @@ public final class ElyWeb extends Module {
       this.look(next.getKey());
    }
 
-   /** Hinschauen, gesetzt wird einen Tick spaeter. */
+   /** Hinschauen, gesetzt wird zwei Ticks spaeter. */
    private void look(class_2338 pos) {
       class_3965 hit = this.placement(pos);
       if (hit == null) return;
@@ -289,8 +292,9 @@ public final class ElyWeb extends Module {
          this.yaw = mc.field_1724.method_36454();
          this.pitch = mc.field_1724.method_36455();
       }
-      Aim.lookAtBlock(hit.method_17784());
+      Aim.lookAtBlock(hit.method_17784(), LOOK_TICKS);
       this.aimed = pos;
+      this.aimTicks = 0;
    }
 
    private void place() {
@@ -300,8 +304,9 @@ public final class ElyWeb extends Module {
          this.aimed = null;
          return;
       }
-      Aim.lookAtBlock(hit.method_17784());
-      if (!InvUtil.press(slot)) return;
+      this.aimTicks++;
+      Aim.lookAtBlock(hit.method_17784(), Math.max(0, LOOK_TICKS - this.aimTicks));
+      if (!InvUtil.press(slot) || this.aimTicks < LOOK_TICKS) return;
       if (Aim.use(hit)) {
          this.placed.add(this.aimed);
          this.last = this.aimed;

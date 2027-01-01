@@ -10,12 +10,12 @@ import net.minecraft.class_746;
 
 /**
  * Haelt das eigene Bild ruhig, waehrend Module zielen. Reine Anzeige: Der Spieler selbst dreht sich unveraendert,
- * nur die Kamera bekommt einen Versatz, der weich gegen null laeuft. Mausbewegungen kommen weiter sofort an.
+ * nur die Kamera bekommt einen Versatz, der weich gegen null laeuft. Beim Setzen ist sie genau vor dem Klick am Ziel. Mausbewegungen kommen weiter sofort an.
  */
 public final class CalmCamera extends Module {
    private static CalmCamera instance;
    private final ModeSetting mode = this.add(new ModeSetting("Kamera", "Weich mitdrehen", "Weich mitdrehen", "Stehen bleiben", "Normal"));
-   private final NumberSetting softness = this.add(new NumberSetting("Weichheit (ms)", 120.0, 20.0, 600.0, 10.0));
+   private final NumberSetting softness = this.add(new NumberSetting("Dauer eines Schwenks (ms)", 110.0, 20.0, 600.0, 10.0));
    private final BoolSetting calmHand = this.add(new BoolSetting("Hand beim Wechsel nicht absenken", false));
    private float startYaw;
    private float startPitch;
@@ -25,7 +25,11 @@ public final class CalmCamera extends Module {
    private int sinceTurn = 100;
    private int sinceSelect = 100;
    private int sinceExact = 100;
-   private long lastFrame;
+   /** So viele Ticks bleiben, bis der Block gesetzt wird. */
+   private int ticksLeft;
+   private boolean moving;
+   private final Path yawPath = new Path();
+   private final Path pitchPath = new Path();
 
    public CalmCamera() {
       super("Ruhige Kamera", "Dein Bild springt nicht mehr, wenn Module zielen oder Items wechseln. Ändert nur deine Anzeige.", Category.VISUALS);
@@ -61,10 +65,20 @@ public final class CalmCamera extends Module {
          return;
       }
       float yaw = me.method_36454() - c.startYaw, pitch = me.method_36455() - c.startPitch;
-      if (Math.abs(yaw) < 0.01F && Math.abs(pitch) < 0.01F) return;
+      boolean exact = c.sinceExact == 0;
+      double time = Math.max(25.0, c.ticksLeft * 50.0 - 8.0);
+      if (Math.abs(yaw) < 0.01F && Math.abs(pitch) < 0.01F) {
+         // Blick steht schon richtig, aber das Bild waere zu spaet da.
+         if (exact && c.moving && c.yawPath.length - (System.nanoTime() - c.yawPath.start) / 1.0E6 > time) c.plan(c.offsetYaw, c.offsetPitch, time);
+         return;
+      }
       c.sinceTurn = 0;
       c.offsetYaw = wrap(c.offsetYaw - yaw);
       c.offsetPitch -= pitch;
+      // Kleine Schwenks sind kuerzer als grosse. Vor dem Setzen zaehlt nur, dass das Bild rechtzeitig da ist.
+      double angle = Math.hypot(c.offsetYaw, c.offsetPitch);
+      double usual = c.softness.get() * (0.65 + 0.35 * Math.min(2.5, angle / 45.0));
+      c.plan(c.offsetYaw, c.offsetPitch, exact ? Math.min(time, Math.max(usual, 60.0)) : usual);
       // Die Hand schwingt sonst der Drehung hinterher.
       me.field_3932 += yaw;
       me.field_3931 += yaw;
@@ -73,6 +87,7 @@ public final class CalmCamera extends Module {
    }
 
    private void clear() {
+      this.moving = false;
       this.offsetYaw = 0.0F;
       this.offsetPitch = 0.0F;
    }
@@ -84,18 +99,62 @@ public final class CalmCamera extends Module {
    /** Pro Bild einmal, bevor yaw() und pitch() gelesen werden. */
    public static void frame() {
       CalmCamera c = instance;
-      if (c == null || !c.isEnabled()) return;
+      if (c == null || !c.isEnabled() || !c.moving) return;
       long now = System.nanoTime();
-      double passed = Math.min(100.0, (now - c.lastFrame) / 1.0E6);
-      c.lastFrame = now;
-      if (c.offsetYaw == 0.0F && c.offsetPitch == 0.0F) return;
-      boolean exact = c.sinceExact < 3;
-      boolean hold = c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && !exact;
-      if (!hold) {
-         float left = (float)Math.exp(-passed / (exact ? Math.min(20.0, c.softness.get()) : c.softness.get()));
-         c.offsetYaw *= left;
-         c.offsetPitch *= left;
-         if (Math.abs(c.offsetYaw) < 0.02F && Math.abs(c.offsetPitch) < 0.02F) c.clear();
+      if (c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && c.sinceExact >= 3) {
+         // Bild steht, die Bewegung faengt erst danach an.
+         c.yawPath.begin(c.offsetYaw, 0.0, c.yawPath.length, now);
+         c.pitchPath.begin(c.offsetPitch, 0.0, c.pitchPath.length, now);
+         return;
+      }
+      c.offsetYaw = (float)c.yawPath.at(now);
+      c.offsetPitch = (float)c.pitchPath.at(now);
+      if (c.yawPath.done(now) && c.pitchPath.done(now)) c.clear();
+   }
+
+   /** Plant den Schwenk neu, ohne dass die laufende Bewegung ruckt. */
+   private void plan(double yaw, double pitch, double milliseconds) {
+      long now = System.nanoTime();
+      double yawSpeed = this.moving ? this.yawPath.speed(now) : 0.0, pitchSpeed = this.moving ? this.pitchPath.speed(now) : 0.0;
+      this.yawPath.begin(yaw, yawSpeed, milliseconds, now);
+      // Hoch und runter ist etwas frueher fertig: Der Blick laeuft in einem leichten Bogen statt auf einer Schnur.
+      this.pitchPath.begin(pitch, pitchSpeed, Math.max(20.0, milliseconds * 0.85), now);
+      this.moving = true;
+   }
+
+   /** Laeuft sanft an, bremst sanft ab und ist nach genau length Millisekunden bei null. */
+   private static final class Path {
+      private double from;
+      private double speed;
+      private double length = 1.0;
+      private long start;
+
+      private void begin(double from, double speed, double length, long now) {
+         this.from = from;
+         // Mit viel Restschwung wuerde die Kurve ueber das Ziel hinausschiessen.
+         double most = Math.abs(from) * 2.5 / length;
+         this.speed = Math.max(-most, Math.min(most, speed));
+         this.length = length;
+         this.start = now;
+      }
+
+      private double part(long now) {
+         return Math.max(0.0, Math.min(1.0, (now - this.start) / 1.0E6 / this.length));
+      }
+
+      private double at(long now) {
+         double s = this.part(now), s3 = s * s * s;
+         return this.from * (1.0 - s3 * (10.0 - 15.0 * s + 6.0 * s * s)) + this.speed * this.length * (s - s3 * (6.0 - 8.0 * s + 3.0 * s * s));
+      }
+
+      /** Grad pro Millisekunde. */
+      private double speed(long now) {
+         double s = this.part(now), s2 = s * s;
+         return this.from * -30.0 * s2 * (1.0 - s) * (1.0 - s) / this.length + this.speed * (1.0 - s2 * (18.0 - 32.0 * s + 15.0 * s2));
+      }
+
+      private boolean done(long now) {
+         return this.part(now) >= 1.0;
       }
    }
 
@@ -113,8 +172,10 @@ public final class CalmCamera extends Module {
    }
 
    /** Gleich wird ein Block gesetzt: Die Kamera soll bis dahin genau auf ihn zeigen. */
-   public static void exact() {
-      if (instance != null) instance.sinceExact = 0;
+   public static void exact(int ticksLeft) {
+      if (instance == null) return;
+      instance.sinceExact = 0;
+      instance.ticksLeft = ticksLeft;
    }
 
    /** Ein Modul hat gerade den Slot gewechselt. */

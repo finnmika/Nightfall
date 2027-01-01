@@ -327,7 +327,7 @@ abstract class TapCombo extends Module {
    /** Schaut hin und meldet, ob dasselbe Ziel schon im vorigen Tick angeschaut wurde. */
    private boolean aim(Object what, class_243 point) {
       boolean ready = what.equals(this.aimed);
-      if (what instanceof class_2338) Aim.lookAtBlock(point);
+      if (what instanceof class_2338) Aim.lookAtBlock(point, Math.max(0, this.lookTicks.getInt() - (ready ? this.aimTicks + 1 : 0)));
       else Aim.look(point);
       this.aimTicks = ready ? this.aimTicks + 1 : 0;
       this.aimed = what;

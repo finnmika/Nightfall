@@ -38,10 +38,10 @@ public final class Aim {
       me.method_36457((float)Math.max(-90.0, Math.min(90.0, -Math.toDegrees(Math.atan2(dy, flat)))));
    }
 
-   /** Wie look, aber die ruhige Kamera kommt sofort mit: Beim Setzen soll man den Block wirklich im Fadenkreuz sehen. */
-   public static void lookAtBlock(class_243 point) {
+   /** Wie look, aber die ruhige Kamera ist in ticksLeft Ticks genau am Ziel: Beim Setzen soll man den Block wirklich im Fadenkreuz sehen. */
+   public static void lookAtBlock(class_243 point, int ticksLeft) {
       look(point);
-      dev.nightfall.modules.CalmCamera.exact();
+      dev.nightfall.modules.CalmCamera.exact(ticksLeft);
    }
 
    public static class_243 center(class_1297 entity) {
