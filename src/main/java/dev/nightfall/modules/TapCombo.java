@@ -155,7 +155,7 @@ abstract class TapCombo extends Module {
       class_238 b = entity.method_5829();
       for (double y = b.field_1322 + 0.05; y < b.field_1325; y += 0.8)
          for (double x : new double[]{b.field_1323 + 0.02, b.field_1320 - 0.02}) for (double z : new double[]{b.field_1321 + 0.02, b.field_1324 - 0.02})
-            if (mc.field_1687.method_8320(class_2338.method_49637(x, y, z)).method_27852(class_2246.field_10343)) return true;
+            if (entity.method_73183().method_8320(class_2338.method_49637(x, y, z)).method_27852(class_2246.field_10343)) return true;
       return false;
    }
 

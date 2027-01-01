@@ -79,6 +79,7 @@ public final class AutoPvp extends Module {
    private int turn = 1;
    /** Der Platz um mich herum ist sicher genug fuer einen Sprung. */
    private boolean secure = true;
+   private boolean leap = true;
    private class_243 lastSafe;
    private int turnTicks;
    private List<class_2338> path = List.of();
@@ -528,13 +529,13 @@ public final class AutoPvp extends Module {
       double speedY = me.method_18798().field_1351;
       if (me.method_24828()) {
          // Komme ich gar nicht zum Springen, wenigstens normal schlagen.
-         if (this.style.is("Automatisch") && inReach && charge >= 0.92F && this.sinceHit > 30 && !this.secure) {
+         if (this.style.is("Automatisch") && inReach && charge >= 0.92F && !this.leap) {
             this.strike(me, false);
             return;
          }
          // Erst springen, wenn der Schlag beim Runterfallen wieder voll aufgeladen ist.
          float left = (0.92F - charge) * me.method_7279();
-         if (this.secure && left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
+         if (this.leap && left <= 6.0F && reach <= this.hitReach.get() + 1.2 && sees) this.keys.set(mc.field_1690.field_1903, true);
          return;
       }
       // Ein Crit zaehlt nur ohne Sprint. Den hoere ich kurz vor dem hoechsten Punkt auf.
@@ -613,6 +614,14 @@ public final class AutoPvp extends Module {
       return PathFinder.ground(feet, me.method_24828() ? 2 : 3) == null;
    }
 
+   /** Wie viele Bloecke ich von hier weggestossen werden kann, bevor es gefaehrlich wird. Hoechstens 4. */
+   private double roomBehind(class_746 me, double x, double z) {
+      if (!this.careful.get()) return 4.0;
+      double dx = x - this.target.method_23317(), dz = z - this.target.method_23321(), length = Math.max(0.01, Math.hypot(dx, dz));
+      for (double push = 0.5; push <= 4.0; push += 0.5) if (this.edge(me, x + dx / length * push, z + dz / length * push)) return push - 0.5;
+      return 4.0;
+   }
+
    /** Ist der ganze Weg bis dahin sicher? */
    private boolean safeWay(class_746 me, double dx, double dz) {
       int parts = Math.max(1, (int)Math.ceil(Math.hypot(dx, dz) / 0.45));
@@ -631,8 +640,9 @@ public final class AutoPvp extends Module {
       double ox = me.method_23317() - tx, oz = me.method_23321() - tz, far = Math.max(0.01, Math.hypot(ox, oz));
       // Im Sprung traegt mich der Schwung weiter, dann muss ich frueher gegenlenken.
       double drift = me.method_24828() ? 4.0 : 7.0;
+      double room = this.roomBehind(me, me.method_23317(), me.method_23321());
       boolean bestSafe = this.safeWay(me, vx * drift, vz * drift);
-      double bestScore = -Math.abs(far - wanted) * 3.0 - (bestSafe ? 6.0 : 50.0), bx = 0.0, bz = 0.0, side = 0.0;
+      double bestScore = -Math.abs(far - wanted) * 3.0 - (bestSafe ? (4.0 - room) * 3.5 : 50.0), bx = 0.0, bz = 0.0, side = 0.0;
       for (int i = 0; i < 16; i++) {
          double a = i * Math.PI / 8.0, dx = Math.cos(a), dz = Math.sin(a);
          double x = me.method_23317() + vx * 3.0 + dx, z = me.method_23321() + vz * 3.0 + dz;
@@ -641,13 +651,7 @@ public final class AutoPvp extends Module {
          double across = (-oz * dx + ox * dz) / far * this.turn;
          double score = -Math.abs(Math.hypot(x - tx, z - tz) - wanted) * 3.0 + (this.circle.get() ? across * 2.5 : 0.0) - (fine ? 0.0 : 50.0);
          // Trifft er mich, fliege ich von ihm weg: dort darf kein Abgrund und keine Lava sein.
-         double awayX = x - tx, awayZ = z - tz, away = Math.max(0.01, Math.hypot(awayX, awayZ));
-         if (fine && this.careful.get()) for (double push = 1.0; push <= 4.0; push += 1.0) {
-            if (this.edge(me, x + awayX / away * push, z + awayZ / away * push)) {
-               score -= (5.0 - push) * 3.0;
-               break;
-            }
-         }
+         if (fine) score -= (4.0 - this.roomBehind(me, x, z)) * 3.5;
          if (score <= bestScore) continue;
          bestScore = score;
          bx = dx;
@@ -657,6 +661,8 @@ public final class AutoPvp extends Module {
       // Auf dieser Seite geht es nicht weiter: andersherum kreisen.
       if (side < -0.5) this.turn = -this.turn;
       this.secure = bestScore > -40.0;
+      // Im Sprung fliege ich bei einem Treffer weit. Direkt an der Kante lieber am Boden bleiben.
+      this.leap = this.secure && room >= 3.0;
       if (me.method_24828() && this.secure) this.lastSafe = new class_243(me.method_23317(), me.method_23318(), me.method_23321());
       // Ueber der Kante: zurueck dahin, wo ich zuletzt sicher stand.
       if (!this.secure && this.careful.get() && this.lastSafe != null && Math.hypot(this.lastSafe.field_1352 - me.method_23317(), this.lastSafe.field_1350 - me.method_23321()) < 6.0) {

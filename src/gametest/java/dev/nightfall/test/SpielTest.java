@@ -934,8 +934,8 @@ public final class SpielTest implements FabricClientGameTest {
                double len = Math.sqrt(sx * sx + sy * sy + sz * sz);
                boolean glide = run != 12;
                double fast = glide ? 1.7 : 0.0;
-               server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {Silent:1b,%sHealth:1000f,Rotation:[%.1ff,%.1ff],Motion:[%.3f,%.3f,%.3f],attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}],equipment:{mainhand:{id:\"minecraft:mace\"}%s}}",
-                  8.5 + sx, -60 + sy, -5.5 + sz, glide ? "FallFlying:1b," : "", Math.toDegrees(Math.atan2(sx, -sz)), Math.toDegrees(Math.atan2(sy, Math.hypot(sx, sz))),
+               server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {Silent:1b,%sHealth:1000f,%sRotation:[%.1ff,%.1ff],Motion:[%.3f,%.3f,%.3f],attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}],equipment:{mainhand:{id:\"minecraft:mace\"}%s}}",
+                  8.5 + sx, -60 + sy, -5.5 + sz, glide ? "FallFlying:1b," : "", glide ? "NoAI:1b," : "", Math.toDegrees(Math.atan2(sx, -sz)), Math.toDegrees(Math.atan2(sy, Math.hypot(sx, sz))),
                   glide ? -sx / len * fast : -sx / flat * 0.8, glide ? -sy / len * fast : 0.0, glide ? -sz / len * fast : -sz / flat * 0.8, glide ? ",chest:{id:\"minecraft:elytra\"}" : ""));
                if (run == 13) context.getInput().holdKey(options -> options.field_1894);
             } else server(world, String.format(java.util.Locale.ROOT, "summon minecraft:zombie %.2f %.2f %.2f {NoGravity:1b,Silent:1b,Health:1000f,Motion:[%.3f,%.3f,%.3f],%sattributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}",
@@ -943,9 +943,11 @@ public final class SpielTest implements FabricClientGameTest {
             String caught = "nie im Cobweb";
             double nearest = 99.0, before = 99.0;
             int webs = 0, firstWeb = -1, meInWeb = 0;
+            double away = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            double[] glideSpeed = {-sx / away * 1.7, -sy / away * 1.7, -sz / away * 1.7};
             for (int i = 0; i < 45; i++) {
                // Ein Elytra-Spieler zielt bis zuletzt auf mich.
-               if (run > 7 && run != 12) server(world, "execute as @e[type=minecraft:zombie] at @s run rotate @s facing entity @p " + (run == 9 ? "eyes" : "feet"));
+               if (run > 7 && run != 12) world.getServer().runOnServer(server -> pilot(server, glideSpeed));
                context.waitTick();
                String now = context.computeOnClient(mc -> {
                   int n = 0;
@@ -1056,6 +1058,29 @@ public final class SpielTest implements FabricClientGameTest {
          say("Freunde nach Rueckgaengig: " + friendCount());
          context.runOnClient(mc -> mc.method_1507(null));
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
+      }
+   }
+
+   /** Ein Elytra-Spieler, der bis zuletzt auf mich zielt. Fliegt nach den Elytra-Formeln, im Cobweb haengt er fest. */
+   private static void pilot(net.minecraft.server.MinecraftServer server, double[] v) {
+      var world = server.method_30002();
+      var me = server.method_3760().method_14571().get(0);
+      for (var entity : world.method_27909()) {
+         if (!(entity instanceof net.minecraft.class_1642 zombie)) continue;
+         double dx = me.method_23317() - zombie.method_23317(), dy = me.method_23318() + 0.9 - zombie.method_23318() - 1.0, dz = me.method_23321() - zombie.method_23321(), flat = Math.max(0.01, Math.hypot(dx, dz));
+         float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float)-Math.toDegrees(Math.atan2(dy, flat));
+         zombie.method_36456(yaw);
+         zombie.method_5847(yaw);
+         zombie.method_36457(pitch);
+         double f = Math.toRadians(pitch), lift = Math.cos(f) * Math.cos(f), fast = Math.hypot(v[0], v[2]), lx = dx / flat, lz = dz / flat;
+         v[1] += 0.08 * (-1.0 + lift * 0.75);
+         if (v[1] < 0.0) { double gain = v[1] * -0.1 * lift; v[0] += lx * gain; v[1] += gain; v[2] += lz * gain; }
+         v[0] += (lx * fast - v[0]) * 0.1;
+         v[2] += (lz * fast - v[2]) * 0.1;
+         v[0] *= 0.99; v[1] *= 0.98; v[2] *= 0.99;
+         boolean web = dev.nightfall.modules.DTap.inWeb(zombie);
+         zombie.method_5784(net.minecraft.class_1313.field_6308, new net.minecraft.class_243(v[0] * (web ? 0.25 : 1.0), v[1] * (web ? 0.05 : 1.0), v[2] * (web ? 0.25 : 1.0)));
+         if (web) v[0] = v[1] = v[2] = 0.0;
       }
    }
 
