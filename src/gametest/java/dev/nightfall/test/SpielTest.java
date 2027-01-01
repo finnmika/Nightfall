@@ -943,8 +943,8 @@ public final class SpielTest implements FabricClientGameTest {
             String caught = "nie im Cobweb";
             double nearest = 99.0, before = 99.0;
             int webs = 0, firstWeb = -1, meInWeb = 0;
-            double away = Math.sqrt(sx * sx + sy * sy + sz * sz);
-            double[] glideSpeed = {-sx / away * 1.7, -sy / away * 1.7, -sz / away * 1.7};
+            double startGap = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            double[] glideSpeed = {-sx / startGap * 1.7, -sy / startGap * 1.7, -sz / startGap * 1.7};
             for (int i = 0; i < 45; i++) {
                // Ein Elytra-Spieler zielt bis zuletzt auf mich.
                if (run > 7 && run != 12) world.getServer().runOnServer(server -> pilot(server, glideSpeed));
