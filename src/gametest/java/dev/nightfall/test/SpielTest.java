@@ -292,8 +292,8 @@ public final class SpielTest implements FabricClientGameTest {
          look(0.0F, 8.0F);
 
          // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 12; run++) {
-            Class<? extends Module> type = run < 8 && run % 2 == 0 ? DTap.class : TripleTap.class;
+         for (int run = 0; run < 18; run++) {
+            Class<? extends Module> type = (run < 8 || run > 11) && run % 2 == 0 ? DTap.class : TripleTap.class;
             server(world, "gamerule mob_griefing false");
             server(world, "kill @e[type=!minecraft:player]");
             server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
@@ -304,7 +304,10 @@ public final class SpielTest implements FabricClientGameTest {
             server(world, "give @a minecraft:end_crystal 64");
             server(world, "effect give @a minecraft:resistance 1000 4");
             server(world, "tp @a 8.5 -60 -9.5 0 12");
-            server(world, "summon minecraft:zombie 8.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
+            if (run == 12 || run == 13) server(world, "fill 4 -60 -8 13 -60 2 minecraft:bedrock");
+            if (run == 14 || run == 15) server(world, "setblock 6 -60 -7 minecraft:obsidian");
+            if (run > 15) server(world, "fill 7 -61 -8 7 -61 -6 minecraft:obsidian");
+            server(world, "summon minecraft:zombie 8.5 " + (run == 12 || run == 13 ? -59 : -60) + " -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
             if (run == 4 || run == 5) server(world, "setblock 7 -60 -6 minecraft:obsidian");
             if (run == 6 || run == 7) server(world, "fill 0 -61 -20 20 -61 4 minecraft:obsidian");
             if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
@@ -313,8 +316,9 @@ public final class SpielTest implements FabricClientGameTest {
             enable(dev.nightfall.modules.CalmCamera.class);
             set(type, "Auch bei Mobs", true);
             set(type, "Höchster Eigenschaden", 40);
-            boolean weak = run == 2 || run == 3 || run > 9;
-            if (run > 7) {
+            boolean weak = run == 2 || run == 3 || run == 10 || run == 11;
+            if (run > 11) say(run < 14 ? "  (Gegner und Obsidian eins hoeher als ich)" : run < 16 ? "  (Obsidian liegt 2 Bloecke neben dem Gegner bei 6 -60 -7)" : "  (Obsidian im Boden neben dem Gegner, 7 -61 -8 bis -6)");
+            if (run > 7 && run < 12) {
                String[] lifts = {"Niedrig", "Hoch"};
                set(type, "Flughöhe nach dem ersten Kristall", lifts[(run - 8) % 2]);
                say("  (Flughoehe " + lifts[(run - 8) % 2] + ")");
@@ -333,7 +337,7 @@ public final class SpielTest implements FabricClientGameTest {
             view(run == 1 ? class_5498.field_26665 : class_5498.field_26664);
             float[] turn = {0.0F, 0.0F, context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330())};
             for (int i = 0; i < 160; i++) {
-               String now = run < 8 && run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
+               String now = (run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
                float hp = context.computeOnClient(mc -> {
                   for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
                   return -1.0F;
@@ -362,7 +366,7 @@ public final class SpielTest implements FabricClientGameTest {
                context.waitTick();
             }
             if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
-            say("  Schlaege: " + (run < 8 && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
+            say("  Schlaege: " + ((run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
             for (int i = 0; i < 25; i++) {
                context.waitTick();
                peak = Math.max(peak, context.computeOnClient(mc -> {

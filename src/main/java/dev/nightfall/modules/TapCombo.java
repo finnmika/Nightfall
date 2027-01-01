@@ -72,6 +72,10 @@ abstract class TapCombo extends Module {
    private int sinceDamage;
    private int previousSlot = -1;
    private int weaponSlot = -1;
+   /** In dieser Kombi selbst gesetzte Bloecke. Fuer sie gelten Abstand und Hoehe von vorhandenem Obsidian nicht. */
+   private final java.util.Set<class_2338> placed = new java.util.HashSet<>();
+   /** Hoehe des Blocks, in dem meine Fuesse stehen. */
+   private int myLevel;
    /** Bloecke, auf denen in dieser Kombi schon gezuendet wurde. Der naechste Obsidian-Schritt nimmt immer einen anderen. */
    private final java.util.Set<class_2338> used = new java.util.HashSet<>();
    private float yaw;
@@ -128,8 +132,10 @@ abstract class TapCombo extends Module {
       int crystals = 0;
       for (Step step : this.steps) if (step == Step.CRYSTAL) crystals++;
       this.used.clear();
+      this.placed.clear();
+      this.myLevel = groundLevel();
       this.target = living;
-      boolean obsidian = this.count(class_1802.field_8281) > 0 || this.readyObsidian() != null;
+      boolean obsidian = this.count(class_1802.field_8281) > 0 || this.readyObsidian() != null || this.findBase(true, true, true) != null;
       this.target = null;
       if (this.count(class_1802.field_8301) < crystals || !obsidian) {
          NotificationCenter.push(this.getName(), "Du brauchst Obsidian und " + crystals + " End-Kristalle");
@@ -383,7 +389,35 @@ abstract class TapCombo extends Module {
     * er das Setzen nicht blockiert. Plaetze mit zu viel Eigenschaden fallen weg.
     */
    private class_2338 findBase(boolean existing) {
-      return this.findBase(existing, false);
+      return this.findBase(existing, false, false);
+   }
+
+   /** Auch im Sprung zaehlt die Hoehe, auf der ich stehe. */
+   private static int groundLevel() {
+      class_2338 pos = class_2338.method_49637(mc.field_1724.method_23317(), mc.field_1724.method_23318() + 0.01, mc.field_1724.method_23321());
+      for (int i = 0; i < 2 && !Aim.solid(pos.method_10074()); i++) pos = pos.method_10074();
+      return pos.method_10264();
+   }
+
+   /** Fremdes Obsidian nur direkt neben dem Gegner und auf meiner Hoehe. anyHeight: wenn sich sonst nichts setzen laesst. */
+   private boolean usable(class_2338 pos, boolean anyHeight) {
+      if (this.placed.contains(pos)) return true;
+      int dx = Math.abs(pos.method_10263() - (int)Math.floor(this.target.method_23317()));
+      int dz = Math.abs(pos.method_10260() - (int)Math.floor(this.target.method_23321()));
+      return dx <= 1 && dz <= 1 && (anyHeight || pos.method_10264() == this.myLevel);
+   }
+
+   /** Ein Kristall laesst sich an jeder Seite anklicken und steht trotzdem oben drauf. So geht es auch, wenn der Block hoeher liegt als ich. */
+   private class_3965 clickable(class_2338 pos) {
+      class_3965 top = Aim.visibleFace(pos, class_2350.field_11036, this.reach.get());
+      if (top != null) return top;
+      class_243 eye = mc.field_1724.method_33571();
+      class_3965 best = null;
+      for (class_2350 side : class_2350.values()) {
+         class_3965 hit = Aim.visibleFace(pos, side, this.reach.get());
+         if (hit != null && (best == null || eye.method_1025(hit.method_17784()) < eye.method_1025(best.method_17784()))) best = hit;
+      }
+      return best;
    }
 
    private static boolean isObsidian(class_2338 pos) {
@@ -392,11 +426,11 @@ abstract class TapCombo extends Module {
 
    /** Schon vorhandenes Obsidian, auf dem ein Kristall Platz hat und den Gegner gut trifft. */
    private class_2338 readyObsidian() {
-      class_2338 pos = this.findBase(true, true);
+      class_2338 pos = this.findBase(true, true, false);
       return pos != null && this.damageAt(pos) >= 8.0 ? pos : null;
    }
 
-   private class_2338 findBase(boolean existing, boolean onlyObsidian) {
+   private class_2338 findBase(boolean existing, boolean onlyObsidian, boolean anyHeight) {
       class_746 me = mc.field_1724;
       double dx = this.target.method_23317() - me.method_23317(), dz = this.target.method_23321() - me.method_23321();
       double length = Math.max(0.01, Math.hypot(dx, dz));
@@ -426,6 +460,7 @@ abstract class TapCombo extends Module {
                class_2338 pos = new class_2338(cx + x, feet + y, cz + z);
                if (existing ? !this.isBase(pos) : !Aim.replaceable(pos) || !Aim.solid(pos.method_10074())) continue;
                if (existing && this.used.contains(pos)) continue;
+               if (existing && !this.usable(pos, anyHeight)) continue;
                if (onlyObsidian && !isObsidian(pos)) continue;
                // Nie Obsidian auf Obsidian stapeln.
                if (!existing && isObsidian(pos.method_10074())) continue;
@@ -447,7 +482,7 @@ abstract class TapCombo extends Module {
                if (path.method_994(new class_238(pos.method_10263(), pos.method_10264(), pos.method_10260(),
                   pos.method_10263() + 1.0, pos.method_10264() + 3.0, pos.method_10260() + 1.0))) score -= 40.0;
                if (score <= bestScore) continue;
-               if (existing ? Aim.visibleFace(pos, class_2350.field_11036, this.reach.get()) == null && this.onlyVisible.get()
+               if (existing ? this.clickable(pos) == null && this.onlyVisible.get()
                   : Aim.placement(pos, this.reach.get(), this.onlyVisible.get()) == null) continue;
                bestScore = score;
                best = pos;
@@ -500,7 +535,7 @@ abstract class TapCombo extends Module {
       // Einen schon gesetzten Block kurz abwarten, sonst jedes Mal neu suchen, weil der Gegner fliegt.
       class_2338 fresh = this.findBase(false);
       if (fresh == null) {
-         fresh = this.findBase(true);
+         fresh = this.findBase(true, false, true);
          if (fresh != null) this.base = fresh;
          return fresh != null;
       }
@@ -514,7 +549,9 @@ abstract class TapCombo extends Module {
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) return false;
       boolean inHand = InvUtil.press(slot);
-      return this.aim(this.base, hit.method_17784()) && inHand && Aim.use(hit);
+      if (!this.aim(this.base, hit.method_17784()) || !inHand || !Aim.use(hit)) return false;
+      this.placed.add(this.base.method_10062());
+      return true;
    }
 
    private class_1511 findCrystal() {
@@ -574,7 +611,7 @@ abstract class TapCombo extends Module {
          }
          this.crystalPlaced = false;
       }
-      class_3965 hit = Aim.visibleFace(this.base, class_2350.field_11036, this.reach.get());
+      class_3965 hit = this.clickable(this.base);
       if (hit == null) {
          if (this.onlyVisible.get()) return;
          hit = new class_3965(new class_243(this.base.method_10263() + 0.5, this.base.method_10264() + 1.0, this.base.method_10260() + 0.5), class_2350.field_11036, this.base, false);
