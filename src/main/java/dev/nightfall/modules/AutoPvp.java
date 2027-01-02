@@ -118,6 +118,10 @@ public final class AutoPvp extends Module {
 
    // ---------------------------------------------------------------- An, aus, andere Module
 
+   boolean runsAnchor() {
+      return this.isEnabled() && this.ownsAnchor;
+   }
+
    @Override
    protected void onEnable() {
       this.sinceCombo = 1000;

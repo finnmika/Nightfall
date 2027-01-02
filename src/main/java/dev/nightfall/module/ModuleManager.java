@@ -132,6 +132,7 @@ public final class ModuleManager {
       MODULES.add(new dev.nightfall.modules.DTap());
       MODULES.add(new dev.nightfall.modules.TripleTap());
       MODULES.add(new AutoAnchor());
+      MODULES.add(new dev.nightfall.modules.DAnchor());
       MODULES.add(new MaceAssist());
       MODULES.add(new dev.nightfall.modules.KnockDisplacement());
       MODULES.add(new dev.nightfall.modules.AntiKnockback());

@@ -807,6 +807,51 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 9.5 -60 -9.5 0 12");
          context.waitTicks(40);
 
+         // Anker: einer und zwei, mit und ohne Schutz, auf Stein und auf Obsidian.
+         for (int run = 0; run < 5; run++) {
+            Class<? extends Module> type = run < 2 ? AutoAnchor.class : DAnchor.class;
+            server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill -2 -64 -16 20 -61 8 minecraft:" + (run == 3 ? "obsidian" : "stone"));
+            server(world, "fill -2 -60 -16 20 -52 8 minecraft:air");
+            server(world, "clear @a");
+            for (String slot : new String[]{"head minecraft:netherite_helmet", "chest minecraft:netherite_chestplate", "legs minecraft:netherite_leggings", "feet minecraft:netherite_boots"}) server(world, "item replace entity @a armor." + slot.replace(" ", " with "));
+            server(world, "give @a minecraft:netherite_sword");
+            server(world, "give @a minecraft:respawn_anchor 16");
+            server(world, "give @a minecraft:glowstone 64");
+            server(world, "effect give @a minecraft:instant_health 1 5");
+            server(world, "summon minecraft:zombie " + (run == 4 ? "8.5 -60 -2.5" : "8.5 -60 -5.5") + " {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+            server(world, "tp @a 8.5 -60 " + (run == 4 ? "-7.0" : "-9.5") + " 0 12");
+            context.waitTicks(30);
+            context.runOnClient(mc -> dev.nightfall.util.InvUtil.select(0));
+            enable(type);
+            set(type, "Auch Monster", true);
+            set(type, "Glowstone als Schutz", run != 1);
+            float enemy = ghostHealth();
+            float[] mine = {20.0F, 20.0F};
+            java.util.Set<String> blocks = new java.util.LinkedHashSet<>();
+            AnchorCombo combo = (AnchorCombo)(Module)ModuleManager.get(type);
+            context.runOnClient(mc -> combo.start(true));
+            int used = 0;
+            for (; used < 120 && combo.active(); used++) {
+               int tick = used;
+               context.waitTick();
+               context.runOnClient(mc -> {
+                  mine[0] = Math.min(mine[0], mc.field_1724.method_6032());
+                  for (var pos : net.minecraft.class_2338.method_10097(new net.minecraft.class_2338(2, -62, -12), new net.minecraft.class_2338(15, -56, 2))) {
+                     String id = mc.field_1687.method_8320(pos).method_26204().method_8389().toString();
+                     if (id.endsWith("respawn_anchor") || id.endsWith("glowstone")) blocks.add(id.replace("minecraft:", "") + " " + pos.method_10263() + "," + pos.method_10264() + "," + pos.method_10260());
+                  }
+               });
+               if (run == 0 && tick == 8) shot("anker");
+            }
+            context.waitTicks(10);
+            context.runOnClient(mc -> mine[0] = Math.min(mine[0], mc.field_1724.method_6032()));
+            say(String.format(java.util.Locale.ROOT, "ANKER %s: Gegner verliert %.1f, ich %.1f, %d Ticks, %s | %s", new String[]{"einer", "einer ohne Schutz", "zwei auf Stein", "zwei auf Obsidian", "zwei, Gegner 4.5 weit"}[run], enemy - ghostHealth(), mine[1] - mine[0], used, blocks, combo.log()));
+            disable(type);
+         }
+         server(world, "fill -2 -64 -16 20 -61 8 minecraft:stone");
+         server(world, "fill -2 -60 -16 20 -52 8 minecraft:air");
+
          // AutoPvP in verschiedenen Lagen. Die Zombies schlagen wirklich zurueck.
          String tank = "{Health:400f,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
          String normal = "{PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";

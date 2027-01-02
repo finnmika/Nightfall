@@ -151,6 +151,8 @@ Farbton über dem Bild ¦ = ¦ Color tint over the picture
 Partikel-Umkreis ¦ Partikel im Umkreis von {Blöcke} ¦ Particles within {blocks}
 
 # --- Auto Anchor
+Glowstone als Schutz ¦ Glowstone zwischen mich und den Anker stellen ¦ Put glowstone between me and the anchor ¦ Der Block fängt den größten Teil der Explosion ab. ¦ The block stops most of the explosion.
+Ohne Taste von allein ¦ Auch ohne Taste von allein starten ¦ Also start on its own without the key
 
 # --- Auto Clicker
 CPS ¦ Klicks pro Sekunde ¦ Clicks per second
@@ -1177,7 +1179,8 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 @Crystal Aura ¦ Setzt End-Kristalle neben Gegner und zündet sie. ¦ Places end crystals next to enemies and explodes them.
 @Double Tap ¦ Knackt dem Gegner zwei Totems: schlägt ihn hoch, setzt ein Obsidian an die beste Stelle und zündet darauf zwei Kristalle. ¦ Pops two totems: hits the enemy up, places one obsidian at the best spot and explodes two crystals on it.
 @Triple Tap ¦ Knackt dem Gegner drei Totems, immer in derselben Reihenfolge: ein Kristall, ein Schlag in der Luft, zwei Kristalle. Setzt Obsidian und Kristalle dorthin, wo er gleich ist. ¦ Pops three totems, always in the same order: one crystal, one hit in the air, two crystals. Places obsidian and crystals where he is about to be.
-@Auto Anchor ¦ Setzt einen Anker, lädt ihn mit Glowstone und zündet ihn. Geht nur außerhalb vom Nether, dort explodieren Anker nicht. ¦ Places an anchor, charges it with glowstone and explodes it. Only works outside the Nether, anchors do not explode there.
+@Auto Anchor ¦ Setzt auf Tastendruck einen Anker neben den Gegner, stellt Glowstone als Schutz zwischen dich und den Anker, lädt ihn und zündet ihn. Geht nicht im Nether. ¦ At the press of a key, places an anchor next to the enemy, puts glowstone between you and the anchor, charges it and explodes it. Does not work in the Nether.
+@D Anchor ¦ Wie Auto Anchor, aber zwei Anker nacheinander an derselben Stelle. ¦ Like Auto Anchor, but two anchors in a row at the same spot.
 @Mace Assist ¦ Zielt beim Fallen auf den Gegner, nimmt die Mace in die Hand und schlägt zu. ¦ Aims at the enemy while you fall, takes the mace into the hand and hits.
 @Knockback Direction ¦ Dreht dich beim Schlag ganz kurz zur Seite, damit der Gegner nach links oder rechts wegfliegt. ¦ Turns you sideways for a moment while hitting, so the enemy flies to the left or right.
 @Anti Knockback ¦ Du fliegst bei Treffern weniger oder gar nicht weg. Wie viel übrig bleibt, stellst du selbst ein. ¦ You get knocked back less or not at all. You choose how much is left.
