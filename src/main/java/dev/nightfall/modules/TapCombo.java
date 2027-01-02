@@ -318,7 +318,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       class_746 me = mc.field_1724;
       if (me == null || mc.field_1687 == null || mc.field_1761 == null) return;
       boolean down = mc.field_1755 == null && this.key.get() >= 32 && Keys.down(mc.method_22683().method_4490(), this.key.get());
-      if (down && !this.keyDown) this.pressed();
+      if (down && !this.keyDown) this.startByKey();
       this.keyDown = down;
       if (this.target == null) return;
       this.ticks++;
@@ -367,7 +367,8 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       }
    }
 
-   private void pressed() {
+   /** Start-Taste gedrueckt: Ziel suchen und loslegen. */
+   public void startByKey() {
       // Noch einmal druecken bricht ab.
       if (this.target != null) {
          this.stop("Abgebrochen");

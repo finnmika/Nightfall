@@ -38,6 +38,7 @@ public final class SpielTest implements FabricClientGameTest {
 
    @Override
    public void runTest(ClientGameTestContext context) {
+      if (!TestHilfe.teil("alles")) return;
       this.game = context;
       // Bleibt das Laden der Welt haengen, zeigt das Protokoll, welche Programmteile gerade warten.
       Thread watcher = new Thread(() -> {
@@ -1350,8 +1351,13 @@ public final class SpielTest implements FabricClientGameTest {
 
    private void shot(String name) {
       this.game.waitTicks(4);
+      picture(this.game, name);
+   }
+
+   /** Bild als Text ins Protokoll, denn Dateien kommen hier nicht an. */
+   static void picture(ClientGameTestContext game, String name) {
       try {
-         Path file = this.game.takeScreenshot(name);
+         Path file = game.takeScreenshot(name);
          BufferedImage big = ImageIO.read(file.toFile());
          BufferedImage small = new BufferedImage(640, 640 * big.getHeight() / big.getWidth(), BufferedImage.TYPE_INT_RGB);
          Graphics2D g = small.createGraphics();

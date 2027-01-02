@@ -1,0 +1,197 @@
+package dev.nightfall.test;
+
+import dev.nightfall.module.Module;
+import dev.nightfall.module.ModuleManager;
+import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.module.setting.ModeSetting;
+import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.module.setting.Setting;
+import dev.nightfall.modules.CalmCamera;
+import dev.nightfall.modules.DTap;
+import dev.nightfall.modules.TripleTap;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.class_310;
+
+/** D-Tap und Triple-Tap gegen einen echten Spieler mit Ruestung, Totems und Ping. */
+public final class KombiTest implements FabricClientGameTest {
+   private record Fall(String name, String boden, String ruestung, String act, int ping, int seinPing, String modus) {
+   }
+
+   private ClientGameTestContext game;
+
+   @Override
+   public void runTest(ClientGameTestContext context) {
+      if (!TestHilfe.teil("kombi")) return;
+      this.game = context;
+      try (TestSingleplayerContext world = context.worldBuilder().create()) {
+         world.getClientWorld().waitForChunksRender();
+         context.runOnClient(mc -> mc.method_1507(null));
+         server(world, "time set noon");
+         server(world, "gamerule natural_health_regeneration true");
+         server(world, "difficulty normal");
+         server(world, "gamemode survival @a");
+         context.waitTicks(20);
+         Gegner[] foe = new Gegner[1];
+         world.getServer().runOnServer(server -> foe[0] = Gegner.join(server, server.method_30002(), "Testgegner"));
+         server(world, "gamemode survival Testgegner");
+         context.waitTicks(20);
+         say("Gegner sichtbar: " + context.computeOnClient(mc -> mc.field_1687.method_18456().size()) + " Spieler in der Welt");
+         Fall[] cases = {
+            new Fall("steht", "stone", "netherit p4", "steht", 0, 0, "schlag"),
+            new Fall("steht", "stone", "netherit p4", "steht", 2, 2, "schlag"),
+            new Fall("steht", "stone", "netherit bp", "steht", 1, 1, "schlag"),
+            new Fall("steht", "stone", "dia p4", "steht", 1, 2, "schlag"),
+            new Fall("seitlich", "stone", "netherit p4", "seitlich", 1, 1, "schlag"),
+            new Fall("greift an", "stone", "netherit p4", "greift an", 0, 1, "schlag"),
+            new Fall("greift an", "grass_block", "netherit p4", "greift an", 2, 1, "schlag"),
+            new Fall("gemischt", "grass_block", "netherit bp", "gemischt", 1, 1, "schlag"),
+            new Fall("springt", "stone", "netherit p4", "springt", 1, 1, "schlag"),
+            new Fall("Obsidian-Boden", "obsidian", "netherit p4", "greift an", 1, 1, "schlag"),
+            new Fall("Obsidian-Boden", "obsidian", "netherit p4", "steht", 2, 2, "schlag"),
+            new Fall("Taste, 14 weg", "grass_block", "netherit p4", "steht", 1, 1, "taste"),
+            new Fall("Taste, 14 weg", "grass_block", "netherit p4", "gemischt", 1, 1, "taste"),
+            new Fall("hoher Ping", "stone", "netherit p4", "gemischt", 4, 3, "schlag"),
+            new Fall("D-Tap", "stone", "netherit p4", "steht", 1, 1, "dtap"),
+            new Fall("D-Tap", "stone", "netherit p4", "greift an", 1, 1, "dtap"),
+            new Fall("wenig Leben", "stone", "netherit p4", "gemischt", 1, 1, "wenig"),
+            new Fall("im Cobweb", "stone", "netherit p4", "steht", 1, 1, "web"),
+         };
+         context.runOnClient(mc -> ModuleManager.get(CalmCamera.class).setEnabled(true));
+         int good = 0, all = 0;
+         for (int round = 0; round < 2; round++) for (Fall fall : cases) {
+            all++;
+            if (this.run(world, foe[0], fall, round)) good++;
+         }
+         say("KOMBI GESAMT " + good + " von " + all);
+         context.runOnClient(mc -> TestHilfe.ping(mc, 0));
+      }
+   }
+
+   private boolean run(TestSingleplayerContext world, Gegner foe, Fall f, int round) {
+      ClientGameTestContext context = this.game;
+      boolean two = f.modus.equals("dtap");
+      Class<? extends dev.nightfall.module.Module> type = two ? DTap.class : TripleTap.class;
+      context.runOnClient(mc -> TestHilfe.ping(mc, 0));
+      server(world, "kill @e[type=!minecraft:player]");
+      server(world, "fill -12 -64 -14 28 -61 26 minecraft:bedrock");
+      server(world, "fill -12 -61 -14 28 -61 26 minecraft:" + f.boden);
+      for (int y = -60; y < -44; y += 8) server(world, "fill -12 " + y + " -14 28 " + (y + 7) + " 26 minecraft:air");
+      server(world, "clear @a");
+      server(world, "effect clear @a");
+      for (String who : new String[]{"Testgegner", "@a[name=!Testgegner]"}) {
+         boolean me = !who.equals("Testgegner");
+         String material = !me && f.ruestung.startsWith("dia") ? "diamond" : "netherite", last = !me && f.ruestung.endsWith("bp") ? "blast_protection" : "protection";
+         String[] slots = {"head", "chest", "legs", "feet"}, parts = {"helmet", "chestplate", "leggings", "boots"};
+         for (int i = 0; i < 4; i++) server(world, "item replace entity " + who + " armor." + slots[i] + " with minecraft:" + material + "_" + parts[i] + "[enchantments={\"minecraft:" + (i == 1 ? last : "protection") + "\":4}]");
+         server(world, "effect give " + who + " minecraft:instant_health 1 5");
+         server(world, "effect give " + who + " minecraft:saturation 1 20");
+      }
+      server(world, "item replace entity Testgegner weapon.mainhand with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
+      server(world, "item replace entity Testgegner weapon.offhand with minecraft:totem_of_undying");
+      String me = "@a[name=!Testgegner]";
+      server(world, "item replace entity " + me + " hotbar.0 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
+      server(world, "item replace entity " + me + " hotbar.1 with minecraft:netherite_axe[enchantments={\"minecraft:sharpness\":5}]");
+      server(world, "item replace entity " + me + " hotbar.2 with minecraft:obsidian 64");
+      server(world, "item replace entity " + me + " hotbar.3 with minecraft:end_crystal 64");
+      boolean key = f.modus.equals("taste");
+      double x = 8.5 + round * 0.37, z = key ? 15.5 : 4.3 - round * 0.4;
+      if (f.modus.equals("web")) { server(world, "fill 8 -60 4 8 -59 4 minecraft:cobweb"); x = 8.5; z = 4.5; }
+      server(world, "tp " + me + " 8.6 -60 1.5 0 10");
+      context.waitTicks(12);
+      if (f.modus.equals("wenig")) server(world, "damage " + me + " 24 minecraft:generic_kill");
+      double fx = x, fz = z;
+      world.getServer().runOnServer(server -> {
+         foe.act = "steht";
+         foe.ping = f.seinPing;
+         foe.enemy = server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null);
+         foe.place(fx, -60.0, fz);
+         foe.method_6033(20.0F);
+      });
+      context.runOnClient(mc -> {
+         TestHilfe.ping(mc, f.ping);
+         TestHilfe.showPing(mc, mc.field_1724.method_5667(), f.ping);
+         TestHilfe.showPing(mc, foe.method_5667(), f.seinPing);
+         mc.field_1724.method_31548().method_61496(0);
+      });
+      context.waitTicks(20 + f.ping * 2);
+      world.getServer().runOnServer(server -> { foe.act = f.act; foe.clock = 0; foe.pops = 0; foe.popTicks.clear(); });
+      context.runOnClient(mc -> ModuleManager.get(type).setEnabled(true));
+      this.set(type, "Ziel mit der Taste", round == 0 ? "Wen ich anschaue" : "Nächster Gegner");
+      this.look(f.modus.equals("web") ? 10.0F : 4.0F);
+      float startHealth = context.computeOnClient(mc -> mc.field_1724.method_6032());
+      if (key) context.runOnClient(mc -> triple().startByKey());
+      else context.getInput().pressKey(options -> options.field_1886);
+      context.waitTicks(2);
+      String begin = context.computeOnClient(mc -> combo(type).progress());
+      float least = 99.0F;
+      int used = 0;
+      boolean shot = false;
+      for (; used < 420; used++) {
+         context.waitTick();
+         float hp = context.computeOnClient(mc -> mc.field_1724.method_6032());
+         least = Math.min(least, hp);
+         String now = context.computeOnClient(mc -> combo(type).progress());
+         if (used == 14 && round == 0 && (f.ping == 0 || key)) { this.shot("kombi-" + (key ? "taste" : "schlag")); shot = true; }
+         if (now.equals("fertig")) break;
+      }
+      String summary = context.computeOnClient(mc -> combo(type).summary());
+      int goal = two ? 2 : 3;
+      boolean ok = foe.pops >= goal;
+      say(String.format(Locale.ROOT, "KOMBI %s %s (%s, %s, Ping %d/%d): %s, %d Pops bei %s, %d Ticks, mein Leben %.1f -> mindestens %.1f%s, Start %s", ok ? "GUT " : "NEIN", f.name, f.boden, f.ruestung + ", " + f.act, f.ping, f.seinPing,
+         two ? "D-Tap" : "Triple-Tap", foe.pops, foe.popTicks, used, startHealth, least, least <= 0.0F ? " TOT" : "", begin.length() > 90 ? begin.substring(0, 90) : begin));
+      say("   " + summary);
+      context.runOnClient(mc -> ModuleManager.get(type).setEnabled(false));
+      if (least <= 0.0F) {
+         context.waitTicks(25);
+         context.runOnClient(mc -> { if (mc.field_1724 != null) mc.field_1724.method_7331(); mc.method_1507(null); });
+         context.waitTicks(20);
+      }
+      return ok;
+   }
+
+   private static dev.nightfall.modules.TripleTap triple() {
+      return ModuleManager.get(TripleTap.class);
+   }
+
+   private record Kombi(String progress, String summary) {
+   }
+
+   private static Kombi combo(Class<? extends Module> type) {
+      return type == DTap.class ? new Kombi(ModuleManager.get(DTap.class).progress(), ModuleManager.get(DTap.class).summary()) : new Kombi(triple().progress(), triple().summary());
+   }
+
+   private void look(float pitch) {
+      this.game.runOnClient(mc -> {
+         var foe = mc.field_1687.method_18456().stream().filter(p -> p != mc.field_1724).findFirst().orElse(null);
+         if (foe != null) mc.field_1724.method_36456((float)Math.toDegrees(Math.atan2(-(foe.method_23317() - mc.field_1724.method_23317()), foe.method_23321() - mc.field_1724.method_23321())));
+         mc.field_1724.method_36457(pitch);
+      });
+      this.game.waitTicks(2);
+   }
+
+   private void set(Class<? extends Module> type, String name, Object value) {
+      this.game.runOnClient(mc -> {
+         for (Setting<?> setting : ModuleManager.get(type).getSettings()) {
+            if (!setting.getName().equals(name)) continue;
+            if (setting instanceof ModeSetting mode) mode.set((String)value);
+            if (setting instanceof NumberSetting number) number.set(((Number)value).doubleValue());
+            if (setting instanceof BoolSetting bool) bool.set((Boolean)value);
+         }
+      });
+   }
+
+   private void shot(String name) {
+      SpielTest.picture(this.game, name);
+   }
+
+   private static void server(TestSingleplayerContext world, String command) {
+      try { world.getServer().runCommand(command); } catch (Throwable error) { say("Befehl ging nicht: " + command); }
+   }
+
+   private static void say(String text) {
+      System.out.println("NFTEST " + text);
+   }
+}
