@@ -160,8 +160,8 @@ public final class MenuTheme {
       int text = Ui.light(seen) > 0.5 ? 0xFF160F0A : 0xFFFFF8EA;
       // Auf unruhigen Bloecken bekommt die Schrift einen Rand, sonst liest man sie nicht.
       boolean busy = texture.seeThrough() || texture.contrast() * own.light / 100.0 > 0.07;
-      int dim = Ui.mix(text, seen, busy ? 0.1F : 0.28F);
-      return new Surface(0xFF000000 | color, texture, tint, busy ? Ui.edged(text) : text, busy ? Ui.edged(dim) : dim);
+      int soft = Ui.mix(text, seen, busy ? 0.1F : 0.28F);
+      return new Surface(0xFF000000 | color, texture, tint, busy ? Ui.edged(text) : text, busy ? Ui.edged(soft) : soft);
    }
 
    /** Farbe fuer Werte und Markierungen, die auf dieser Flaeche auffaellt. */
