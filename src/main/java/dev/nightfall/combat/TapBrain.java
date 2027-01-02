@@ -100,6 +100,10 @@ public final class TapBrain {
       public int weaponPush;
       /** Ich wurde gerade getroffen, oder er bewegt sich schnell: dann zaehlt jeder Tick. */
       public boolean hectic;
+      /** Er laeuft herum: Wo er in zehn Ticks steht, weiss niemand. */
+      public boolean moving;
+      /** So viele Ticks ist sein letzter Treffer an mir her. Vorher kann er selbst nicht wieder voll zuschlagen. */
+      public int sinceHurt = 999;
       public double weaponDamage = 11.0;
       public double axeDamage = 13.0;
    }
@@ -128,12 +132,15 @@ public final class TapBrain {
       /** Mein Schaden, ganz genau gerechnet. */
       double selfDamage(double x, double y, double z);
 
+      /** Dieses Cobweb wegschlagen, jeden Tick aufs Neue. */
+      void dig(Cell cell);
+
       void walk(double x, double z, boolean sprint);
 
       void stay();
    }
 
-   private enum Act { HIT, BUILD, PUT, WAIT, IGNITE }
+   private enum Act { HIT, BUILD, PUT, WAIT, IGNITE, DIG }
 
    /** Ein durchgespielter Ablauf. first ist sein naechster Schritt. */
    private static final class Option {
@@ -152,8 +159,6 @@ public final class TapBrain {
       /** Abzug, weil der Ablauf nur ganz knapp aufgeht. */
       double risk;
       boolean pop;
-      /** Raeumt ihm das Cobweb weg. */
-      boolean clears;
       /** Von hier aus zuenden, weil mich die Explosion sonst zu hart trifft. */
       Spot stand;
 
@@ -181,7 +186,17 @@ public final class TapBrain {
    private static final double CLOSE = 1.9;
    /** Was ein Tick Warten kostet. Ein Pop ist 10 wert. */
    private static final double TICK = 0.28;
-   public static double STICKY = 2.0;
+   public static double RESTLESS = 0.6;
+   /** Fuer einen Plan, der weniger wert ist, kommt das aufgeladene Schwert nicht aus der Hand. */
+   public static double LEAST = 0.0;
+   /** Im Nahkampf zaehlt jeder Tick vor dem Schlag: Wer wartet, wird selbst getroffen. */
+   public static double HURRY = 1.0;
+   public static double TRADE = 5.0;
+   public static int DUEL = 30;
+   public static boolean FIRST = true;
+   /** Steht der Platz noch ausser Reichweite, kommt im Nahkampf oft ein Schlag dazwischen. */
+   public static double REACHING = 0.0;
+   public static double STICKY = 2.5;
    public static double SECOND = 1.2;
    private final Rules rules;
    private final Tracker tracker = new Tracker();
@@ -500,6 +515,19 @@ public final class TapBrain {
       }).orElse(null);
    }
 
+   /**
+    * Er schlaegt selbst dauernd zu. Dann bringt es nichts, gleichzeitig zu schlagen: Wir fliegen beide weg. Besser kurz nach
+    * seinem Treffer kontern, denn dann ist er fuer zwoelf Ticks nicht dran.
+    */
+   private boolean duel() {
+      return this.v.sinceHurt < DUEL;
+   }
+
+   /** In so vielen der naechsten Ticks koennte er mich treffen. Nach einem Schlag braucht auch er zwoelf Ticks. */
+   private int exposed(int ticks) {
+      return Math.max(0, Math.min(ticks, ticks - (12 - this.v.sinceHurt)));
+   }
+
    private boolean harmless(double own) {
       return own <= this.rules.most && this.v.myHealth - own >= this.rules.keep;
    }
@@ -524,13 +552,11 @@ public final class TapBrain {
          if (o.hit >= 0 && k > o.hit) before = k - o.hit < 10 ? hitDamage : 0.0;
          else before = this.v.immune - this.v.ping - k > 10 || this.sinceDamage + k < 10 ? this.counted : 0.0;
          // Mehr als bei freier Sicht geht nicht. Lohnt es sich damit nicht, spart das die vielen Sichtlinien.
-         // Im Cobweb kann er nicht hochfliegen. Die erste Explosion raeumt es weg, auch wenn sie selbst wenig Schaden macht.
-         double bonus = far < 3.5 && b.inWeb(this.v.field) ? 4.0 : 0.0;
-         double most = armor.left(Armor.raw(far, 1.0), before), limit = value(most, need, k) + bonus;
+         double most = armor.left(Armor.raw(far, 1.0), before), limit = value(most, need, k);
          if (most < 1.5 || found && limit <= o.score || limit < this.bestSoFar - 5.0) continue;
          double damage = armor.damage(this.v.field, b, cx, cy, cz, before);
-         double score = value(damage, need, k) + bonus;
-         if (bonus == 0.0 && damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
+         double score = value(damage, need, k);
+         if (damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
          double own = this.v.myArmor.damage(this.v.field, this.closer(k, cx, cz, STAND), cx, cy, cz, 0.0);
          Spot stand = null;
          if (!this.harmless(own)) {
@@ -551,7 +577,7 @@ public final class TapBrain {
          o.self = own;
          o.score = score;
          o.pop = damage / need >= 1.03;
-         o.clears = bonus > 0.0;
+
       }
       if (!found) return;
       if (this.pops + (o.pop ? 1 : 0) < this.rules.pops) {
@@ -635,6 +661,7 @@ public final class TapBrain {
          }
       }
       if (v.crystalCount <= 0) return;
+      this.clearWeb();
       int ex = Field.floor(v.me.x), ez = Field.floor(v.me.z), ey = Field.floor(v.me.y + 0.01);
       for (int x = ex - 6; x <= ex + 6; x++) for (int z = ez - 6; z <= ez + 6; z++) {
          // Nur was dem Gegner auf seinem Weg nahe kommt.
@@ -643,6 +670,53 @@ public final class TapBrain {
          if (!near) continue;
          for (int y = ey + 2; y >= ey - 4; y--) this.place(new Cell(x, y, z), see, hits);
       }
+   }
+
+   /** Alle Cobwebs, in denen er gerade steckt. */
+   private List<Cell> webs(Body b) {
+      List<Cell> found = new ArrayList<>();
+      double r = b.width / 2.0 - 0.01;
+      for (int y = Field.floor(b.y + 0.01); y <= Field.floor(b.y + b.tall - 0.01); y++)
+         for (int x = Field.floor(b.x - r); x <= Field.floor(b.x + r); x++)
+            for (int z = Field.floor(b.z - r); z <= Field.floor(b.z + r); z++) if (this.v.field.at(x, y, z) == Field.WEB) found.add(new Cell(x, y, z));
+      return found;
+   }
+
+   /** So viele Ticks braucht ein Schwert fuer ein Cobweb. */
+   private static final int WEB_TICKS = 9;
+   private Cell digging;
+   private int digTicks;
+
+   /** Steckt er unten im Cobweb, fliegt er von keinem Schlag hoch. Dann schlage ich es ihm erst weg. */
+   private void clearWeb() {
+      List<Cell> webs = this.webs(this.free[0]);
+      if (webs.isEmpty()) return;
+      Cell best = null;
+      double least = this.rules.buildReach - 0.1;
+      for (Cell c : webs) {
+         double far = reachTo(this.v.me, c.x, c.y, c.z, c.x + 1.0, c.y + 1.0, c.z + 1.0) - (c.equals(this.digging) ? 1.0 : 0.0);
+         if (far > least) continue;
+         least = far;
+         best = c;
+      }
+      if (best == null) return;
+      Option o = new Option("Cobweb weg", Act.DIG, best, null, false);
+      o.ignite = WEB_TICKS * webs.size() - (best.equals(this.digging) ? this.digTicks : 0) + 14;
+      o.damage = this.need();
+      o.score = 10.0 - TICK * o.ignite + (this.current != null && this.current.first == Act.DIG ? STICKY : 0.0);
+      this.options.add(o);
+   }
+
+   private void doDig(Option o) {
+      this.h.hold(Item.WEAPON);
+      if (!o.cell.equals(this.digging)) {
+         this.digging = o.cell;
+         this.digTicks = 0;
+         this.write("COBWEB WEG");
+      }
+      this.digTicks++;
+      this.h.dig(o.cell);
+      this.aim = null;
    }
 
    private void place(Cell cell, int see, Set<Integer> hits) {
@@ -681,7 +755,7 @@ public final class TapBrain {
          boolean fits = this.fits(this.free, q, cell);
          if (fits && this.roomy(this.free, q + 1, cell)) {
             Option o = new Option("Obsidian, Kristall, zuenden", Act.BUILD, cell, null, true);
-            o.risk = this.roomy(this.free, q + 2, cell) ? 0.0 : 1.0;
+            o.risk = (this.roomy(this.free, q + 2, cell) ? 0.0 : 1.0) + (v.hectic ? REACHING * go : 0.0);
             this.judge(o, this.free, Math.max(goIgnite, q + 1 + see), cx, cy, cz, 0.0);
          }
          for (int hit : hits) {
@@ -730,6 +804,9 @@ public final class TapBrain {
       o.sprint = sprint;
       double cx = crystal == null ? cell.cx() : crystal.x, cy = crystal == null ? cell.cy() : crystal.y, cz = crystal == null ? cell.cz() : crystal.z;
       o.risk = tight ? 1.5 : 0.0;
+      // Wer herumlaeuft, steht beim Schlag laengst woanders als das Obsidian. Nach einem Schlag fliegt er dagegen berechenbar.
+      if (this.v.moving && (act == Act.BUILD || act == Act.PUT)) o.risk += RESTLESS * hit;
+      else if (this.v.hectic) o.risk += this.duel() ? this.v.sinceHurt + hit >= 11 ? TRADE : 0.0 : HURRY * this.exposed(hit);
       this.judge(o, body, earliest, cx, cy, cz, blow(ground ? this.v.weaponDamage : this.v.axeDamage, charge));
    }
 
@@ -844,8 +921,26 @@ public final class TapBrain {
    private Option choose() {
       this.collect();
       Option best = null;
+      // Im Nahkampf gewinnt, wer zuerst trifft: Er ist gleich wieder dran, mein Schlag ist voll und er steht in Reichweite.
+      if (FIRST && this.v.hectic && !this.duel() && this.exposed(2) > 0 && this.soon(Act.HIT, "enemy") == 0 && this.v.held == Item.WEAPON && this.sprintHit(0) == 0) {
+         for (Option o : this.options) if (o.first == Act.HIT && o.sprint && o.hit == 0 && (best == null || o.score > best.score)) best = o;
+         Option now = null;
+         for (Option o : this.options) if (o.first == Act.IGNITE && o.ignite == 0 && o.score > 0.0 && (now == null || o.score > now.score)) now = o;
+         if (now == null) {
+            if (best != null) return best;
+            Option o = new Option("Schlag", Act.HIT, new Cell(Field.floor(this.free[0].x), Field.floor(this.free[0].y) - 1, Field.floor(this.free[0].z)), null, false);
+            o.hit = 0;
+            o.sprint = true;
+            o.ignite = 12;
+            return o;
+         }
+         best = null;
+      }
       for (Option o : this.options) if (best == null || o.score > best.score) best = o;
-      return best == null || !best.clears && best.damage < Math.min(5.0, this.need() * 0.3) ? null : best;
+      if (best != null && best.score < LEAST && (best.first == Act.BUILD || best.first == Act.PUT) && this.v.held == Item.WEAPON && this.v.rested < 90) return null;
+      // Kommt er gerade gar nicht hoch, sind viele kleine Treffer besser als nichts.
+      double least = this.idle > 15 || this.free[0].inWeb(this.v.field) ? 2.0 : Math.min(5.0, this.need() * 0.3);
+      return best == null || best.damage < least ? null : best;
    }
 
    /** true, solange die Kombi laeuft. */
@@ -896,6 +991,7 @@ public final class TapBrain {
          case BUILD -> this.doBuild(best);
          case PUT -> this.doPut(best);
          case IGNITE -> this.doIgnite(best);
+         case DIG -> this.doDig(best);
          case WAIT -> {
             this.h.hold(Item.WEAPON);
             this.h.lookSpawn(best.cell);
@@ -955,7 +1051,7 @@ public final class TapBrain {
       Body b = this.free[8];
       Spot spot = this.waitingSpot(b);
       if (spot != null) this.h.walk(spot.x, spot.z, false);
-      else this.goNear(b.x, b.z, 2.5);
+      else this.dance(b);
       if (this.awaited != null) {
          this.h.hold(Item.WEAPON);
          this.h.lookSpawn(this.awaited);
@@ -985,14 +1081,52 @@ public final class TapBrain {
       this.h.walk(x + dx / far * wanted, z + dz / far * wanted, far - wanted > 0.8);
    }
 
+   /** Im Nahkampf: mit vollem Schlag ran, sonst ausser Reichweite bleiben, bis er geladen ist. */
+   private void dance(Body b) {
+      if (!DANCE || !this.v.hectic || this.v.held != Item.WEAPON) {
+         this.goNear(b.x, b.z, 2.5);
+         return;
+      }
+      int load = this.loaded();
+      if (this.duel() && this.exposed(2) > 0) {
+         // Voll geladen lasse ich ihn zuerst schlagen und kontere. Sonst halte ich Abstand.
+         if (load <= 7) this.goNear(b.x, b.z, 2.7);
+         else this.back(b);
+      } else if (load <= 3) {
+         double far = Math.hypot(b.x - this.v.me.x, b.z - this.v.me.z);
+         if (far > 1.0) this.h.walk(b.x, b.z, true);
+         else this.h.stay();
+      } else if (this.exposed(load) > 2) this.back(b);
+      else this.goNear(b.x, b.z, 2.5);
+   }
+
+   private void back(Body b) {
+      double dx = this.v.me.x - b.x, dz = this.v.me.z - b.z, far = Math.max(0.01, Math.hypot(dx, dz));
+      if (far < 4.4) this.h.walk(b.x + dx / far * 5.0, b.z + dz / far * 5.0, false);
+      else this.h.stay();
+   }
+
+   public static boolean DANCE = true;
+
+   /** Ticks, bis das Schwert in der Hand voll aufgeladen ist. */
+   private int loaded() {
+      for (int k = 0; k < FAR; k++) if (this.charge(Item.WEAPON, k, 0) > 0.9) return k;
+      return FAR;
+   }
+
    private void move(Option o) {
       double cx = o.crystal != null ? o.crystal.x : o.cell.cx(), cz = o.crystal != null ? o.crystal.z : o.cell.cz();
       boolean block = o.first == Act.BUILD || o.first == Act.PUT;
       if (o.hit >= 0 && !(block && !this.near(o.cell))) {
          Body b = this.free[Math.min(FAR - 1, o.hit + 1)];
          // Ohne Anlauf kein Sprint-Schlag.
-         if (o.sprint && this.v.sprintIn > 0 && o.hit <= 3) this.h.walk(b.x, b.z, true);
+         if (o.sprint && o.hit <= 3 && (this.v.sprintIn > 0 || this.v.hectic)) this.h.walk(b.x, b.z, true);
+         else if (o.sprint && this.v.hectic && DANCE) this.dance(b);
          else this.goNear(b.x, b.z, CLOSE);
+         return;
+      }
+      if (o.first == Act.DIG) {
+         this.goNear(this.free[1].x, this.free[1].z, 2.2);
          return;
       }
       if (o.stand != null) {
@@ -1028,7 +1162,7 @@ public final class TapBrain {
             } else if (this.coming(o.cell)) {
                this.h.lookSpawn(o.cell);
                this.aimAt("spawn");
-            } else {
+            } else if (!o.name.equals("Schlag")) {
                this.h.hold(o.isNew ? Item.OBSIDIAN : Item.CRYSTAL);
                if (this.h.lookBlock(o.cell, !o.isNew, o.isNew ? this.lookTicks : 1)) this.aimAt(o.cell);
             }

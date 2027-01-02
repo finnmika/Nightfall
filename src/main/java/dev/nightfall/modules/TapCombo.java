@@ -78,6 +78,8 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private final BoolSetting mobs = this.add(new BoolSetting("Auch Monster", false));
 
    private final Walker walker = new Walker();
+   private final dev.nightfall.util.MoveKeys digKey = new dev.nightfall.util.MoveKeys();
+   private boolean digging;
    private class_1309 target;
    private TapBrain brain;
    private int ticks;
@@ -290,6 +292,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          if (message != null) NotificationCenter.push(this.getName(), message);
       }
       this.walker.release();
+      this.digKey.release();
       this.target = null;
       this.lookedCell = null;
       this.previousSlot = -1;
@@ -303,6 +306,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    @Override
    public void onWorldLeave() {
       this.walker.release();
+      this.digKey.release();
       this.target = null;
       this.previousSlot = -1;
    }
@@ -370,7 +374,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.watchLift();
       this.way = null;
       this.stand = false;
+      this.digging = false;
       boolean running = this.brain.tick(view, this);
+      if (!this.digging) this.digKey.release();
       String plan = this.brain.current();
       this.lastPlan = plan;
       if (this.started < 0 && (this.brain.hits() > 0 || this.brain.ignitions() > 0)) this.started = this.ticks;
@@ -510,7 +516,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       v.obsidian = count(class_1802.field_8281);
       v.crystalCount = count(class_1802.field_8301);
       boolean mayRun = me.method_7344().method_7586() > 6 && !me.method_6115() && !me.method_6059(class_1294.field_5919);
-      v.sprintIn = me.method_5624() && !this.resprint ? 0 : mayRun && this.walk.get() ? this.resprint ? 3 : 2 : 99;
+      v.sprintIn = me.method_5624() && !this.resprint ? 0 : mayRun && this.walk.get() ? this.resprint ? 2 : 1 : 99;
       class_1799 first = InvUtil.hotbarStack(this.weaponSlot);
       v.weaponDamage = CombatUtil.weaponDamage(first);
       v.weaponPush = first.method_7960() ? 0 : CombatUtil.level(first, class_1893.field_9121);
@@ -530,6 +536,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       if (me.field_6235 > 8) this.lastHurt = this.ticks;
       double speed = Math.hypot(this.target.method_23317() - this.target.field_6014, this.target.method_23321() - this.target.field_5969);
       this.calm = speed > 0.09 && this.target.method_24828() ? 0 : this.calm + 1;
+      v.moving = this.calm < 20;
       v.hectic = this.calm < 20 || this.ticks - this.lastHurt < 40 && this.lastHurt >= 0;
       return v;
    }
@@ -735,6 +742,16 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       // Zeigt der Client hier noch den eben gezuendeten Kristall, lehnt er ab. Das Paket geht trotzdem raus und der Server setzt.
       boolean ghost = !mc.field_1687.method_8335(null, new class_238(cell.x(), cell.y() + 1.0, cell.z(), cell.x() + 1.0, cell.y() + 3.0, cell.z() + 1.0)).isEmpty();
       return Aim.use(hit) || ghost;
+   }
+
+   /** Haelt die Angriffstaste, waehrend ich auf das Cobweb schaue. Den Rest macht Minecraft selbst, wie beim Abbauen von Hand. */
+   @Override
+   public void dig(Cell cell) {
+      class_243 eye = mc.field_1724.method_33571(), middle = new class_243(cell.x() + 0.5, cell.y() + 0.5, cell.z() + 0.5);
+      Aim.look(middle.method_1019(eye.method_1020(middle).method_1029().method_1021(0.3)));
+      this.lookedCell = null;
+      this.digKey.set(mc.field_1690.field_1886, true);
+      this.digging = true;
    }
 
    @Override
