@@ -174,7 +174,8 @@ final class Gegner extends class_3222 {
       this.method_5814(sx, sy, sz);
       this.fly();
       // Neues Totem, so schnell wie mit AutoTotem.
-      if (this.schild && !this.method_6115()) this.method_6019(net.minecraft.class_1268.field_5810);
+      // Nach einem Schlag mit der Axt geht der Schild fuenf Sekunden lang nicht, wie bei jedem echten Spieler.
+      if (this.schild && !this.method_6115() && !this.method_7357().method_7904(this.method_6079())) this.method_6019(net.minecraft.class_1268.field_5810);
       if ((this.schild ? this.method_6047() : this.method_6079()).method_7960()) {
          if (++this.empty >= this.refill) {
             this.method_5673(this.schild ? class_1304.field_6173 : class_1304.field_6171, new class_1799(class_1802.field_8288));

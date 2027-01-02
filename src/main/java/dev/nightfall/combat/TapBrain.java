@@ -200,6 +200,8 @@ public final class TapBrain {
    public static double REACHING = 0.0;
    public static double STICKY = 2.5;
    public static double SECOND = 1.2;
+   /** So oft kommt etwas im Internet einen Tick spaeter an. Ein Kristall, der nur in genau einem Tick passt, ist weniger wert. */
+   public static double SHAKE = 0.2;
    private final Rules rules;
    private final Tracker tracker = new Tracker();
    private int time;
@@ -545,6 +547,8 @@ public final class TapBrain {
       double need = this.need();
       Armor armor = this.v.enemyArmor;
       boolean found = false;
+      int knownAt = -1;
+      double known = 0.0, knownBefore = 0.0;
       for (int k = Math.max(0, earliest); k < FAR; k++) {
          Body b = body[k];
          double far = Math.sqrt((b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy) + (b.z - cz) * (b.z - cz));
@@ -556,8 +560,14 @@ public final class TapBrain {
          // Lohnt es sich selbst im besten Fall nicht, spart das die vielen Sichtlinien.
          double most = armor.left(Armor.raw(far, Field.ceiling(b.y, b.tall, cy)), before), limit = value(most, need, k);
          if (most < 1.5 || found && limit <= o.score || limit < this.bestSoFar - 5.0) continue;
-         double damage = armor.damage(this.v.field, b, cx, cy, cz, before);
+         double damage = knownAt == k && knownBefore == before ? known : armor.damage(this.v.field, b, cx, cy, cz, before);
          double score = value(damage, need, k);
+         if (SHAKE > 0.0 && k + 1 < FAR && (!found || score > o.score)) {
+            known = armor.damage(this.v.field, body[k + 1], cx, cy, cz, before);
+            knownAt = k + 1;
+            knownBefore = before;
+            score = (1.0 - SHAKE) * score + SHAKE * value(known, need, k);
+         }
          if (damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
          double own = this.v.myArmor.damage(this.v.field, this.closer(k, cx, cz, STAND), cx, cy, cz, 0.0);
          Spot stand = null;
