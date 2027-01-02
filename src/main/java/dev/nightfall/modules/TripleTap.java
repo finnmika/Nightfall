@@ -1,9 +1,8 @@
 package dev.nightfall.modules;
 
-/** Wie D-Tap, dazwischen wird der Gegner in der Luft noch einmal getroffen, mit der Axt. */
+/** Drei Totems in einer Kombi: Schlag, Obsidian, Kristall, in der Luft mit der Axt nachsetzen, wieder Obsidian und Kristalle. */
 public final class TripleTap extends TapCombo {
    public TripleTap() {
-      super("Triple-Tap", "Schlag, Obsidian und Kristall, dann den Gegner in der Luft mit der Axt treffen, wieder Obsidian und zwei Kristalle.", "Rechts vom Gegner", "Hoch",
-         Step.HIT, Step.OBSIDIAN, Step.CRYSTAL, Step.HIT, Step.OBSIDIAN, Step.CRYSTAL, Step.CRYSTAL);
+      super("Triple-Tap", "Knackt dem Gegner drei Totems hintereinander. Die Kombi denkt jeden Tick neu: Sie schlägt ihn hoch, setzt Obsidian und Kristalle dorthin, wo er gleich ist, und zündet erst, wenn es richtig sitzt und dir nichts passiert.", true, 71);
    }
 }

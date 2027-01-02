@@ -38,7 +38,8 @@
     "KnockbackMixin",
     "GhostHandTargetMixin",
     "GhostHandUseMixin",
-    "SilentOutlineMixin"
+    "SilentOutlineMixin",
+    "TotemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

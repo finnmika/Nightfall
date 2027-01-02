@@ -35,7 +35,7 @@ public abstract class EspBase extends Module {
    protected final NumberSetting tracerGap = this.add(new NumberSetting("Tracer-Abstand zum Fadenkreuz", 8.0, 0.0, 100.0, 1.0));
    protected final BoolSetting tracerFade = this.add(new BoolSetting("Tracer-Verlauf", true));
    protected final BoolSetting tracerOutline = this.add(new BoolSetting("Tracer-Rand", true));
-   protected final BoolSetting tracerTip = this.add(new BoolSetting("Tracer-Punkt und Pfeil", true));
+   protected final BoolSetting tracerArrow = this.add(new BoolSetting("Tracer-Pfeil am Bildrand", true));
    protected final BoolSetting tracerDistance = this.add(new BoolSetting("Tracer-Farbe nach Distanz", false));
    protected final BoolSetting tracerOffscreen = this.add(new BoolSetting("Tracer nur außerhalb vom Bild", false));
    protected final BoolSetting names = this.add(new BoolSetting("Name", true));
@@ -86,7 +86,7 @@ public abstract class EspBase extends Module {
     * zu dem man sich drehen muss, auch wenn das Ziel hinter einem liegt.
     */
    protected static void drawTracer(class_332 ctx, double x, double y, double z, int color, float width, float startY,
-         float gap, boolean fade, boolean outline, boolean tip, boolean onlyOffscreen) {
+         float gap, boolean fade, boolean outline, boolean arrow, boolean onlyOffscreen) {
       if (!Projection.valid() || color >>> 24 == 0) return;
       double[] screen = TRACER_SCREEN;
       boolean onScreen = Projection.project(x, y, z, screen)
@@ -107,22 +107,15 @@ public abstract class EspBase extends Module {
          int from = fade ? color & 0xFFFFFF | (color >>> 24) / 6 << 24 : color;
          Draw.tracer(ctx, startX + dx * gap, startY + dy * gap, endX, endY, from, color, width, outline);
       }
-      if (!tip) return;
-      float size = 2.0F + width;
-      if (onScreen) {
-         Draw.tracer(ctx, endX - dx * size / 2.0F, endY - dy * size / 2.0F, endX + dx * size / 2.0F, endY + dy * size / 2.0F,
-            color, color, size, outline);
-      } else {
-         // Pfeilspitze aus zwei kurzen Strichen in Blickrichtung zum Rand.
-         float ax = endX - startX;
-         float ay = endY - Projection.height() / 2.0F;
-         double angle = Math.atan2(ay, ax);
-         for (int side = -1; side <= 1; side += 2) {
-            double wing = angle + side * Math.toRadians(148.0);
-            float reach = 5.0F + width * 1.5F;
-            Draw.tracer(ctx, endX, endY, endX + (float)Math.cos(wing) * reach, endY + (float)Math.sin(wing) * reach,
-               color, color, Math.max(1.5F, width), outline);
-         }
+      // Im Bild endet die Linie einfach am Ziel, ohne Punkt oder Kasten.
+      if (onScreen || !arrow) return;
+      // Pfeilspitze aus zwei kurzen Strichen in Blickrichtung zum Rand.
+      double angle = Math.atan2(endY - Projection.height() / 2.0F, endX - startX);
+      for (int side = -1; side <= 1; side += 2) {
+         double wing = angle + side * Math.toRadians(148.0);
+         float reach = 5.0F + width * 1.5F;
+         Draw.tracer(ctx, endX, endY, endX + (float)Math.cos(wing) * reach, endY + (float)Math.sin(wing) * reach,
+            color, color, Math.max(1.5F, width), outline);
       }
    }
 
@@ -209,7 +202,7 @@ public abstract class EspBase extends Module {
       }
       drawTracer(ctx, cx, ty, cz, tracerColor, this.tracerWidth.get().floatValue(), sy,
          center ? this.tracerGap.get().floatValue() : 0.0F, this.tracerFade.get(), this.tracerOutline.get(),
-         this.tracerTip.get(), this.tracerOffscreen.get());
+         this.tracerArrow.get(), this.tracerOffscreen.get());
    }
 
    protected void drawCleanLabel(class_332 ctx, String label, float centerX, float topY) {
