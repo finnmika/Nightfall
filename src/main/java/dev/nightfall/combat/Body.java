@@ -143,7 +143,7 @@ public final class Body {
       if (strength <= 0.0 || length < 1.0E-6) return;
       this.vx = this.vx / 2.0 + dx / length * strength;
       this.vz = this.vz / 2.0 + dz / length * strength;
-      if (this.ground) this.vy = Math.min(0.4, Math.max(0.0, this.vy) / 2.0 + strength);
+      if (this.ground) this.vy = Math.min(0.4, this.vy / 2.0 + strength);
    }
 
    /** Ein Schlag mit oder ohne Sprint. Knockback-Zauber zaehlt wie weitere Sprint-Stufen. */

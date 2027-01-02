@@ -20,14 +20,19 @@ public final class Walker {
 
    /** Erst nach dem Zielen aufrufen: Die Tasten richten sich nach der Blickrichtung. */
    public void go(double x, double y, double z, boolean sprint) {
+      this.go(x, y, z, sprint, false);
+   }
+
+   /** low: lieber um einen Block herum als darauf. Oben stuende man frei in jeder Explosion. */
+   public void go(double x, double y, double z, boolean sprint, boolean low) {
       class_746 me = MC.field_1724;
       this.ticks++;
       double gx = x, gz = z;
       boolean up = false;
-      if (Math.hypot(x - me.method_23317(), z - me.method_23321()) > 3.0 && !straight(me, x, z)) {
+      if (Math.hypot(x - me.method_23317(), z - me.method_23321()) > 1.0 && !straight(me, x, z, low)) {
          if (this.path.isEmpty() || this.ticks >= this.nextPath && me.method_24828()) {
             this.nextPath = this.ticks + 10;
-            this.path = PathFinder.find(me.method_24515(), class_2338.method_49637(x, y + 0.1, z), 1500);
+            this.path = PathFinder.find(me.method_24515(), class_2338.method_49637(x, y + 0.1, z), 1500, low ? 5.0 : 0.8);
             this.index = Math.min(1, Math.max(0, this.path.size() - 1));
          }
          if (this.path.size() > 1) {
@@ -72,16 +77,26 @@ public final class Walker {
    }
 
    /** Kommt man ohne Umweg hin? */
-   private static boolean straight(class_746 me, double x, double z) {
+   private static boolean straight(class_746 me, double x, double z, boolean low) {
       double dx = x - me.method_23317(), dz = z - me.method_23321(), far = Math.hypot(dx, dz);
       int y = (int)Math.floor(me.method_23318() + 0.1);
       for (double way = 0.5; way < Math.min(far, 9.0); way += 0.5) {
          class_2338 feet = class_2338.method_49637(me.method_23317() + dx / far * way, y + 0.1, me.method_23321() + dz / far * way);
          class_2338 ground = PathFinder.free(feet) ? PathFinder.ground(feet, 2) : PathFinder.standable(feet.method_10084()) ? feet.method_10084() : null;
          if (ground == null || !PathFinder.free(ground.method_10084())) return false;
+         if (low && ground.method_10264() > y) return false;
          y = ground.method_10264();
+         // Auch die Schultern muessen vorbei, sonst bleibt man an einer Ecke haengen.
+         for (double side = -0.28; side < 0.3; side += 0.56) {
+            class_2338 beside = class_2338.method_49637(feet(me, dx, dz, far, way, side, true), y + 0.1, feet(me, dx, dz, far, way, side, false));
+            if (!PathFinder.free(beside.method_10084()) || !PathFinder.free(beside) && !PathFinder.standable(beside.method_10084())) return false;
+         }
       }
       return true;
+   }
+
+   private static double feet(class_746 me, double dx, double dz, double far, double way, double side, boolean x) {
+      return x ? me.method_23317() + dx / far * way - dz / far * side : me.method_23321() + dz / far * way + dx / far * side;
    }
 
    /** Kein Schritt ins Leere: hoechstens drei Bloecke runter und nichts, was brennt. */

@@ -379,7 +379,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return;
       }
       if (this.walk.get()) {
-         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay && !this.resprint);
+         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay && !this.resprint, true);
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {

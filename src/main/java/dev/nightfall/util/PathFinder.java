@@ -70,6 +70,11 @@ public final class PathFinder {
 
    /** Weg von start nach goal. Gibt es keinen ganzen, dann so nah heran wie moeglich. Leer, wenn gar nichts geht. */
    public static List<class_2338> find(class_2338 from, class_2338 to, int limit) {
+      return find(from, to, limit, 0.8);
+   }
+
+   /** up: so viele Bloecke Umweg ist es wert, eine Stufe zu vermeiden. */
+   public static List<class_2338> find(class_2338 from, class_2338 to, int limit, double up) {
       class_2338 start = ground(from, 4), goal = ground(to, 6);
       if (start == null) return List.of();
       if (goal == null) goal = to;
@@ -104,7 +109,7 @@ public final class PathFinder {
             if (standable(next)) step = next;
             else if (!slanted && standable(next.method_10084()) && height(here.method_10069(0, 2, 0)) == 0.0) {
                step = next.method_10084();
-               price += 0.8;
+               price += up;
             } else if (free(next) && free(next.method_10084())) {
                step = ground(next, 3);
                if (step != null) price += (here.method_10264() - step.method_10264()) * 0.4;

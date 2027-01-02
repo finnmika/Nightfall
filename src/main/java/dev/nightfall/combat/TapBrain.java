@@ -152,6 +152,10 @@ public final class TapBrain {
       /** Abzug, weil der Ablauf nur ganz knapp aufgeht. */
       double risk;
       boolean pop;
+      /** Raeumt ihm das Cobweb weg. */
+      boolean clears;
+      /** Von hier aus zuenden, weil mich die Explosion sonst zu hart trifft. */
+      Spot stand;
 
       Option(String name, Act first, Cell cell, Crystal crystal, boolean isNew) {
          this.name = name;
@@ -160,6 +164,10 @@ public final class TapBrain {
          this.crystal = crystal;
          this.isNew = isNew;
       }
+   }
+
+   /** Platz zum Stehen, y: Hoehe der Fuesse, way: so weit ist es bis dorthin. */
+   private record Spot(double x, double y, double z, double way) {
    }
 
    private static final int FAR = 32;
@@ -325,8 +333,27 @@ public final class TapBrain {
       double step = wanted > 0.0 ? Math.min(wanted, this.walked(k, dx / far, dz / far)) : Math.max(wanted, -this.walked(k, -dx / far, -dz / far));
       b.x += dx / far * step;
       b.z += dz / far * step;
-      b.y = this.mine[Math.min(FAR - 1, k)].y;
+      Body self = this.mine[Math.min(FAR - 1, k)];
+      b.y = self.y;
+      if (self.ground && Math.abs(step) > 0.05) {
+         // Eine Stufe hoch stehe ich frei in der Explosion, eine runter bin ich geschuetzt.
+         double floor = this.floorAt(b.x, b.z, self.y);
+         if (floor > self.y || k >= 5) b.y = floor;
+      }
       return b;
+   }
+
+   private final Map<Long, Double> floors = new HashMap<>();
+
+   /** Hoehe des Bodens, auf dem ich dort stehe, wenn ich von y komme: hoechstens eine Stufe hoch und drei runter. */
+   private double floorAt(double x, double z, double y) {
+      int from = Field.floor(y + 0.01), x1 = Field.floor(x - 0.29), x2 = Field.floor(x + 0.29), z1 = Field.floor(z - 0.29), z2 = Field.floor(z + 0.29);
+      long key = ((long)(x1 & 0xFFFF) << 32 | (long)(z1 & 0xFFFF) << 16 | from & 0xFFFF) * 4 + (x2 - x1) * 2 + (z2 - z1);
+      return this.floors.computeIfAbsent(key, k -> {
+         for (int top = from + 1; top > from - 4; top--)
+            for (int cx = x1; cx <= x2; cx++) for (int cz = z1; cz <= z2; cz++) if (this.v.field.solid(cx, top - 1, cz)) return top > from || top < from ? (double)top : y;
+         return from - 3.0;
+      });
    }
 
    /** Der Gegner, wenn ich ihn in hit Ticks schlage. */
@@ -444,6 +471,35 @@ public final class TapBrain {
       return 46;
    }
 
+   private final List<Spot> spots = new ArrayList<>();
+   private final Map<Long, java.util.Optional<Spot>> covers = new HashMap<>();
+
+   /** Alle Plaetze in meiner Naehe, auf denen ich stehen kann. */
+   private void findSpots() {
+      this.spots.clear();
+      this.covers.clear();
+      int mx = Field.floor(this.v.me.x), mz = Field.floor(this.v.me.z), my = Field.floor(this.v.me.y + 0.01);
+      for (int x = mx - 5; x <= mx + 5; x++) for (int z = mz - 5; z <= mz + 5; z++) for (int y = my + 1; y >= my - 3; y--) {
+         if (!this.v.field.solid(x, y - 1, z)) continue;
+         if (!this.v.field.solid(x, y, z) && !this.v.field.solid(x, y + 1, z) && this.v.field.at(x, y, z) != Field.WEB)
+            this.spots.add(new Spot(x + 0.5, y, z + 0.5, Math.hypot(x + 0.5 - this.v.me.x, z + 0.5 - this.v.me.z)));
+         break;
+      }
+   }
+
+   /** Der naechste Platz, von dem aus ich diesen Kristall gefahrlos zuenden kann: tiefer als er. */
+   private Spot cover(double cx, double cy, double cz) {
+      return this.covers.computeIfAbsent(((long)Field.floor(cx) & 0xFFFFF) << 40 | ((long)Field.floor(cz) & 0xFFFFF) << 20 | (long)Field.floor(cy) & 0xFFFFF, key -> {
+         Spot best = null;
+         for (Spot s : this.spots) {
+            double far = Math.hypot(s.x - cx, s.z - cz);
+            if (s.y > cy - 0.99 || far < 1.7 || far > 3.5 || s.way > 4.5 || best != null && s.way >= best.way) continue;
+            best = s;
+         }
+         return java.util.Optional.ofNullable(best);
+      }).orElse(null);
+   }
+
    private boolean harmless(double own) {
       return own <= this.rules.most && this.v.myHealth - own >= this.rules.keep;
    }
@@ -468,21 +524,34 @@ public final class TapBrain {
          if (o.hit >= 0 && k > o.hit) before = k - o.hit < 10 ? hitDamage : 0.0;
          else before = this.v.immune - this.v.ping - k > 10 || this.sinceDamage + k < 10 ? this.counted : 0.0;
          // Mehr als bei freier Sicht geht nicht. Lohnt es sich damit nicht, spart das die vielen Sichtlinien.
-         double most = armor.left(Armor.raw(far, 1.0), before), limit = value(most, need, k);
+         // Im Cobweb kann er nicht hochfliegen. Die erste Explosion raeumt es weg, auch wenn sie selbst wenig Schaden macht.
+         double bonus = far < 3.5 && b.inWeb(this.v.field) ? 4.0 : 0.0;
+         double most = armor.left(Armor.raw(far, 1.0), before), limit = value(most, need, k) + bonus;
          if (most < 1.5 || found && limit <= o.score || limit < this.bestSoFar - 5.0) continue;
          double damage = armor.damage(this.v.field, b, cx, cy, cz, before);
-         double score = value(damage, need, k);
-         if (damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
+         double score = value(damage, need, k) + bonus;
+         if (bonus == 0.0 && damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
          double own = this.v.myArmor.damage(this.v.field, this.closer(k, cx, cz, STAND), cx, cy, cz, 0.0);
-         if (!this.harmless(own)) continue;
+         Spot stand = null;
+         if (!this.harmless(own)) {
+            // Hier trifft es mich zu hart. Gibt es einen Platz, an dem mich der Block unter dem Kristall schuetzt?
+            stand = this.cover(cx, cy, cz);
+            if (stand == null || k < Math.ceil(stand.way / 0.2) + 2) continue;
+            Body b2 = this.v.me.copy().at(stand.x, stand.y, stand.z);
+            own = this.v.myArmor.damage(this.v.field, b2, cx, cy, cz, 0.0);
+            if (!this.harmless(own)) continue;
+            score -= 0.8;
+         }
          score -= this.price(own);
          if (found && score <= o.score) continue;
          found = true;
          o.ignite = k;
+         o.stand = stand;
          o.damage = damage;
          o.self = own;
          o.score = score;
          o.pop = damage / need >= 1.03;
+         o.clears = bonus > 0.0;
       }
       if (!found) return;
       if (this.pops + (o.pop ? 1 : 0) < this.rules.pops) {
@@ -759,6 +828,7 @@ public final class TapBrain {
 
    private void prepare() {
       this.lifted.clear();
+      this.floors.clear();
       this.lookTicks = this.v.hectic ? 1 : this.rules.lookTicks;
       this.free = this.tracker.track(this.v.field, this.time, FAR, null);
       this.mine = new Body[FAR];
@@ -767,6 +837,7 @@ public final class TapBrain {
          this.mine[i] = self.copy();
          self.step(this.v.field);
       }
+      this.findSpots();
    }
 
    /** Der beste Ablauf, null, wenn sich keiner lohnt. */
@@ -774,7 +845,7 @@ public final class TapBrain {
       this.collect();
       Option best = null;
       for (Option o : this.options) if (best == null || o.score > best.score) best = o;
-      return best == null || best.damage < Math.min(5.0, this.need() * 0.3) ? null : best;
+      return best == null || !best.clears && best.damage < Math.min(5.0, this.need() * 0.3) ? null : best;
    }
 
    /** true, solange die Kombi laeuft. */
@@ -855,10 +926,36 @@ public final class TapBrain {
       return true;
    }
 
+   /**
+    * Der beste Platz zum Warten: nah am Gegner und moeglichst tief. Steht man auf dem eigenen Obsidian, trifft einen jede
+    * Explosion voll, dann geht gar nichts mehr. null: Hier ist es schon gut.
+    */
+   private Spot waitingSpot(Body enemy) {
+      if (!this.v.me.ground) return null;
+      double lowest = this.v.me.y, bestPrice = Double.MAX_VALUE;
+      for (Spot s : this.spots) if (around(s, enemy)) lowest = Math.min(lowest, s.y);
+      if (lowest > this.v.me.y - 0.5) return null;
+      Spot best = null;
+      for (Spot s : this.spots) {
+         double price = s.way + (s.y - lowest) * 3.0;
+         if (!around(s, enemy) || price >= bestPrice) continue;
+         bestPrice = price;
+         best = s;
+      }
+      return best;
+   }
+
+   private static boolean around(Spot s, Body enemy) {
+      double far = Math.hypot(s.x - enemy.x, s.z - enemy.z);
+      return far >= 1.5 && far <= 3.4;
+   }
+
    /** Nichts Gutes in Sicht: dranbleiben, hinschauen und auf den richtigen Moment warten. */
    private void wander() {
       Body b = this.free[8];
-      this.goNear(b.x, b.z, 2.5);
+      Spot spot = this.waitingSpot(b);
+      if (spot != null) this.h.walk(spot.x, spot.z, false);
+      else this.goNear(b.x, b.z, 2.5);
       if (this.awaited != null) {
          this.h.hold(Item.WEAPON);
          this.h.lookSpawn(this.awaited);
@@ -896,6 +993,10 @@ public final class TapBrain {
          // Ohne Anlauf kein Sprint-Schlag.
          if (o.sprint && this.v.sprintIn > 0 && o.hit <= 3) this.h.walk(b.x, b.z, true);
          else this.goNear(b.x, b.z, CLOSE);
+         return;
+      }
+      if (o.stand != null) {
+         this.h.walk(o.stand.x, o.stand.z, false);
          return;
       }
       // Nah genug zum Zuenden, aber so weit weg wie moeglich.
