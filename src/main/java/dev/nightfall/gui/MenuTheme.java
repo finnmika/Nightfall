@@ -158,13 +158,16 @@ public final class MenuTheme {
       // Auf einem eigenen Block richtet sich die Schrift nach seiner Helligkeit.
       int seen = new Surface(0xFF000000 | color, texture, tint, 0, 0).solid();
       int text = Ui.light(seen) > 0.5 ? 0xFF160F0A : 0xFFFFF8EA;
-      return new Surface(0xFF000000 | color, texture, tint, text, Ui.mix(text, seen, 0.28F));
+      // Auf unruhigen Bloecken bekommt die Schrift einen Rand, sonst liest man sie nicht.
+      boolean busy = texture.seeThrough() || texture.contrast() * own.light / 100.0 > 0.07;
+      int dim = Ui.mix(text, seen, busy ? 0.1F : 0.28F);
+      return new Surface(0xFF000000 | color, texture, tint, busy ? Ui.edged(text) : text, busy ? Ui.edged(dim) : dim);
    }
 
    /** Farbe fuer Werte und Markierungen, die auf dieser Flaeche auffaellt. */
    public int high(Surface on) {
       int high = 0xFF000000 | this.design.high;
-      return Math.abs(Ui.light(high) - Ui.light(on.solid())) < 0.28 ? on.ink : high;
+      return Math.abs(Ui.light(high) - Ui.light(on.solid())) < 0.28 ? on.ink : Ui.isEdged(on.ink) ? Ui.edged(high) : high;
    }
 
    // ---------------------------------------------------------------- Hintergrund und Rahmen

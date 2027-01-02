@@ -3,6 +3,7 @@ package dev.nightfall.gui;
 import dev.nightfall.config.Config;
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Draw;
 import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.util.List;
@@ -90,14 +91,6 @@ public class HudEditorScreen extends class_437 {
          ctx.method_25294(0, 0, this.field_22789, this.field_22790, Theme.BG_DIM);
          ctx.method_25294(0, 0, this.field_22789, 3, Theme.ACCENT);
          ctx.method_25294(0, this.field_22790 - 3, this.field_22789, this.field_22790, Theme.ACCENT_DIM);
-         ctx.method_25294(12, 10, 238, 43, Theme.PANEL);
-         ctx.method_25294(12, 10, 15, 43, Theme.ACCENT);
-         ctx.method_51433(mc.field_1772, "NIGHTFALL  /  HUD STUDIO", 23, 17, Theme.TEXT, true);
-         ctx.method_51433(mc.field_1772, "LAYOUT EDITOR", 23, 29, Theme.TEXT_DIM, false);
-         ctx.method_25294(0, 0, this.field_22789, 3, Theme.ACCENT);
-         ctx.method_25294(0, this.field_22790 - 3, this.field_22789, this.field_22790, Theme.ACCENT_DIM);
-         ctx.method_25294(12, 10, 238, 43, Theme.PANEL);
-         ctx.method_25294(12, 10, 15, 43, Theme.ACCENT);
          ctx.method_25294(0, 0, this.field_22789, 2, Theme.withAlpha(Theme.ACCENT, 110));
          if (Config.snapGrid) {
             int g = Math.max(2, Config.gridSize * 4);
@@ -189,17 +182,19 @@ public class HudEditorScreen extends class_437 {
             }
          }
 
-         String help = "Ziehen: verschieben | Rechtsklick: ein/aus | Mausrad: Groesse | Mittelklick: sperren | R: reset | G: Raster "
-            + (Config.snapGrid ? "an" : "aus");
-         int helpW = Math.min(this.field_22789 - 24, mc.field_1772.method_1727(help) + 22);
-         int helpX = (this.field_22789 - helpW) / 2;
-         ctx.method_25294(helpX, this.field_22790 - 28, helpX + helpW, this.field_22790 - 8, Theme.PANEL);
-         ctx.method_25294(helpX, this.field_22790 - 28, helpX + 2, this.field_22790 - 8, Theme.ACCENT);
-         ctx.method_51433(mc.field_1772, help, helpX + 10, this.field_22790 - 21, Theme.TEXT_DIM, false);
+         String help = Lang.t("Ziehen: verschieben  |  Mausrad: Größe  |  Rechtsklick: an oder aus  |  Mittelklick: festhalten  |  R: an den alten Platz  |  G: Raster ist "
+            + (Config.snapGrid ? "an" : "aus"), "Drag: move  |  Wheel: size  |  Right click: on or off  |  Middle click: lock  |  R: back to the old place  |  G: grid is " + (Config.snapGrid ? "on" : "off"));
+         List<String> lines = Draw.wrap(mc.field_1772, help, this.field_22789 - 60);
+         int helpW = 22, helpH = 8 + lines.size() * 11;
+         for (String line : lines) helpW = Math.max(helpW, mc.field_1772.method_1727(line) + 22);
+         int helpX = (this.field_22789 - helpW) / 2, helpY = this.field_22790 - 8 - helpH;
+         ctx.method_25294(helpX, helpY, helpX + helpW, helpY + helpH, Theme.PANEL);
+         ctx.method_25294(helpX, helpY, helpX + 2, helpY + helpH, Theme.ACCENT);
+         for (int i = 0; i < lines.size(); i++) ctx.method_51433(mc.field_1772, lines.get(i), helpX + 10, helpY + 5 + i * 11, Theme.TEXT, false);
          if (this.hovered != null) {
             ctx.method_51433(
                mc.field_1772,
-               this.hovered.getName() + (this.hovered.isScalable() ? "  x" + String.format("%.1f", this.hovered.scale()) : ""),
+               this.hovered.getName() + (this.hovered.isScalable() ? "  " + Math.round(this.hovered.scale() * 100.0F) + " %" : ""),
                mx + 8,
                my + 8,
                Theme.TEXT,

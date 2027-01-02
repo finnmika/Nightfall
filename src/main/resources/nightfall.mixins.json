@@ -32,6 +32,7 @@
     "FreecamInputMixin",
     "PrivatScoreboardMixin",
     "KeyBindingAccessor",
+    "AttackTicksAccessor",
     "GhostSkinBodyMixin",
     "BlockBreakingAccessor",
     "ServerPositionMixin",

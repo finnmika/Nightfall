@@ -257,7 +257,7 @@ public final class MenueTest implements FabricClientGameTest {
       this.open();
       this.click(60, 24 + 33 + 7 * this.rowHeight() + this.rowHeight() / 2.0, 0);
       this.game.runOnClient(mc -> say("FENSTER nach Klick auf Menue: " + screen(mc)));
-      this.click(240, 196, 0);
+      this.click(152, 187, 0);
       this.game.runOnClient(mc -> say("FENSTER nach Klick auf eine Flaeche: " + screen(mc)));
       this.shot("auswahl-bloecke");
       context.getInput().typeChars("quarz");

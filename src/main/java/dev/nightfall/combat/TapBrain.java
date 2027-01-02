@@ -82,9 +82,15 @@ public final class TapBrain {
       public final List<Box> boxes = new ArrayList<>();
       public int obsidian;
       public int crystalCount;
-      /** Aufladung des Schlags, 0 bis 1, und wie lange es bis voll dauert. */
-      public double charge = 1.0;
-      public int chargeTicks;
+      /** Was ich in der Hand habe, null bei etwas anderem. */
+      public Item held;
+      /** So viele Ticks laedt der Schlag auf dem Server schon auf. Jeder Wechsel und jeder Schlag, auch auf einen Kristall, faengt von vorn an. */
+      public int rested = 99;
+      /** So viele Ticks dauert es, bis der Schlag voll ist: Schwert 12,5, Netherit-Axt 20. */
+      public double weaponPeriod = 12.5;
+      public double axePeriod = 20.0;
+      /** Ich habe gar kein Schwert, die Waffe ist schon die Axt. */
+      public boolean onlyAxe;
       /** Er blockt mit dem Schild in meine Richtung. */
       public boolean shield;
       public boolean hasAxe;
@@ -156,7 +162,9 @@ public final class TapBrain {
       }
    }
 
-   private static final int FAR = 30;
+   private static final int FAR = 32;
+   /** Spaeter geplante Schlaege sind nur geraten. */
+   private static final int LATE = 24;
    /** So weit komme ich pro Tick. */
    private static final double PACE = 0.22;
    /** Abstand zum Kristall beim Zuenden: gerade noch in Reichweite. */
@@ -324,17 +332,59 @@ public final class TapBrain {
    /** Der Gegner, wenn ich ihn in hit Ticks schlage. */
    private Body[] lifted(int hit, boolean sprint) {
       return this.lifted.computeIfAbsent(hit * 2 + (sprint ? 1 : 0), key ->
-         this.tracker.track(this.v.field, this.shape, this.time, FAR, new Tracker.Push(this.time + hit, true, this.v.weaponPush + (sprint ? 1 : 0), true, this.v.me.x, 0.0, this.v.me.z)));
+         this.tracker.track(this.v.field, this.time, FAR, new Tracker.Push(this.time + hit, true, this.v.weaponPush + (sprint ? 1 : 0), true, this.v.me.x, 0.0, this.v.me.z)));
    }
 
    private boolean aimedAt(Object what) {
       return what.equals(this.aim);
    }
 
-   /** In so vielen Ticks geht dieser Schritt fruehestens. */
+   /** In so vielen Ticks geht dieser Schritt fruehestens: erst hinschauen, dabei das Item nehmen. */
    private int soon(Act act, Object what) {
-      int need = act == Act.BUILD ? this.lookTicks : 1;
-      return this.aimedAt(what) ? Math.max(0, need - this.aimTicks) : need;
+      int need = act == Act.BUILD ? this.lookTicks : 1, look = this.aimedAt(what) ? Math.max(0, need - this.aimTicks) : need;
+      Item item = act == Act.BUILD ? Item.OBSIDIAN : act == Act.PUT ? Item.CRYSTAL : null;
+      return item == null || this.v.held == item ? look : Math.max(1, look);
+   }
+
+   /** Nach einem Wechsel zaehlt der Server erst zwei Ticks nach meinem Bild los. */
+   private static final int SWAP = 2;
+
+   private Item weapon(Item item) {
+      return item == Item.AXE && (!this.v.hasAxe || this.v.onlyAxe) ? Item.WEAPON : item;
+   }
+
+   private double period(Item item) {
+      return item == Item.AXE ? this.v.axePeriod : this.v.weaponPeriod;
+   }
+
+   /** So weit ist mein Schlag in k Ticks aufgeladen, wenn ich in Tick from nach der Waffe greife. */
+   private double charge(Item item, int k, int from) {
+      item = this.weapon(item);
+      int rested = from <= 0 && this.v.held == item ? this.v.rested + k : k - from - 1 - SWAP;
+      return Math.max(0.0, Math.min(1.0, (rested + 0.5) / this.period(item)));
+   }
+
+   /** Was ein Schlag mit dieser Aufladung macht, vor der Ruestung. */
+   private static double blow(double full, double charge) {
+      return full * (0.2 + charge * charge * 0.8);
+   }
+
+   private final int[] sprints = new int[FAR];
+
+   /** Erster Tick, in dem ein voller Sprint-Schlag vom Boden aus geht, wenn ich in Tick from nach der Waffe greife. -1: gar nicht. */
+   private int sprintHit(int from) {
+      if (from >= FAR) return -1;
+      if (this.sprints[from] != -2) return this.sprints[from];
+      int found = -1;
+      for (int k = Math.max(this.v.sprintIn, Math.max(from + (from > 0 ? 1 : 0), this.pause())); k < LATE && found < 0; k++) {
+         if (this.charge(Item.WEAPON, k, from) > 0.9 && this.canLift(this.free[k]) && reachTo(this.closer(k, this.free[k].x, this.free[k].z, 1.2), this.free[k]) <= this.rules.hitReach - 0.1) found = k;
+      }
+      return this.sprints[from] = found;
+   }
+
+   /** So lange zaehlt ein neuer Schlag noch nicht voll. */
+   private int pause() {
+      return Math.max(0, Math.max(this.v.immune - this.v.ping - 10, 10 - this.sinceDamage));
    }
 
    private double need() {
@@ -363,7 +413,7 @@ public final class TapBrain {
    }
 
    private static double roughExposure(double above) {
-      return above >= 1.0 ? 1.0 : above >= 0.64 ? 0.8 : above >= 0.22 ? 0.6 : 0.4;
+      return above >= 1.0 ? 1.0 : above >= 0.66 ? 0.8 : above >= 0.25 ? 0.6 : 0.4;
    }
 
    private double floorBelow(Body b) {
@@ -376,6 +426,8 @@ public final class TapBrain {
    private int next(Body b, int already) {
       Armor armor = this.v.enemyArmor;
       double ground = this.floorBelow(b);
+      // Bis der naechste volle Schlag geht und er davon oben ist.
+      int again = (int)Math.ceil(this.v.weaponPeriod * 0.9) + 6;
       int landed = -1;
       for (int i = 1; i <= 34; i++) {
          b.step(this.v.field);
@@ -387,9 +439,9 @@ public final class TapBrain {
          double d = Math.sqrt(1.2 + (above - 1.0) * (above - 1.0));
          if (armor.left(Armor.raw(d, roughExposure(above)), 0.0) >= 9.5) return i;
          // Liegt er wieder am Boden, muss er erst noch einmal hoch.
-         if (landed > 0) return i + 8;
+         if (landed > 0) return Math.max(i + 6, again);
       }
-      return 44;
+      return 46;
    }
 
    private boolean harmless(double own) {
@@ -463,8 +515,9 @@ public final class TapBrain {
       return score;
    }
 
+   /** Nur wer fuer den Server auf dem Boden steht, fliegt von einem Schlag hoch. */
    private boolean canLift(Body b) {
-      return b.ground && !b.inWeb(this.v.field);
+      return b.ground && b.stands && !b.inWeb(this.v.field);
    }
 
    private void collect() {
@@ -472,11 +525,12 @@ public final class TapBrain {
       this.options.clear();
       this.bestSoFar = Double.NEGATIVE_INFINITY;
       int see = v.ping + 2;
-      // Schlaege: so frueh wie moeglich, mit voller Aufladung, oder sobald er wieder auf dem Boden ist.
+      // Schlaege: so frueh wie moeglich und sobald er auf dem Boden ist. Volle Sprint-Schlaege sucht sich jeder Ablauf selbst.
       Set<Integer> hits = new HashSet<>();
-      int now = Math.max(this.soon(Act.HIT, "enemy"), Math.max(v.immune - v.ping - 10, 10 - this.sinceDamage));
+      java.util.Arrays.fill(this.sprints, -2);
+      int now = Math.max(Math.max(this.soon(Act.HIT, "enemy"), v.held == Item.WEAPON || v.held == Item.AXE ? 0 : 1), this.pause());
       int first = -1, landing = -1;
-      for (int k = now; k < 20; k++) {
+      for (int k = now; k < LATE; k++) {
          if (reachTo(this.closer(k, this.free[k].x, this.free[k].z, 1.2), this.free[k]) > this.rules.hitReach - 0.1) continue;
          if (first < 0) first = k;
          if (landing < 0 && this.canLift(this.free[k])) landing = k;
@@ -485,9 +539,13 @@ public final class TapBrain {
       if (landing >= 0) {
          hits.add(landing);
          // Ein paar Schritte naeher ran, dann passt auch der Platz hinter ihm.
-         for (int k = landing + 2; k <= landing + 6; k += 2) if (k < 20 && this.canLift(this.free[k])) hits.add(k);
+         for (int k = landing + 2; k <= landing + 6; k += 2) if (k < LATE && this.canLift(this.free[k])) hits.add(k);
       }
-      if (landing >= 0 && v.chargeTicks > landing && v.chargeTicks < 20) hits.add(v.chargeTicks);
+      int full = this.sprintHit(0);
+      if (full >= 0 && full >= now) {
+         hits.add(full);
+         for (int k = full + 2; k <= full + 4; k += 2) if (k < LATE && this.canLift(this.free[k])) hits.add(k);
+      }
 
       for (Crystal c : v.crystals) {
          if (this.gone.contains(c.id)) continue;
@@ -495,16 +553,16 @@ public final class TapBrain {
          if (go > 15) continue;
          Cell cell = new Cell(Field.floor(c.x), Field.floor(c.y) - 1, Field.floor(c.z));
          this.judge(new Option("zuenden", Act.IGNITE, cell, c, false), this.free, Math.max(go, this.soon(Act.IGNITE, c.id)), c.x, c.y, c.z, 0.0);
-         for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, cell, c, false, hit, Math.max(go, hit + 1));
+         for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, cell, c, false, hit, Math.max(go, hit + 1), true, 0);
       }
       if (this.awaited != null) {
          // Schon gesetzt, aber noch nicht zu sehen.
          Cell c = this.awaited;
          int go = this.until(c.cx(), c.cz(), this.rules.igniteReach - 0.05, me -> reachCrystal(me, c.cx(), c.cy(), c.cz()));
          int ready = Math.max(go, Math.max(1, see - this.awaitedTicks));
-            if (go < 16) {
+         if (go < 16) {
             this.judge(new Option("warten, zuenden", Act.WAIT, c, null, false), this.free, ready, c.cx(), c.cy(), c.cz(), 0.0);
-            for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, c, null, false, hit, Math.max(ready, hit + 1), true);
+            for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, c, null, false, hit, Math.max(ready, hit + 1), true, 0);
          }
       }
       if (v.crystalCount <= 0) return;
@@ -542,9 +600,9 @@ public final class TapBrain {
          for (int hit : hits) {
             int put = hit + Math.max(1, this.after(hit, cx, cz, this.rules.buildReach - 0.05, toBlock));
             int ignite = hit + this.after(hit, cx, cz, this.rules.igniteReach - 0.05, toCrystal);
-            this.withHit("Schlag, Kristall, zuenden", Act.HIT, cell, null, false, hit, Math.max(ignite, put + see));
-            if (roomy && p < hit) this.withHit("Kristall, Schlag, zuenden", Act.PUT, cell, null, false, hit, Math.max(Math.max(goIgnite, hit + 1), p + see));
+            this.withHit("Schlag, Kristall, zuenden", Act.HIT, cell, null, false, hit, Math.max(ignite, put + see), false, 0);
          }
+         if (roomy && p < LATE - 1) for (int hit : this.after(p, hits)) this.withHit("Kristall, Schlag, zuenden", Act.PUT, cell, null, false, hit, Math.max(Math.max(goIgnite, hit + 1), p + see), false, p);
          return;
       }
       if (!this.buildable(cell, this.rules.buildReach + (go > 0 ? 2.0 : 0.0))) return;
@@ -552,40 +610,42 @@ public final class TapBrain {
       try {
          int q = Math.max(go, this.soon(Act.BUILD, cell));
          boolean fits = this.fits(this.free, q, cell);
-            if (fits && this.roomy(this.free, q + 1, cell)) {
+         if (fits && this.roomy(this.free, q + 1, cell)) {
             Option o = new Option("Obsidian, Kristall, zuenden", Act.BUILD, cell, null, true);
             o.risk = this.roomy(this.free, q + 2, cell) ? 0.0 : 1.0;
             this.judge(o, this.free, Math.max(goIgnite, q + 1 + see), cx, cy, cz, 0.0);
          }
-         Set<Integer> tried = new HashSet<>();
          for (int hit : hits) {
             int build = hit + Math.max(this.lookTicks, this.after(hit, cx, cz, this.rules.buildReach - 0.05, toBlock));
             int ignite = hit + this.after(hit, cx, cz, this.rules.igniteReach - 0.05, toCrystal);
-            this.withHit("Schlag, Obsidian, Kristall, zuenden", Act.HIT, cell, null, true, hit, Math.max(ignite, build + 1 + see));
-            int later = Math.max(hit, q + 1);
-            if (fits && later < 16 && tried.add(later)) {
-               this.withHit("Obsidian, Schlag, Kristall, zuenden", Act.BUILD, cell, null, true, later, Math.max(goIgnite, later + 1 + see));
-            }
+            this.withHit("Schlag, Obsidian, Kristall, zuenden", Act.HIT, cell, null, true, hit, Math.max(ignite, build + 1 + see), false, 0);
          }
+         if (fits && q < LATE - 1) for (int hit : this.after(q, hits)) this.withHit("Obsidian, Schlag, Kristall, zuenden", Act.BUILD, cell, null, true, hit, Math.max(goIgnite, hit + 1 + see), false, q);
       } finally {
          v.field.set(cell.x, cell.y, cell.z, what);
       }
    }
 
-   private void withHit(String name, Act act, Cell cell, Crystal crystal, boolean isNew, int hit, int earliest) {
-      this.withHit(name, act, cell, crystal, isNew, hit, earliest, crystal != null);
+   /** Schlaege nach einem Handgriff in Tick from: gleich danach oder erst, wenn die Waffe wieder voll ist. */
+   private Set<Integer> after(int from, Set<Integer> hits) {
+      Set<Integer> later = new HashSet<>();
+      for (int hit : hits) if (Math.max(hit, from + 1) < LATE) later.add(Math.max(hit, from + 1));
+      int full = this.sprintHit(from);
+      if (full > from) later.add(full);
+      return later;
    }
 
-   /** placed: Der Kristall steht schon. */
-   private void withHit(String name, Act act, Cell cell, Crystal crystal, boolean isNew, int hit, int earliest, boolean placed) {
-      if (hit >= 20 || earliest >= FAR || earliest < 0 || this.v.immune - this.v.ping - hit > 10) return;
+   /** placed: Der Kristall steht schon. from: ab wann ich die Waffe in die Hand nehme. */
+   private void withHit(String name, Act act, Cell cell, Crystal crystal, boolean isNew, int hit, int earliest, boolean placed, int from) {
+      if (hit >= LATE || earliest >= FAR || earliest < 0 || this.pause() > hit) return;
       boolean ground = this.canLift(this.free[hit]);
       if (ground ? !this.rules.lift : !this.rules.airHit) return;
-      this.withHit(name, act, cell, crystal, isNew, hit, earliest, placed, ground, false);
-      if (ground && hit >= this.v.sprintIn && (this.v.charge > 0.9 || hit >= this.v.chargeTicks)) this.withHit(name, act, cell, crystal, isNew, hit, earliest, placed, true, true);
+      double charge = this.charge(ground ? Item.WEAPON : Item.AXE, hit, from);
+      this.withHit(name, act, cell, crystal, isNew, hit, earliest, placed, ground, false, charge);
+      if (ground && hit >= this.v.sprintIn && charge > 0.9) this.withHit(name, act, cell, crystal, isNew, hit, earliest, placed, true, true, charge);
    }
 
-   private void withHit(String name, Act act, Cell cell, Crystal crystal, boolean isNew, int hit, int earliest, boolean placed, boolean ground, boolean sprint) {
+   private void withHit(String name, Act act, Cell cell, Crystal crystal, boolean isNew, int hit, int earliest, boolean placed, boolean ground, boolean sprint, double charge) {
       Body[] body = this.lifted(hit, sprint);
       // Beim Setzen darf er nicht im Weg stehen.
       boolean tight = false;
@@ -601,7 +661,7 @@ public final class TapBrain {
       o.sprint = sprint;
       double cx = crystal == null ? cell.cx() : crystal.x, cy = crystal == null ? cell.cy() : crystal.y, cz = crystal == null ? cell.cz() : crystal.z;
       o.risk = tight ? 1.5 : 0.0;
-      this.judge(o, body, earliest, cx, cy, cz, ground ? this.v.weaponDamage : this.v.axeDamage);
+      this.judge(o, body, earliest, cx, cy, cz, blow(ground ? this.v.weaponDamage : this.v.axeDamage, charge));
    }
 
    private static final int[][] SIDES = {{0, -1, 0}, {0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -670,6 +730,20 @@ public final class TapBrain {
       this.aimTicks = 1;
    }
 
+   /** Der Klick zum Start war ein normaler Schlag. true: mit vollem Sprint. */
+   public boolean struck() {
+      double charge = this.charge(this.v.held == Item.AXE ? Item.AXE : Item.WEAPON, 0, 0);
+      boolean sprint = charge > 0.9 && this.v.sprintIn == 0, fresh = this.pause() <= 0;
+      this.hits++;
+      this.write("NORMALER SCHLAG" + (sprint ? " sprint" : ""));
+      this.tracker.hit(this.time, this.v.me.x, this.v.me.z, this.v.weaponPush + (sprint ? 1 : 0), fresh);
+      if (fresh) {
+         this.sinceDamage = 0;
+         this.counted = blow(this.v.weaponDamage, charge);
+      }
+      return sprint;
+   }
+
    /** Geht hier gerade etwas Gutes? Tut noch nichts. */
    public boolean promising(View view) {
       this.v = view;
@@ -677,7 +751,7 @@ public final class TapBrain {
       Option best = this.choose();
       if (trace != null) {
          this.current = best;
-         trace.accept("START? " + this.current() + String.format(Locale.ROOT, ", weit %.2f, Ladung %.2f/%d, Sprint %d, Pause %d, %d Ablaeufe", reachTo(view.me, this.free[0]), view.charge, view.chargeTicks, view.sprintIn, view.immune, this.options.size()));
+         trace.accept("START? " + this.current() + String.format(Locale.ROOT, ", weit %.2f, Hand %s seit %d, Sprint %d, Pause %d, %d Ablaeufe", reachTo(view.me, this.free[0]), view.held, view.rested, view.sprintIn, view.immune, this.options.size()));
          this.current = null;
       }
       return best != null && best.ignite <= 18;
@@ -686,7 +760,7 @@ public final class TapBrain {
    private void prepare() {
       this.lifted.clear();
       this.lookTicks = this.v.hectic ? 1 : this.rules.lookTicks;
-      this.free = this.tracker.track(this.v.field, this.shape, this.time, FAR, null);
+      this.free = this.tracker.track(this.v.field, this.time, FAR, null);
       this.mine = new Body[FAR];
       Body self = this.v.me.copy();
       for (int i = 0; i < FAR; i++) {
@@ -709,9 +783,9 @@ public final class TapBrain {
       boolean running = this.think(view, hands);
       if (trace != null && this.free != null) {
          Body me = view.me, e = this.free[0];
-         trace.accept(String.format(Locale.ROOT, "%d ICH %.2f %.2f %.2f v %.2f %.2f%s%s ER %.2f %.2f %.2f v %.2f %.2f %.2f%s weit %.2f | Leben %.1f Pause %d Ladung %.2f/%d Sprint %d | schaut %s %d%s | %s => %s", this.time,
-            me.x, me.y, me.z, me.vx, me.vz, me.ground ? "" : " luft", view.hectic ? " hektisch" : "", e.x, e.y, e.z, e.vx, e.vy, e.vz, e.ground ? "" : " luft", reachTo(me, e),
-            view.enemyHealth, view.immune, view.charge, view.chargeTicks, view.sprintIn, this.aim, this.aimTicks, this.awaited == null ? "" : " wartet " + this.awaitedTicks, this.current(), this.done));
+         trace.accept(String.format(Locale.ROOT, "%d ICH %.2f %.2f %.2f v %.2f %.2f%s%s ER %.2f %.2f %.2f v %.2f %.2f %.2f%s weit %.2f | Leben %.1f Pause %d Hand %s seit %d Sprint %d | schaut %s %d%s | %s => %s", this.time,
+            me.x, me.y, me.z, me.vx, me.vz, me.ground ? "" : " luft", view.hectic ? " hektisch" : "", e.x, e.y, e.z, e.vx, e.vy, e.vz, e.ground ? "" : e.stands ? " landet" : " luft", reachTo(me, e),
+            view.enemyHealth, view.immune, view.held, view.rested, view.sprintIn, this.aim, this.aimTicks, this.awaited == null ? "" : " wartet " + this.awaitedTicks, this.current(), this.done));
       }
       return running;
    }
@@ -752,6 +826,7 @@ public final class TapBrain {
          case PUT -> this.doPut(best);
          case IGNITE -> this.doIgnite(best);
          case WAIT -> {
+            this.h.hold(Item.WEAPON);
             this.h.lookSpawn(best.cell);
             this.aimAt("spawn");
          }
@@ -785,11 +860,13 @@ public final class TapBrain {
       Body b = this.free[8];
       this.goNear(b.x, b.z, 2.5);
       if (this.awaited != null) {
+         this.h.hold(Item.WEAPON);
          this.h.lookSpawn(this.awaited);
          this.aimAt("spawn");
          return;
       }
-      this.h.hold(this.canLift(this.free[1]) || !this.rules.airHit ? Item.WEAPON : Item.AXE);
+      // Das Schwert bleibt in der Hand und laedt auf. Jeder Wechsel wuerde wieder von vorn anfangen.
+      this.h.hold(Item.WEAPON);
       this.h.lookEnemy();
       this.aimAt("enemy");
    }
@@ -833,14 +910,15 @@ public final class TapBrain {
    private void doHit(Option o) {
       boolean inHand = this.h.hold(o.axe ? Item.AXE : Item.WEAPON);
       if (this.aimedAt("enemy") && inHand && o.hit == 0) {
-         boolean sprint = o.sprint && this.v.charge > 0.9 && this.v.sprintIn == 0;
+         double charge = this.charge(o.axe ? Item.AXE : Item.WEAPON, 0, 0);
+         boolean sprint = o.sprint && charge > 0.9 && this.v.sprintIn == 0;
          if (this.h.strike(sprint)) {
             this.hits++;
             if (o.axe) this.airHits++;
             this.write((o.axe ? "AXT" : "SCHLAG") + (sprint ? " sprint" : ""));
             this.tracker.hit(this.time, this.v.me.x, this.v.me.z, (o.axe ? 0 : this.v.weaponPush) + (sprint ? 1 : 0), true);
             this.sinceDamage = 0;
-            this.counted = o.axe ? this.v.axeDamage : this.v.weaponDamage;
+            this.counted = blow(o.axe ? this.v.axeDamage : this.v.weaponDamage, charge);
             this.aim = null;
             // Gleich auf das naechste Ziel schauen, dann geht kein Tick verloren.
             if (o.crystal != null) {
@@ -907,6 +985,8 @@ public final class TapBrain {
          this.awaited = o.cell;
          this.awaitedTicks = 0;
          this.aim = null;
+         // Gezuendet wird mit dem Schwert in der Hand, dann laedt es sofort wieder auf.
+         this.h.hold(Item.WEAPON);
          this.h.lookSpawn(o.cell);
          this.aimAt("spawn");
          return;
@@ -917,6 +997,7 @@ public final class TapBrain {
 
    private void doIgnite(Option o) {
       Crystal c = o.crystal;
+      this.h.hold(Item.WEAPON);
       if (this.aimedAt(c.id) && o.ignite == 0 && reachCrystal(this.v.me, c.x, c.y, c.z) <= this.rules.igniteReach) {
          double own = this.h.selfDamage(c.x, c.y, c.z);
          if (this.harmless(own) && this.h.ignite(c)) {

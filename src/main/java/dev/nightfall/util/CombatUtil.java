@@ -82,6 +82,21 @@ public final class CombatUtil {
       return damage + (sharp > 0 ? 0.5 * sharp + 0.5 : 0.0);
    }
 
+   /** So viele Ticks dauert es mit dieser Waffe, bis ein Schlag wieder voll zaehlt. */
+   public static double attackPeriod(class_1799 stack) {
+      double[] speed = {4.0};
+      var modifiers = (net.minecraft.class_9285)stack.method_58694(net.minecraft.class_9334.field_49636);
+      if (modifiers != null) modifiers.method_57482(class_1304.field_6173, (attribute, modifier) -> {
+         if (modifier.comp_2450() == net.minecraft.class_1322.class_1323.field_6328 && attribute.method_55840().endsWith("attack_speed")) speed[0] += modifier.comp_2449();
+      });
+      for (var effect : class_310.method_1551().field_1724.method_6026()) {
+         String id = effect.method_5579().method_55840();
+         if (id.endsWith(":haste")) speed[0] *= 1.0 + 0.1 * (effect.method_5578() + 1);
+         else if (id.endsWith(":mining_fatigue")) speed[0] *= Math.max(0.1, 1.0 - 0.1 * (effect.method_5578() + 1));
+      }
+      return 20.0 / Math.max(0.1, speed[0]);
+   }
+
    public static int level(class_1799 stack, net.minecraft.class_5321<class_1887> which) {
       return class_1890.method_8225(class_310.method_1551().field_1687.method_30349().method_46751(class_7924.field_41265).method_46747(which), stack);
    }

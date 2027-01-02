@@ -15,6 +15,8 @@ final class InputScreen extends ThemedScreen {
    /** false: Diese Eingabe geht nicht. */
    private final Predicate<String> done;
    private String value;
+   /** Der alte Wert ist noch markiert: Wer lostippt, ersetzt ihn. */
+   private boolean marked;
 
    InputScreen(class_437 parent, String title, String help, String value, int longest, Predicate<String> done) {
       super(title, parent);
@@ -23,6 +25,7 @@ final class InputScreen extends ThemedScreen {
       this.value = value;
       this.longest = longest;
       this.done = done;
+      this.marked = !value.isEmpty();
    }
 
    private void finish() {
@@ -35,7 +38,11 @@ final class InputScreen extends ThemedScreen {
       int key = input.comp_4795();
       if (key == 256) this.method_25419();
       else if (key == 257 || key == 335) this.finish();
-      else if (key == 259) this.value = input.method_74240() || this.value.isEmpty() ? "" : this.value.substring(0, this.value.length() - 1);
+      else if (key == 259) {
+         this.value = this.marked || input.method_74240() || this.value.isEmpty() ? "" : this.value.substring(0, this.value.length() - 1);
+         this.marked = false;
+      } else if (key == 262 || key == 263 || key == 268 || key == 269) this.marked = false;
+      else if (input.method_74241()) this.marked = !this.value.isEmpty();
       else if (input.method_74243()) this.type(class_310.method_1551().field_1774.method_1460());
       return true;
    }
@@ -47,6 +54,10 @@ final class InputScreen extends ThemedScreen {
    }
 
    private void type(String text) {
+      if (this.marked && !text.isEmpty() && printable(text.charAt(0))) {
+         this.value = "";
+         this.marked = false;
+      }
       for (char c : text.toCharArray()) if (printable(c) && this.value.length() < this.longest) this.value += c;
    }
 
@@ -58,7 +69,12 @@ final class InputScreen extends ThemedScreen {
       Ui.fill(this.ctx, this.look.window, x, y, w, h, this.radius);
       int at = this.paragraph(this.title, x + 12, y + 11, room, this.t * 1.15F, this.look.window.ink()) + 2;
       if (help > 0) at = this.paragraph(this.help, x + 12, at, room, this.t * 0.92F, this.look.window.dim()) + 4;
-      this.field(this.value, Lang.t("hier tippen", "type here"), true, x + 12, at, room, 22);
+      this.field(this.value, Lang.t("hier tippen", "type here"), !this.marked, x + 12, at, room, 22);
+      if (this.marked) {
+         int width = Ui.width(this.value, this.t);
+         Ui.box(this.ctx, x + 18, at + 5, Math.min(room - 12, width + 4), 12, 2, this.look.accent());
+         Ui.line(this.ctx, this.value, x + 20, at + 11, room - 16, this.t, Ui.onColor(this.look.accent()), 0);
+      }
       if (this.strongButton(Lang.t("Fertig", "Done"), x + w - 12 - 90, y + h - 30, 90, 20)) this.finish();
       else if (this.plainButton(Lang.t("Abbrechen", "Cancel"), x + 12, y + h - 30, 90, 20)) this.method_25419();
    }

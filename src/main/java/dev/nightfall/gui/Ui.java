@@ -42,6 +42,15 @@ public final class Ui {
       return light(rgb) > 0.5 ? 0xFF140C08 : 0xFFFFFFFF;
    }
 
+   /** Diese Schriftfarbe bekommt beim Zeichnen einen Rand. Gemerkt wird das in der Deckkraft, sehen kann man den Unterschied nicht. */
+   static int edged(int color) {
+      return 0xFE000000 | color & 0xFFFFFF;
+   }
+
+   static boolean isEdged(int color) {
+      return color >>> 24 == 0xFE;
+   }
+
    // ---------------------------------------------------------------- Schrift
 
    static int width(String value, float scale) {
@@ -59,7 +68,20 @@ public final class Ui {
       try {
          matrices.translate(x, y);
          matrices.scale(scale, scale);
-         ctx.method_51439(class_310.method_1551().field_1772, MenuTheme.text(value, gui().menuFont()), 0, 0, color, shadow);
+         var font = class_310.method_1551().field_1772;
+         var text = MenuTheme.text(value, gui().menuFont());
+         if (isEdged(color)) {
+            int edge = light(color) > 0.5 ? 0xFF0E0A08 : 0xFFFFF8EA;
+            for (int i = 0; i < 9; i++) {
+               if (i == 4) continue;
+               matrices.pushMatrix();
+               matrices.translate((i % 3 - 1) * 0.8F, (i / 3 - 1) * 0.8F);
+               ctx.method_51439(font, text, 0, 0, edge, false);
+               matrices.popMatrix();
+            }
+            shadow = false;
+         }
+         ctx.method_51439(font, text, 0, 0, color, shadow);
       } finally {
          matrices.popMatrix();
       }

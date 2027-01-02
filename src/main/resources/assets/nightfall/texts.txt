@@ -1690,3 +1690,9 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 >Zwei unabhängige Datenquellen stimmen überein ¦ Zwei Hinweise passen zusammen ¦ Two hints fit together
 >Nur eine unabhängige Datenquelle verfügbar ¦ Es gibt nur einen Hinweis ¦ There is only one hint
 >Prüfung unvollständig: ¦ Nicht ganz geprüft: ¦ Not fully checked:
+
+# --- Freecam und Menue, nachgetragen
+Stopp bei Schaden ¦ Aufhören, wenn ich getroffen werde ¦ Stop when I get hit ¦ Bringt dich sofort zu deinem Körper zurück, sobald du Schaden bekommst. ¦ Brings you straight back to your body as soon as you take damage.
+Freecam-Anzeige ¦ Anzeigen, dass Freecam an ist ¦ Show that freecam is on
+Kamera-Sensitivitaet ¦ Maus-Geschwindigkeit der Kamera ¦ Mouse speed of the camera
+Eigene Blöcke und Items ¦ = ¦ Own blocks and items

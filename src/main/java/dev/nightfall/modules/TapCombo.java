@@ -94,6 +94,16 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private Cell lookedCell;
    private class_3965 lookedHit;
    private int lastHurt = -100;
+   /** Aufladung des Schlags, so wie der Server sie zaehlt. */
+   private net.minecraft.class_1792 lastItem;
+   private int lastTicks;
+   private int behind;
+   private int rested;
+   /** Nach einem Sprint-Schlag haelt mich der Server fuer langsam, bis ich einmal kurz nicht gesprintet bin. */
+   private boolean resprint;
+   private int resprintTicks;
+   /** Der Klick, mit dem es losging, war ein ganz normaler Schlag. */
+   private boolean normalHit;
    private int calm = 100;
    /** Fliegt er nach einem Schlag gar nicht hoch, rechnet die Kombi nicht mehr damit. */
    private int liftCheck = -1;
@@ -118,7 +128,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
             class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : throughWeb();
             if (aimed == null) aimed = SilentAim.pick();
             if (!(aimed instanceof class_1309 living)) return false;
-            for (TapCombo combo : ALL) if (combo.isEnabled() && combo.onHit.get() && combo.start(living, Start.HIT)) return true;
+            for (TapCombo combo : ALL) if (combo.isEnabled() && combo.onHit.get() && combo.start(living, Start.HIT)) return !combo.normalHit;
             return false;
          });
       }
@@ -225,6 +235,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.weaponSlot = this.weaponSlot();
       this.ticks = 0;
       this.started = -1;
+      this.normalHit = false;
       this.liftFails = 0;
       this.liftCheck = -1;
       this.airHit = "keiner";
@@ -237,10 +248,18 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          this.brain.tracker().motion(living.method_23317() - living.field_6014, living.method_23318() - living.field_6036, living.method_23321() - living.field_5969);
          if (how != Start.KEY) {
             if (mc.field_1765 instanceof class_3966 hit && hit.method_17782() == living) this.brain.aimedAtEnemy();
-            // Geht gerade nichts Gutes, bleibt es beim normalen Schlag.
+            this.normalHit = false;
             if (!this.brain.promising(view)) {
-               this.target = null;
-               return false;
+               if (how == Start.BOT) {
+                  this.target = null;
+                  return false;
+               }
+               // Gerade geht nichts Gutes: Der Klick bleibt ein normaler Schlag, und die Kombi wartet auf den richtigen Moment.
+               this.normalHit = true;
+               if (mc.field_1765 instanceof class_3966 hit && hit.method_17782() == living) {
+                  boolean full = this.brain.struck();
+                  if (full && me.method_5624()) this.resprint = true;
+               }
             }
          }
       }
@@ -319,6 +338,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    public void onTick() {
       class_746 me = mc.field_1724;
       if (me == null || mc.field_1687 == null || mc.field_1761 == null) return;
+      this.watchHand(me);
       boolean down = mc.field_1755 == null && this.key.get() >= 32 && Keys.down(mc.method_22683().method_4490(), this.key.get());
       if (down && !this.keyDown) this.startByKey();
       this.keyDown = down;
@@ -359,13 +379,37 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return;
       }
       if (this.walk.get()) {
-         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay);
+         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay && !this.resprint);
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {
          this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : Lang.t("Abgebrochen, keine gute Stelle mehr"));
       } else if (count(class_1802.field_8301) == 0 && view.crystals.isEmpty() && this.brain.idle() > 10) {
          this.stop(Lang.t("Keine End-Kristalle mehr"));
+      }
+   }
+
+   /**
+    * Zaehlt mit, wie weit mein Schlag auf dem Server aufgeladen ist. Mein Bild ist dabei etwas voraus: nach einem Wechsel zwei
+    * Ticks, nach einem Schlag einen. Und im ersten Moment nach dem Wechsel zeigt es noch das Tempo der alten Waffe.
+    */
+   private void watchHand(class_746 me) {
+      net.minecraft.class_1792 item = me.method_6047().method_7909();
+      int now = ((dev.nightfall.mixin.AttackTicksAccessor)me).nightfall$attackTicks();
+      if (item != this.lastItem) this.behind = 2;
+      else if (now < this.lastTicks) this.behind = 1;
+      this.lastItem = item;
+      this.lastTicks = now;
+      this.rested = now - this.behind;
+      if (!this.resprint) {
+         this.resprintTicks = 0;
+      } else if (!me.method_5624()) {
+         this.resprint = false;
+      } else if (++this.resprintTicks > 2) {
+         // Ein anderes Modul laesst mich dauernd sprinten: Dann erfaehrt es der Server so.
+         me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12985));
+         me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12981));
+         this.resprint = false;
       }
    }
 
@@ -403,6 +447,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       shape.eye = e.method_5751();
       shape.firm = this.liftFails >= 2 ? 1.0 : CombatUtil.firmness(e);
       shape.blastFirm = Math.min(1.0, 0.15 * CombatUtil.enchantment(e, class_1893.field_9107));
+      double yaw = Math.toRadians(e.method_36454());
+      shape.dashX = e.method_5624() ? -Math.sin(yaw) * 0.2 : 0.0;
+      shape.dashZ = e.method_5624() ? Math.cos(yaw) * 0.2 : 0.0;
       this.brain.tracker().kind(e instanceof class_1657, view.enemyPing);
       class_243 at = e.method_43389().method_60933();
       // Hat der Server noch keine Position geschickt, zaehlt die im Bild.
@@ -462,15 +509,21 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       }
       v.obsidian = count(class_1802.field_8281);
       v.crystalCount = count(class_1802.field_8301);
-      v.charge = me.method_7261(0.5F);
-      v.chargeTicks = (int)Math.ceil(Math.max(0.0, (0.92 - v.charge) * me.method_7279()));
       boolean mayRun = me.method_7344().method_7586() > 6 && !me.method_6115() && !me.method_6059(class_1294.field_5919);
-      v.sprintIn = me.method_5624() ? 0 : mayRun && this.walk.get() ? 2 : 99;
+      v.sprintIn = me.method_5624() && !this.resprint ? 0 : mayRun && this.walk.get() ? this.resprint ? 3 : 2 : 99;
       class_1799 first = InvUtil.hotbarStack(this.weaponSlot);
       v.weaponDamage = CombatUtil.weaponDamage(first);
       v.weaponPush = first.method_7960() ? 0 : CombatUtil.level(first, class_1893.field_9121);
       int axeSlot = this.axeSlot();
       v.hasAxe = axeSlot >= 0;
+      v.onlyAxe = axeSlot == this.weaponSlot;
+      v.weaponPeriod = CombatUtil.attackPeriod(first);
+      v.axePeriod = CombatUtil.attackPeriod(InvUtil.hotbarStack(axeSlot >= 0 ? axeSlot : this.weaponSlot));
+      int slot = InvUtil.selected();
+      class_1799 inHand = InvUtil.hotbarStack(slot);
+      v.held = slot == this.weaponSlot ? Item.WEAPON : slot == axeSlot ? Item.AXE : inHand.method_31574(class_1802.field_8281) ? Item.OBSIDIAN : inHand.method_31574(class_1802.field_8301) ? Item.CRYSTAL : null;
+      // Im echten Netz kommen Pakete auch einmal einen Tick spaeter an.
+      v.rested = this.rested - (v.ping > 0 ? 1 : 0);
       v.axeDamage = CombatUtil.weaponDamage(InvUtil.hotbarStack(axeSlot >= 0 ? axeSlot : this.weaponSlot));
       v.shield = this.target.method_6039() && facing(this.target, me);
       // Werde ich getroffen oder rennt er, zaehlt jeder Tick.
@@ -649,6 +702,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          me.method_5728(true);
       } else {
          Aim.attack(this.target);
+         if (sprint) this.resprint = true;
       }
       if (ground) {
          this.liftCheck = 0;

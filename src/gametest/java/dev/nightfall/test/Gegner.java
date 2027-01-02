@@ -238,7 +238,8 @@ final class Gegner extends class_3222 {
          }
          if (this.jumps && this.ground) this.vy = 0.42;
       }
-      double speed = this.ground ? 0.127 : 0.026, drag = this.ground ? 0.546 : 0.91;
+      boolean stood = this.method_24828();
+      double from = this.method_23318(), speed = this.ground ? 0.127 : 0.026, drag = this.ground ? 0.546 : 0.91;
       this.vx += px * speed;
       this.vz += pz * speed;
       boolean web = TestHilfe.web(this);
@@ -252,6 +253,8 @@ final class Gegner extends class_3222 {
       }
       if (this.field_5976) this.vx = this.vz = 0.0;
       if (web) this.vx = this.vy = this.vz = 0.0;
+      // Hebt er ab, haelt der Server das bei jedem Spieler fuer einen Sprung und merkt sich dessen Tempo.
+      if (stood && !this.ground && this.method_23318() > from + 1.0E-6) this.method_6043();
       this.method_24830(this.ground);
       this.vy = (this.vy - 0.08) * 0.98;
       this.vx *= drag;

@@ -16,6 +16,17 @@ public final class Body {
    public double firm;
    /** Widerstand gegen Explosions-Rueckstoss durch Explosionsschutz. */
    public double blastFirm;
+   /**
+    * Was der Server ueber einen echten Spieler denkt. Er rechnet dessen Tempo selbst mit, kennt aber nur Stoesse und
+    * Spruenge, nicht das Laufen. Trifft ein Schlag, geht es von diesem Tempo aus weiter.
+    */
+   public double sx;
+   public double sy = -0.0784;
+   public double sz;
+   public boolean stands = true;
+   /** Anlauf, den ihm der Server beim Abheben dazurechnet, wenn er gerade sprintet. */
+   public double dashX;
+   public double dashZ;
 
    public Body at(double x, double y, double z) {
       this.x = x;
@@ -38,6 +49,12 @@ public final class Body {
       b.eye = this.eye;
       b.firm = this.firm;
       b.blastFirm = this.blastFirm;
+      b.sx = this.sx;
+      b.sy = this.sy;
+      b.sz = this.sz;
+      b.stands = this.stands;
+      b.dashX = this.dashX;
+      b.dashZ = this.dashZ;
       return b;
    }
 

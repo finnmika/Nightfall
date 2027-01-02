@@ -33,6 +33,7 @@ public final class BlockTexture {
    private final List<Layer> layers = new ArrayList<>();
    /** Durchschnittsfarbe, damit Schrift darauf lesbar bleibt. */
    private int average = 0xFF808080;
+   private double contrast;
    /** Laesst der Block etwas durch, zum Beispiel Glas oder Blumen? */
    private boolean seeThrough;
 
@@ -48,6 +49,11 @@ public final class BlockTexture {
    public static BlockTexture of(String id, boolean top) {
       if (id == null || id.isBlank()) return null;
       return CACHE.computeIfAbsent(id + (top ? "^" : ""), key -> load(id, top));
+   }
+
+   /** Wie unruhig das Muster ist, 0 bis 1. Auf TNT oder Glas braucht Schrift einen Rand. */
+   public double contrast() {
+      return this.contrast;
    }
 
    public int average() {
@@ -112,7 +118,7 @@ public final class BlockTexture {
    }
 
    private void measure(class_310 mc) throws java.io.IOException {
-      double red = 0.0, green = 0.0, blue = 0.0, solid = 0.0, all = 0.0;
+      double red = 0.0, green = 0.0, blue = 0.0, solid = 0.0, all = 0.0, lights = 0.0, squares = 0.0;
       for (int i = 0; i < this.files.size(); i++) {
          class_2960 file = this.files.get(i);
          var found = mc.method_1478().method_14486(class_2960.method_60655(file.method_12836(), "textures/" + file.method_12832() + ".png"));
@@ -124,8 +130,13 @@ public final class BlockTexture {
                int c = image.method_61940(x, y);
                double a = (c >>> 24) / 255.0;
                if (i > 0 && a < 0.5) continue;
-               if (i == 0) all++;
-               solid += i == 0 ? a : 0.0;
+               if (i == 0) {
+                  double light = Ui.light(multiply(c, tint));
+                  all++;
+                  solid += a;
+                  lights += a * light;
+                  squares += a * light * light;
+               }
                red += a * (c >> 16 & 255) * (tint >> 16 & 255) / 255.0;
                green += a * (c >> 8 & 255) * (tint >> 8 & 255) / 255.0;
                blue += a * (c & 255) * (tint & 255) / 255.0;
@@ -134,6 +145,7 @@ public final class BlockTexture {
          if (i == 0) this.seeThrough = all > 0.0 && solid / all < 0.98;
       }
       double weight = Math.max(1.0, solid);
+      this.contrast = Math.sqrt(Math.max(0.0, squares / weight - lights / weight * lights / weight));
       this.average = 0xFF000000 | clamp(red / weight) << 16 | clamp(green / weight) << 8 | clamp(blue / weight);
    }
 

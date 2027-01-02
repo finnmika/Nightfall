@@ -125,6 +125,22 @@ public final class KombiTest implements FabricClientGameTest {
          if (i == 1) context.runOnClient(mc -> mc.field_1724.method_6043());
          if (i == 6) world.getServer().runOnServer(server -> foe.method_7324(server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null)));
       });
+      // Und vom Boden aus: einmal ohne, einmal mit Sprint. Danach in der Luft gleich noch ein Kristall.
+      for (boolean sprint : new boolean[]{false, true}) {
+         world.getServer().runOnServer(server -> foe.place(8.5, -60.0, 4.0));
+         server(world, "tp " + me + " 8.5 -60 1.5 0 10");
+         server(world, "setblock 8 -60 -2 minecraft:obsidian");
+         server(world, "summon minecraft:end_crystal 8.5 -59 -1.5");
+         context.waitTicks(25);
+         this.mitschreiben(world, foe, sprint ? "Sprint-Schlag vom Boden" : "Schlag vom Boden", 24, i -> {
+            if (i == 1) world.getServer().runOnServer(server -> {
+               foe.method_5728(sprint);
+               foe.method_7324(server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null));
+               foe.method_5728(false);
+            });
+            if (i == 5) server(world, "damage @e[type=minecraft:end_crystal,limit=1] 1 minecraft:generic");
+         });
+      }
       world.getServer().runOnServer(server -> foe.place(20.5, -60.0, 20.5));
       server(world, "tp " + me + " 8.5 -60 1.5 0 10");
       server(world, "setblock 8 -60 4 minecraft:obsidian");
