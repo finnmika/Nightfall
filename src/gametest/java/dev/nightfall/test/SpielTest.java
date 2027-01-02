@@ -139,14 +139,14 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 8.5 -60 8.5 0 8");
 
          // ObsidianBox, wenn Stellen nicht erreichbar sind: zu weit weg, dann Gegner auf einem Podest.
-         for (int run = 0; run < 11; run++) {
+         for (int run = 0; run < 13; run++) {
             SETZEN.clear();
             set(ObiTrapBot.class, "Wenn ein Block nicht geht", run == 2 ? "Nur hüpfen" : "Hüpfen und hinlaufen");
             server(world, "kill @e[type=minecraft:zombie]");
             server(world, "fill 5 -60 10 14 -53 16 minecraft:air");
             if (run == 1 || run == 2) server(world, "fill 9 -60 13 9 -59 13 minecraft:bedrock");
             server(world, "summon minecraft:zombie " + (run == 5 ? "10.0 " : "9.5 ") + (run == 1 || run == 2 ? "-58" : "-60") + (run == 5 ? " 14.0" : " 13.5") + " {NoAI:1b}");
-            server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10", "9.5 -60 11.8 0 10", "9.5 -60 12.1 0 10", "8.2 -60 12.2 -45 10", "9.5 -60 11.5 0 10", "9.5 -60 12.3 0 10"}[run]);
+            server(world, "tp @a " + new String[]{"9.5 -60 6.5 0 10", "9.5 -60 9.5 0 10", "9.5 -60 9.5 0 10", "6.5 -60 10.5 -45 10", "9.5 -60 12.5 0 10", "9.5 -60 10.5 0 10", "9.5 -60 11.8 0 10", "9.5 -60 12.1 0 10", "8.2 -60 12.2 -45 10", "9.5 -60 11.5 0 10", "9.5 -60 12.3 0 10", "8.8 -60 12.8 -45 10", "8.5 -60 12.5 -45 10"}[run]);
             context.waitTicks(10);
             server(world, "clear @a");
             server(world, "give @a minecraft:obsidian 64");
@@ -177,60 +177,12 @@ public final class SpielTest implements FabricClientGameTest {
                }
                return gaps + " Luecken, " + walls + " von 9 Waenden, Spieler z " + Math.round(mc.field_1724.method_23321() * 10) / 10.0 + (mc.field_1687.method_8320(mc.field_1724.method_24515().method_10086(2)).method_26215() ? ", ich bin FREI" : ", ich bin MIT DRIN");
             });
-            say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken", "Abstand 1.7, ich halb im Wandplatz", "Abstand 1.4, ich im Wandplatz", "schraeg 1.8", "Abstand 2.0", "Abstand 1.2"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
+            say("  Box " + new String[]{"zu weit weg", "auf Podest", "auf Podest, nur huepfen", "schraeg", "ich direkt daneben", "Gegner auf 4 Bloecken", "Abstand 1.7, ich halb im Wandplatz", "Abstand 1.4, ich im Wandplatz", "schraeg 1.8", "Abstand 2.0", "Abstand 1.2", "1 Block schraeg, ganz nah", "1 Block schraeg"}[run] + ": " + result + ", " + needed + " Ticks, Spruenge "
                + ModuleManager.get(ObiTrapBot.class).jumps + ", Lauf-Ticks " + ModuleManager.get(ObiTrapBot.class).steps);
             for (String line : java.util.List.copyOf(SETZEN)) say("  Box gesetzt: " + line);
             SETZEN.clear();
             disable(ObiTrapBot.class);
          }
-         // Silent Aim: Box, D-Tap und Triple-Tap laufen, das Bild darf sich dabei nicht bewegen.
-         enable(dev.nightfall.modules.SilentAim.class);
-         for (int run = 0; run < 3; run++) {
-            Class<? extends Module> type = run == 0 ? ObiTrapBot.class : run == 1 ? DTap.class : TripleTap.class;
-            SETZEN.clear();
-            server(world, "gamerule mob_griefing false");
-            server(world, "kill @e[type=!minecraft:player]");
-            server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
-            server(world, "fill 2 -61 5 16 -61 20 minecraft:bedrock");
-            server(world, "clear @a");
-            server(world, "give @a minecraft:diamond_sword");
-            server(world, "give @a minecraft:obsidian 64");
-            server(world, "give @a minecraft:end_crystal 64");
-            server(world, "give @a minecraft:cobweb 16");
-            server(world, "give @a minecraft:netherite_axe");
-            server(world, "effect give @a minecraft:resistance 1000 4");
-            server(world, "summon minecraft:zombie 9.5 -60 " + (run == 0 ? "13.5 {NoAI:1b}" : "13.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}"));
-            server(world, "tp @a 9.5 -60 10.5 0 12");
-            context.waitTicks(30);
-            enable(type);
-            if (run > 0) {
-               set(type, "Auch Monster", true);
-               set(type, "Höchster Schaden an mir pro Kristall (Herzen)", 20); set(type, "So viele Herzen behalte ich", 0.5);
-            }
-            context.runOnClient(mc -> {
-               if (type == ObiTrapBot.class) {
-                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642) mc.field_1761.method_2918(mc.field_1724, entity);
-               }
-            });
-            if (run > 0) context.getInput().pressKey(options -> options.field_1886);
-            double[] most = new double[2];
-            for (int i = 0; i < 110; i++) {
-               context.waitTick();
-               context.runOnClient(mc -> {
-                  var cam = mc.field_1773.method_19418();
-                  double a = Math.abs(net.minecraft.class_3532.method_15393(cam.method_19330())) , b = Math.abs(cam.method_19329() - 12.0F);
-                  most[0] = Math.max(most[0], Math.max(a, b));
-                  most[1] = Math.max(most[1], Math.max(Math.abs(net.minecraft.class_3532.method_15393(mc.field_1724.method_36454())), Math.abs(mc.field_1724.method_36455() - 12.0F)));
-               });
-               if (i == 12 && run == 0) shot("silentaim");
-            }
-            String end = context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, "Spieler schaut am Ende %.2f / %.2f", mc.field_1724.method_36454(), mc.field_1724.method_36455()));
-            say(String.format(java.util.Locale.ROOT, "SilentAim %s: Bild hat sich hoechstens %.2f Grad bewegt, Spieler %.1f Grad, %d mal gesetzt, %s", type.getSimpleName(), most[0], most[1], SETZEN.size(), end));
-            for (String line : java.util.List.copyOf(SETZEN)) if (!line.contains("Spieler daneben 0.0")) say("  SilentAim ungenau: " + line);
-            SETZEN.clear();
-            disable(type);
-         }
-         disable(dev.nightfall.modules.SilentAim.class);
          // Volle Hotbar, Obsidian und Cobwebs liegen nur im Inventar: Client und Server muessen danach dasselbe sehen.
          for (int run = 0; run < 2; run++) {
             server(world, "kill @e[type=!minecraft:player]");
@@ -257,33 +209,76 @@ public final class SpielTest implements FabricClientGameTest {
             disable(ObiTrapBot.class);
          }
 
-         // Klick, waehrend ich auf den Boden schaue oder dem Gegner den Ruecken zudrehe.
-         String[][] clicks = {{"aus, Blick auf den Boden", "0 85", "12.9"}, {"an, Blick auf den Boden", "0 85", "12.9"}, {"an, Ruecken zum Gegner", "180 10", "12.9"}, {"an, im Sprung zur Seite geschaut", "90 60", "12.9"}, {"an, Gegner 5 Bloecke weg", "0 85", "15.8"}};
-         for (int run = 0; run < clicks.length; run++) {
+         // Silent Aim: nur beim Zuspringen, im Fall und mit Elytra. Bild und Flugbahn muessen dieselben bleiben.
+         String[] silent = {"aus, im Sprung auf ihn zu", "an, im Sprung auf ihn zu", "an, am Boden", "an, im Sprung von ihm weg", "an, gesprungen aber daneben geschaut", "an, zu frueh geklickt", "an, Fall mit Mace", "an, Elytra und Mace", "Mace Assist, Fall", "an, zweiter Klick im selben Sprung"};
+         double[][] ways = new double[silent.length][];
+         for (int run = 0; run < silent.length; run++) {
+            boolean fall = run == 6 || run == 8, fly = run == 7;
             server(world, "kill @e[type=!minecraft:player]");
+            server(world, "fill 2 -60 -12 16 -30 20 minecraft:air");
+            server(world, "fill 2 -61 -12 16 -61 20 minecraft:stone");
             server(world, "clear @a");
-            server(world, "give @a minecraft:diamond_sword");
-            server(world, "summon minecraft:zombie 9.5 -60 " + clicks[run][2] + " {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
-            server(world, "tp @a 9.5 -60 10.5 " + clicks[run][1]);
+            server(world, "effect give @a minecraft:resistance 1000 4");
+            server(world, "item replace entity @a hotbar.0 with minecraft:" + (fall || fly ? "mace" : "diamond_sword"));
+            if (fly) server(world, "item replace entity @a armor.chest with minecraft:elytra");
+            context.runOnClient(mc -> dev.nightfall.util.InvUtil.select(0));
+            server(world, "summon minecraft:zombie 9.5 -60 13.5 {NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}");
+            // Blick auf den Boden, zur Seite oder geradeaus: nie auf den Gegner.
+            String from = run == 3 ? "9.5 -60 11.7 180 80" : run == 4 ? "9.5 -60 11.2 100 60" : run == 5 ? "9.5 -60 8.6 0 85" : fall ? "10.3 -60 13.5 90 0" : "9.5 -60 9.9 0 85";
+            server(world, "tp @a " + from);
+            context.waitTicks(25);
             if (run > 0) enable(dev.nightfall.modules.SilentAim.class);
-            context.waitTicks(30);
+            if (run == 8) { enable(MaceAssist.class); set(MaceAssist.class, "Mobs", true); }
             float before = ghostHealth();
-            if (run == 3) context.getInput().holdKeyFor(options -> options.field_1903, 4);
-            float[] start = {context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19329())};
-            context.getInput().pressKey(options -> options.field_1886);
+            java.util.List<double[]> path = new java.util.ArrayList<>();
             double[] moved = new double[2];
-            for (int i = 0; i < 14; i++) {
+            if (fall) server(world, "tp @a 10.3 -44 13.5 90 0");
+            if (fly) {
+               server(world, "tp @a 9.5 -30 -8.5 0 53");
+               context.waitTicks(4);
+               context.getInput().holdKeyFor(options -> options.field_1903, 2);
+            }
+            boolean walk = !fall && !fly && run != 2;
+            if (walk && run != 4) { context.getInput().holdKey(options -> options.field_1894); context.getInput().holdKey(options -> options.field_1867); }
+            if (walk) context.getInput().holdKeyFor(options -> options.field_1903, 2);
+            if (fall || fly) context.waitTicks(3);
+            boolean clicked = false, swapped = false;
+            float[] own = {context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1724.method_36455())};
+            int hitTick = -1;
+            for (int i = 0; i < (fly ? 70 : fall ? 40 : 16); i++) {
+               int tick = i;
+               double[] at = context.computeOnClient(mc -> new double[]{mc.field_1724.method_23317(), mc.field_1724.method_23318(), mc.field_1724.method_23321(), mc.field_1724.method_24828() ? 1 : 0, mc.field_1724.method_6128() ? 1 : 0});
+               path.add(at);
+               double away = Math.sqrt(Math.pow(at[0] - 9.5, 2) + Math.pow(at[1] + 59.0, 2) + Math.pow(at[2] - 13.5, 2));
+               if (fly && !swapped && away < 11.0) {
+                  swapped = true;
+                  server(world, "item replace entity @a armor.chest with minecraft:netherite_chestplate");
+                  // Kurz vorher schaue ich woanders hin.
+                  context.runOnClient(mc -> { mc.field_1724.method_36456(40.0F); mc.field_1724.method_36457(25.0F); });
+                  own[0] = 40.0F; own[1] = 25.0F;
+               }
+               boolean now = run == 2 ? i == 2 : fly ? swapped : fall ? run == 6 && away < 9.0 : run == 5 ? i == 2 : i == 5;
+               if (now && !clicked) { clicked = true; context.getInput().pressKey(options -> options.field_1886); }
+               if (run == 9 && i == 8) context.getInput().pressKey(options -> options.field_1886);
+               context.waitTick();
                context.runOnClient(mc -> {
                   var cam = mc.field_1773.method_19418();
-                  moved[0] = Math.max(moved[0], Math.max(Math.abs(net.minecraft.class_3532.method_15393(cam.method_19330() - start[0])), Math.abs(cam.method_19329() - start[1])));
-                  moved[1] = Math.max(moved[1], Math.abs(net.minecraft.class_3532.method_15393(mc.field_1724.method_36454() - start[0])) + Math.abs(mc.field_1724.method_36455() - start[1]));
+                  moved[0] = Math.max(moved[0], Math.max(Math.abs(net.minecraft.class_3532.method_15393(cam.method_19330() - own[0])), Math.abs(cam.method_19329() - own[1])));
+                  moved[1] = Math.max(moved[1], Math.max(Math.abs(net.minecraft.class_3532.method_15393(mc.field_1724.method_36454() - own[0])), Math.abs(mc.field_1724.method_36455() - own[1])));
                });
-               context.waitTick();
+               if (hitTick < 0 && ghostHealth() < before - 0.5F) hitTick = tick;
             }
-            String end = context.computeOnClient(mc -> String.format(java.util.Locale.ROOT, "%.1f / %.1f", mc.field_1724.method_36454(), mc.field_1724.method_36455()));
-            say(String.format(java.util.Locale.ROOT, "SilentAim Schlag %s: Leben %.1f -> %.1f, Bild bewegt %.2f Grad, Spieler %.1f Grad, am Ende %s", clicks[run][0], before, ghostHealth(), moved[0], moved[1], end));
+            context.getInput().releaseKey(options -> options.field_1894);
+            context.getInput().releaseKey(options -> options.field_1867);
+            context.waitTicks(5);
+            ways[run] = new double[]{path.get(Math.min(15, path.size() - 1))[0], path.get(Math.min(15, path.size() - 1))[2]};
+            String where = run == 1 ? String.format(java.util.Locale.ROOT, ", Landepunkt neben dem ohne Silent Aim %.2f Bloecke", Math.hypot(ways[1][0] - ways[0][0], ways[1][1] - ways[0][1])) : "";
+            say(String.format(java.util.Locale.ROOT, "SilentAim %s: Schaden %.1f ab Tick %d, Bild bewegt %.2f Grad, Blick zwischen den Ticks %.2f Grad%s", silent[run], before - ghostHealth(), hitTick, moved[0], moved[1], where));
+            if (fly) { StringBuilder way = new StringBuilder(); for (int i = 0; i < path.size(); i += 4) way.append(String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f%s ", path.get(i)[0], path.get(i)[1] + 60.0, path.get(i)[2], path.get(i)[4] > 0 ? "G" : "")); say("  Elytra-Weg: " + way); }
+            disable(dev.nightfall.modules.SilentAim.class);
+            if (run == 8) disable(MaceAssist.class);
          }
-         disable(dev.nightfall.modules.SilentAim.class);
+         server(world, "effect clear @a");
          server(world, "clear @a");
          server(world, "give @a minecraft:obsidian 64");
 
@@ -772,6 +767,26 @@ public final class SpielTest implements FabricClientGameTest {
          context.waitTicks(40);
          say("Cluster-ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.ClusterEsp.class).info()));
          shot("cluster");
+         // Spawner: drei nebeneinander, einer allein, einer leer und einer hinter Stein.
+         server(world, "setblock 10 -45 52 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:zombie\"}},SpawnCount:0s}");
+         server(world, "setblock 11 -45 52 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:skeleton\"}},SpawnCount:0s}");
+         server(world, "setblock 11 -44 52 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:skeleton\"}},SpawnCount:0s}");
+         server(world, "setblock 15 -45 53 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:blaze\"}},SpawnCount:0s}");
+         server(world, "setblock 6 -45 53 minecraft:spawner");
+         server(world, "fill 8 -46 56 13 -43 56 minecraft:stone");
+         server(world, "setblock 10 -45 58 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:spider\"}},SpawnCount:0s}");
+         disable(dev.nightfall.modules.ClusterEsp.class);
+         enable(dev.nightfall.modules.SpawnerEsp.class);
+         set(dev.nightfall.modules.SpawnerEsp.class, "Spawner in Chunk-Ecken ignorieren", false);
+         server(world, "tp @a 11.0 -45 46.5 0 12");
+         context.waitTicks(40);
+         say("Spawner-ESP: " + context.computeOnClient(mc -> ModuleManager.get(dev.nightfall.modules.SpawnerEsp.class).info()));
+         shot("spawneresp");
+         set(dev.nightfall.modules.SpawnerEsp.class, "Info-Schild", "Immer");
+         context.waitTicks(5);
+         shot("spawneresp-schilder");
+         disable(dev.nightfall.modules.SpawnerEsp.class);
+         server(world, "fill 5 -46 52 16 -43 58 minecraft:air");
          disable(dev.nightfall.modules.ClusterEsp.class);
          disable(BaseFinder.class);
          server(world, "kill @e[type=!minecraft:player]");
@@ -811,10 +826,6 @@ public final class SpielTest implements FabricClientGameTest {
             enable(dev.nightfall.modules.AutoPvp.class);
             set(dev.nightfall.modules.AutoPvp.class, "Auch Monster bekämpfen", true);
             set(dev.nightfall.modules.AutoPvp.class, "Kristall-Kombis", run == 6 ? "D-Tap" : run == 7 ? "Triple-Tap" : "Aus");
-            if (run == 6 || run == 7) for (Class<? extends Module> type : java.util.List.of(DTap.class, TripleTap.class)) {
-               set(type, "Höchster Schaden an mir pro Kristall (Herzen)", 20);
-               set(type, "So viele Herzen behalte ich", 0.5);
-            }
             context.runOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class); bot.hits = bot.crits = bot.smashes = bot.combos = bot.pearls = bot.eaten = 0; });
             if (run == 5) server(world, "damage @p 14 minecraft:magic");
             String steady = tank.replace("base:400.0}", "base:400.0},{id:\"minecraft:knockback_resistance\",base:1.0}");

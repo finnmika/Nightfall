@@ -228,17 +228,23 @@ public class MaceAssist extends Module {
       }
 
       boolean free = this.withoutLooking.get();
-      class_1309 target = free ? this.findTargetAround(me) : this.findFallingTarget(me);
+      // Mit Silent Aim bleibt der Blick, wo er ist. Nur fuer den Schlag selbst geht er kurz zum Ziel.
+      boolean silent = !free && SilentAim.on();
+      class_1309 target = free || silent ? this.findTargetAround(me) : this.findFallingTarget(me);
       if (target == null) return;
 
       // Ohne Hinsehen bleibt die eigene Blickrichtung unberuehrt.
-      if (!free) this.aimAt(target, me);
+      if (!free && !silent) this.aimAt(target, me);
 
       if (fall >= this.maceSwapHeight.get()) {
          this.switchToMace(me);
       }
       this.estimate = smashDamage(fall);
 
+      if (silent) {
+         if (this.autoAttack.get() && me.method_6047().method_31574(class_1802.field_49814)) SilentAim.strike(target, this.range.get());
+         return;
+      }
       if (free) {
          if (this.autoAttack.get() && this.hitPause <= 0
             && reachTo(me, target) <= this.range.get()

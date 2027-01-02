@@ -9,9 +9,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Denkt fuer D-Tap und Triple-Tap voraus. Jeden Tick werden alle sinnvollen Ablaeufe durchgespielt: erst schlagen, erst
- * Obsidian, gleich zuenden oder noch warten, bis der Gegner richtig steht. Gemacht wird der erste Schritt des besten
- * Ablaufs. Was mir selbst zu viel Schaden macht, kommt gar nicht erst in die Auswahl.
+ * Denkt fuer D-Tap und Triple-Tap voraus. Die Reihenfolge steht fest: Bei Triple-Tap ein Kristall, dann ein Schlag, dann
+ * zwei Kristalle direkt hintereinander; bei D-Tap zwei Kristalle auf demselben Obsidian. Wann und wo das passiert, wird
+ * jeden Tick neu durchgespielt. Gemacht wird der erste Schritt des besten Ablaufs. Schaden an mir selbst haelt die Kombi
+ * nie auf; bei gleich guten Plaetzen nimmt sie nur den, der mich weniger kostet.
  */
 public final class TapBrain {
    public enum Item { WEAPON, AXE, OBSIDIAN, CRYSTAL }
@@ -43,10 +44,6 @@ public final class TapBrain {
    /** Was die Kombi darf. */
    public static final class Rules {
       public int pops = 3;
-      /** So viel Leben muss mir nach jedem eigenen Kristall sicher bleiben. */
-      public double keep = 6.0;
-      /** Mehr Schaden darf mir ein eigener Kristall nie machen. */
-      public double most = 5.0;
       public double hitReach = 3.0;
       public double buildReach = 4.5;
       public double igniteReach = 3.0;
@@ -56,8 +53,12 @@ public final class TapBrain {
       public boolean airHit = true;
       /** 0 beste Stelle, 1 rechts, 2 links, 3 hinter dem Gegner. */
       public int side;
-      /** Nach dem ersten Kristall lieber auf einem anderen Block weitermachen. */
+      /** Nach dem Schlag geht es auf einem zweiten Block weiter. false: Ein Obsidian reicht fuer alles. */
       public boolean secondBase = true;
+      /** So viele Kristalle kommen, bevor der Gegner wieder geschlagen wird. Triple-Tap: erst einer. */
+      public int opening = 1;
+      /** Und so viele direkt hintereinander nach jedem weiteren Schlag. */
+      public int pair = 2;
       public int longest = 200;
       /** false: Ich laufe selbst, die Kombi rechnet nicht damit, dass ich naeher komme. */
       public boolean walks = true;
@@ -159,8 +160,14 @@ public final class TapBrain {
       double damage;
       double self;
       double score;
+      /** Was dieser eine Kristall wert ist, ohne das, was danach noch kommt. */
+      double worth;
       /** Abzug, weil der Ablauf nur ganz knapp aufgeht. */
       double risk;
+      /** Weicht von der festen Reihenfolge ab. Das gibt es nur, wenn es anders nicht weitergeht. */
+      boolean odd;
+      /** Erst kommt noch der Kristall auf den Block, dann der Schlag. */
+      boolean putFirst;
       boolean pop;
       /** Von hier aus zuenden, weil mich die Explosion sonst zu hart trifft. */
       Spot stand;
@@ -193,28 +200,51 @@ public final class TapBrain {
    /** Fuer einen Plan, der weniger wert ist, kommt das aufgeladene Schwert nicht aus der Hand. */
    public static double LEAST = 0.0;
    /** Im Nahkampf zaehlt jeder Tick vor dem Schlag: Wer wartet, wird selbst getroffen. */
-   public static double RATIO = 3.0;
+   public static double LITTLE = 6.0;
+   public static double PAIN = 18.0;
    public static double HURRY = 1.0;
    public static boolean FIRST = true;
    /** Steht der Platz noch ausser Reichweite, kommt im Nahkampf oft ein Schlag dazwischen. */
    public static double REACHING = 0.0;
    public static double STICKY = 2.5;
-   public static double SECOND = 1.2;
+   /** Um so viel muss ein Ablauf besser sein, der aus der Reihenfolge faellt. */
+   public static double ODD = 6.0;
+   /** Ein Kristall ohne Totem kostet einen ganzen Durchgang. */
+   public static double WASTE = 5.0;
+   /** Die zwei letzten Kristalle sollen schnell hintereinander kommen. So viel kostet jeder Tick dazwischen. */
+   public static double QUICK = 0.12;
+   /** Beim zweiten Kristall ist noch nicht ganz sicher, wo er dann fliegt. Etwas Luft muss sein. */
+   public static double SURE = 1.03;
+   /** So viele Ticks Wartezeit ist es wert, wenn der zweite Kristall nicht nur in genau einem Tick passt. */
+   public static double THIN = 6.0;
+   /** So viele Ticks dauert ein neuer Durchgang, wenn der zweite Kristall nicht mehr geht. */
+   public static double ROUND = 40.0;
+   /** Mehr Schaden als noetig macht ein Totem nur sicherer. */
+   public static double EXTRA = 0.6;
    /** So oft kommt etwas im Internet einen Tick spaeter an. Ein Kristall, der nur in genau einem Tick passt, ist weniger wert. */
-   public static double SHAKE = 0.2;
+   public static double SHAKE = 0.3;
    private final Rules rules;
    private final Tracker tracker = new Tracker();
    private int time;
    private int pops;
    private int idle;
-   private int weak;
-   private int blocked;
-   private double tooHard = 999.0;
    /** Worauf ich gerade schaue und seit wie vielen Ticks. */
    private Object aim;
    private int aimTicks;
    private Option current;
    private final Set<Cell> used = new HashSet<>();
+   /** So viele Kristalle sind noch dran, bevor wieder ein Schlag kommt. */
+   private int left;
+   /** Hier ist gerade der erste von zwei Kristallen hochgegangen, gleich kommt auf demselben Block der zweite. */
+   private Cell twin;
+   /** Mein Obsidian, auf dem noch nichts gezuendet wurde. */
+   private Cell ready;
+   private int readySince;
+   private int placed;
+   /** So lange geht in der festen Reihenfolge schon nichts. */
+   private int stuck;
+   /** So lange waere ein Schlag schon dran, aber er ist nicht zu erreichen. */
+   private int missed;
    private final Map<Cell, Integer> bad = new HashMap<>();
    private final Set<Integer> gone = new HashSet<>();
    /** Kristall ist unterwegs: hier erscheint er gleich. */
@@ -233,6 +263,34 @@ public final class TapBrain {
 
    public TapBrain(Rules rules) {
       this.rules = rules;
+      this.left = rules.opening;
+   }
+
+   /** Jetzt ist erst wieder ein Schlag dran. */
+   private boolean must() {
+      return this.left <= 0;
+   }
+
+   /** So viele Kristalle sind nach einem Schlag erlaubt. */
+   private int refill() {
+      return this.ignitions == 0 ? this.rules.opening : this.rules.pair;
+   }
+
+   /** Ein Schlag ist raus: Die naechsten Kristalle duerfen kommen. */
+   private void struckNow() {
+      this.left = this.refill();
+      this.twin = null;
+      this.missed = 0;
+   }
+
+   /** Weicht dieser Schritt von der festen Reihenfolge ab? */
+   private boolean odd(Cell cell, boolean isNew, int hit) {
+      // Der zweite Kristall kommt sofort und auf denselben Block.
+      if (this.twin != null) return hit >= 0 || !cell.equals(this.twin);
+      // Nicht mehr Obsidian als noetig.
+      if (isNew) return this.ready != null || this.placed >= (this.rules.secondBase ? 2 : 1);
+      // Nach dem Schlag geht es auf dem zweiten Block weiter.
+      return this.rules.secondBase && this.used.size() == 1 && this.used.contains(cell);
    }
 
    public Tracker tracker() {
@@ -257,11 +315,6 @@ public final class TapBrain {
 
    public int time() {
       return this.time;
-   }
-
-   /** Kleinster Schaden an mir, an dem zuletzt alles gescheitert ist. 999: Daran lag es nicht. */
-   public double tooHard() {
-      return this.tooHard;
    }
 
    public int idle() {
@@ -436,9 +489,13 @@ public final class TapBrain {
       return this.sprints[from] = found;
    }
 
-   /** So lange zaehlt ein neuer Schlag noch nicht voll. */
+   /**
+    * So lange zaehlt neuer Schaden noch nicht voll. Meine eigenen Treffer kenne ich auf den Tick genau, das Bild zeigt sie
+    * spaeter. Es zaehlt nur, wenn ihn inzwischen jemand anderes getroffen hat.
+    */
    private int pause() {
-      return Math.max(0, Math.max(this.v.immune - this.v.ping - 10, 10 - this.sinceDamage));
+      int mine = 10 - this.sinceDamage, seen = this.v.immune - this.v.ping - 10;
+      return Math.max(0, this.sinceDamage < 24 && seen <= mine + 3 ? mine : Math.max(seen, mine));
    }
 
    private double need() {
@@ -463,7 +520,7 @@ public final class TapBrain {
 
    private static double value(double damage, double need, int k) {
       double part = damage / need;
-      return (part >= 1.03 ? 10.0 + Math.min(1.5, (part - 1.03) * 3.0) : 7.0 * part) - TICK * k;
+      return (part >= 1.03 ? 10.0 + Math.min(EXTRA, (part - 1.03) * 3.0) : 7.0 * part) - TICK * k;
    }
 
    private static double roughExposure(double above) {
@@ -476,24 +533,49 @@ public final class TapBrain {
       return y - 12;
    }
 
-   /** Wie lange es nach diesem Knall dauert, bis der naechste Kristall wieder richtig sitzt. */
-   private int next(Body b, int already) {
+   /** Nach so vielen Ticks sitzt auf demselben Block schon der zweite Kristall richtig. wait: bis Schaden wieder voll zaehlt. -1: gar nicht. */
+   private double second(Body b, Cell cell, int wait, double rest, double cx, double cy, double cz) {
+      int see = this.v.ping + 2, put = -1, good = -1;
+      double enough = rest * SURE;
+      for (int i = 1; i <= 18; i++) {
+         b.step(this.v.field);
+         // Steht er auf dem Block, geht dort noch kein neuer Kristall hin.
+         if (put < 0 && !b.touches(cell.x, cell.y + 1.0, cell.z, cell.x + 1.0, cell.y + 3.0, cell.z + 1.0)) put = i;
+         if (put < 0 || i < put + see || i < wait) continue;
+         double far = Math.sqrt((b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy) + (b.z - cz) * (b.z - cz));
+         boolean pops = this.v.enemyArmor.left(Armor.raw(far, Field.ceiling(b.y, b.tall, cy)), 0.0) >= enough && this.v.enemyArmor.damage(this.v.field, b, cx, cy, cz, 0.0) >= enough;
+         if (good < 0) {
+            if (pops) good = i;
+         } else {
+            // Ein Tick spaeter sitzt er auch noch: sicher. Sonst ist es knapp.
+            return pops ? good : good + THIN;
+         }
+      }
+      return good < 0 ? -1 : good + THIN;
+   }
+
+   /** Nach diesem Knall ist erst wieder ein Schlag dran. So lange dauert es, bis danach der naechste Kristall sitzen kann. */
+   private int again(Body b, int wait) {
       Armor armor = this.v.enemyArmor;
-      double ground = this.floorBelow(b);
-      // Bis der naechste volle Schlag geht und er davon oben ist.
-      int again = (int)Math.ceil(this.v.weaponPeriod * 0.9) + 6;
-      int landed = -1;
-      for (int i = 1; i <= 34; i++) {
+      double ground = this.floorBelow(b), eye = this.v.me.y + this.v.me.eye;
+      int lift = (int)Math.ceil(this.v.weaponPeriod * 0.9) + 6, hit = -1, landed = -1;
+      for (int i = 1; i <= 40; i++) {
          b.step(this.v.field);
          if (b.ground && landed < 0) landed = i;
-         if (i < 10 - already) continue;
-         double away = Math.hypot(b.x - this.v.me.x, b.z - this.v.me.z) - i * PACE;
-         if (away > 3.0) continue;
+         if (hit < 0) {
+            if (i < wait) continue;
+            double flat = Math.max(0.0, Math.hypot(b.x - this.v.me.x, b.z - this.v.me.z) - 0.3 - i * PACE), up = Math.max(0.0, b.y - eye);
+            if (flat * flat + up * up > 7.8) continue;
+            // Liegt er schon wieder am Boden, muss ihn ein voller Sprint-Schlag erst noch einmal hochwerfen.
+            if (landed > 0) return Math.max(i + 6, lift);
+            hit = i;
+            continue;
+         }
+         if (landed > 0) return Math.max(i + 6, lift);
          double above = b.y - ground;
+         if (above > 3.0) continue;
          double d = Math.sqrt(1.2 + (above - 1.0) * (above - 1.0));
-         if (armor.left(Armor.raw(d, roughExposure(above)), 0.0) >= 9.5) return i;
-         // Liegt er wieder am Boden, muss er erst noch einmal hoch.
-         if (landed > 0) return Math.max(i + 6, again);
+         if (armor.left(Armor.raw(d, roughExposure(above)), 4.0) >= 9.5) return i;
       }
       return 46;
    }
@@ -532,63 +614,110 @@ public final class TapBrain {
       return Math.max(0, Math.min(ticks, ticks - (12 - this.v.sinceHurt)));
    }
 
-   private boolean harmless(double own) {
-      return own <= this.rules.most && this.v.myHealth - own >= this.rules.keep;
-   }
-
-   /** Ein Kratzer ist egal, ein grosser Treffer muss sich wirklich lohnen. */
+   /** Nur zum Vergleichen: Der Platz, der mich weniger kostet, ist der bessere. Aufgehalten wird die Kombi davon nie. */
    private double price(double own) {
       double part = own / Math.max(1.0, this.v.myHealth);
-      return part * 1.5 + part * part * 18.0;
+      return part * 1.5 + part * part * PAIN;
+   }
+
+   /** Was ein Kristall an dieser Stelle in jedem Tick bringt. Viele Ablaeufe unterscheiden sich nur in den Schritten davor. */
+   private static final class Shots {
+      final double[] damage = new double[FAR];
+      final double[] later = new double[FAR];
+
+      Shots() {
+         java.util.Arrays.fill(this.damage, Double.NaN);
+         java.util.Arrays.fill(this.later, Double.NaN);
+      }
+   }
+
+   private record Shot(Cell cell, int hit, boolean sprint, int blow) {
+   }
+
+   private final Map<Shot, Shots> shots = new HashMap<>();
+   private final Map<Cell, double[]> owns = new HashMap<>();
+
+   /** Was in der Schadenspause schon gezaehlt hat, zieht Minecraft ab. */
+   private double before(int k, int hit, double hitDamage) {
+      if (hit >= 0 && k > hit) return k - hit < 10 ? hitDamage : 0.0;
+      return k < this.pause() ? this.counted : 0.0;
+   }
+
+   private double damage(Shots s, Body[] body, int k, int hit, double hitDamage, double cx, double cy, double cz) {
+      if (Double.isNaN(s.damage[k])) s.damage[k] = this.v.enemyArmor.damage(this.v.field, body[k], cx, cy, cz, this.before(k, hit, hitDamage));
+      return s.damage[k];
+   }
+
+   /** Mein eigener Schaden, wenn ich in k Ticks so weit weg wie moeglich stehe. */
+   private double own(Cell cell, int k, double cx, double cy, double cz) {
+      double[] all = this.owns.computeIfAbsent(cell, c -> {
+         double[] empty = new double[FAR];
+         java.util.Arrays.fill(empty, Double.NaN);
+         return empty;
+      });
+      if (Double.isNaN(all[k])) all[k] = this.v.myArmor.damage(this.v.field, this.closer(k, cx, cz, STAND), cx, cy, cz, 0.0);
+      return all[k];
+   }
+
+   /** Was nach diesem Kristall noch fehlt, kostet Zeit. left: so viele Kristalle duerfen danach noch ohne Schlag kommen. */
+   private double later(Shots s, Option o, Body[] body, int k, int left, double damage, double need, boolean pop, double cx, double cy, double cz) {
+      if (!Double.isNaN(s.later[k])) return s.later[k];
+      int end = o.hit >= 0 ? o.hit + 10 : this.pause();
+      boolean fresh = k >= end;
+      int wait = fresh ? 10 : end - k;
+      Body b = this.tracker.blown(body[k], this.v.field, cx, cy, cz, fresh);
+      double ticks, extra = 0.0;
+      if (left > 0) {
+         double n = this.second(b, o.cell, wait, pop ? 9.5 : need - damage, cx, cy, cz);
+         ticks = n < 0 ? ROUND : n;
+         if (n > 0) extra = QUICK * Math.max(0.0, n - this.v.ping - 3);
+      } else {
+         ticks = this.again(b, wait);
+      }
+      return s.later[k] = (ticks - 4.0) * TICK * 0.8 + extra;
    }
 
    /** Spielt einen Ablauf durch: ab earliest kann gezuendet werden, body ist der Gegner in jedem Tick. */
    private void judge(Option o, Body[] body, int earliest, double cx, double cy, double cz, double hitDamage) {
       double need = this.need();
       Armor armor = this.v.enemyArmor;
+      Shots shots = this.shots.computeIfAbsent(new Shot(o.cell, o.hit, o.sprint, (int)(hitDamage * 2.0)), key -> new Shots());
+      int left = (o.hit >= 0 ? this.refill() : Math.max(1, this.left)) - 1;
+      boolean keeps = this.current != null && o.cell.equals(this.current.cell);
+      // Weniger als das kann den besten Ablauf nicht mehr schlagen.
+      double bar = this.bestSoFar + (o.odd ? ODD : 0.0) - (keeps ? STICKY + 0.5 : 0.0) - (this.rules.side > 0 ? 1.5 : 0.0) + o.risk - 0.3;
       boolean found = false;
-      int knownAt = -1;
-      double known = 0.0, knownBefore = 0.0;
       for (int k = Math.max(0, earliest); k < FAR; k++) {
          Body b = body[k];
          double far = Math.sqrt((b.x - cx) * (b.x - cx) + (b.y - cy) * (b.y - cy) + (b.z - cz) * (b.z - cz));
          if (far > 7.0) continue;
-         // Was in der Schadenspause schon gezaehlt hat, zieht Minecraft ab.
-         double before;
-         if (o.hit >= 0 && k > o.hit) before = k - o.hit < 10 ? hitDamage : 0.0;
-         else before = this.v.immune - this.v.ping - k > 10 || this.sinceDamage + k < 10 ? this.counted : 0.0;
          // Lohnt es sich selbst im besten Fall nicht, spart das die vielen Sichtlinien.
-         double most = armor.left(Armor.raw(far, Field.ceiling(b.y, b.tall, cy)), before), limit = value(most, need, k);
-         if (most < 1.5 || found && limit <= o.score || limit < this.bestSoFar - 5.0) continue;
-         double damage = knownAt == k && knownBefore == before ? known : armor.damage(this.v.field, b, cx, cy, cz, before);
+         double most = armor.left(Armor.raw(far, Field.ceiling(b.y, b.tall, cy)), this.before(k, o.hit, hitDamage)), limit = value(most, need, k) + 0.3;
+         if (most < 1.5 || found && limit <= o.score || limit < bar) continue;
+         double damage = this.damage(shots, body, k, o.hit, hitDamage, cx, cy, cz);
          double score = value(damage, need, k);
-         if (SHAKE > 0.0 && k + 1 < FAR && (!found || score > o.score)) {
-            known = armor.damage(this.v.field, body[k + 1], cx, cy, cz, before);
-            knownAt = k + 1;
-            knownBefore = before;
-            score = (1.0 - SHAKE) * score + SHAKE * value(known, need, k);
-         }
-         if (damage / need < 0.12 && damage < 3.0 || found && score <= o.score) continue;
-         double own = this.v.myArmor.damage(this.v.field, this.closer(k, cx, cz, STAND), cx, cy, cz, 0.0);
+         // Im Internet kommt mal mein Kristall einen Tick spaeter an, mal fliegt er einen Tick spaeter los.
+         if (SHAKE > 0.0 && k > 0 && k + 1 < FAR) score = (1.0 - 2.0 * SHAKE) * score + SHAKE * (value(this.damage(shots, body, k + 1, o.hit, hitDamage, cx, cy, cz), need, k) + value(this.damage(shots, body, k - 1, o.hit, hitDamage, cx, cy, cz), need, k));
+         if (damage / need < 0.12 && damage < 3.0 || found && score + 0.3 <= o.score || score < bar) continue;
+         double own = this.own(o.cell, k, cx, cy, cz);
          Spot stand = null;
-         if (!this.harmless(own)) {
-            // Hier trifft es mich zu hart. Gibt es einen Platz, an dem mich der Block unter dem Kristall schuetzt?
-            stand = this.cover(cx, cy, cz);
-            if (stand == null || k < Math.ceil(stand.way / 0.2) + 2) {
-               if (own > this.rules.most) this.tooHard = Math.min(this.tooHard, own);
-               continue;
+         if (own > 5.0) {
+            // Hier trifft es mich hart. Gibt es einen Platz, an dem mich der Block unter dem Kristall schuetzt, geht es von dort aus.
+            Spot s = this.cover(cx, cy, cz);
+            double less = s == null || k < Math.ceil(s.way / 0.2) + 2 ? own : this.v.myArmor.damage(this.v.field, this.v.me.copy().at(s.x, s.y, s.z), cx, cy, cz, 0.0);
+            if (less + 1.0 < own) {
+               stand = s;
+               own = less;
+               score -= 0.5;
             }
-            Body b2 = this.v.me.copy().at(stand.x, stand.y, stand.z);
-            own = this.v.myArmor.damage(this.v.field, b2, cx, cy, cz, 0.0);
-            if (!this.harmless(own)) {
-               if (own > this.rules.most) this.tooHard = Math.min(this.tooHard, own);
-               continue;
-            }
-            score -= 0.8;
          }
-         // Ein Kristall, der ihn kaum mehr kostet als mich, ist es nicht wert. Ein Totem dagegen schon.
-         if (damage < need * 1.03 && damage < own * RATIO) continue;
-         score -= this.price(own);
+         // Kleine Kratzer bei ihm sind keinen Kristall wert.
+         boolean pop = damage >= need * 1.03;
+         if (!pop && damage < Math.min(LITTLE, need * 0.5)) continue;
+         score -= this.price(own) + (pop ? 0.0 : WASTE);
+         if (found && score + 0.3 <= o.score || score < bar) continue;
+         // Danach soll er so fliegen, dass der naechste Schritt klappt.
+         if (this.pops + (pop ? 1 : 0) < this.rules.pops) score -= this.later(shots, o, body, k, left, damage, need, pop, cx, cy, cz);
          if (found && score <= o.score) continue;
          found = true;
          o.ignite = k;
@@ -596,31 +725,22 @@ public final class TapBrain {
          o.damage = damage;
          o.self = own;
          o.score = score;
-         o.pop = damage / need >= 1.03;
+         o.worth = value(damage, need, k);
+         o.pop = pop;
       }
       if (!found) return;
-      // Kann das hier den besten Ablauf noch schlagen? Was danach kommt, ist teuer zu rechnen.
-      boolean keeps = this.current != null && o.cell.equals(this.current.cell);
-      if (o.score - o.risk + (this.rules.side > 0 ? 1.5 : 0.0) + (keeps ? STICKY + 0.5 : 0.0) + 3.0 * TICK * 0.8 < this.bestSoFar) return;
-      if (this.pops + (o.pop ? 1 : 0) < this.rules.pops) {
-         // Nach dem Knall soll er in meiner Naehe bleiben, sonst ist es der letzte Kristall.
-         boolean fresh = o.hit >= 0 && o.ignite > o.hit ? o.ignite - o.hit >= 10 : this.v.immune - this.v.ping - o.ignite <= 10;
-         Body b = this.tracker.blown(body[o.ignite], this.v.field, cx, cy, cz, fresh);
-         int already = o.hit >= 0 && o.ignite > o.hit && o.ignite - o.hit < 10 ? o.ignite - o.hit : 0;
-         o.score -= (this.next(b, already) - 4) * TICK * 0.8;
-      }
       o.score -= o.risk;
-      if (o.isNew && (this.current == null || !o.cell.equals(this.current.cell))) o.score -= 0.4 + 0.15 * Math.min(10, this.wasted);
+      if (o.isNew && !keeps) o.score -= 0.4 + 0.15 * Math.min(10, this.wasted);
       o.score += this.taste(o.cell, body[Math.min(o.ignite, 6)]);
       // Nicht dauernd umentscheiden.
       if (keeps) o.score += STICKY + (o.hit >= 0 == this.current.hit >= 0 ? 0.5 : 0.0);
-      this.bestSoFar = Math.max(this.bestSoFar, o.score);
+      if (!o.odd) this.bestSoFar = Math.max(this.bestSoFar, o.score);
       this.options.add(o);
    }
 
-   /** Gewuenschte Seite und: nicht zweimal derselbe Obsidian-Block. */
+   /** Gewuenschte Seite fuer das Obsidian. */
    private double taste(Cell cell, Body enemy) {
-      double score = this.rules.secondBase && this.used.size() == 1 && this.used.contains(cell) ? -SECOND : 0.0;
+      double score = 0.0;
       if (this.rules.side > 0) {
          double dx = enemy.x - this.v.me.x, dz = enemy.z - this.v.me.z, length = Math.max(0.01, Math.hypot(dx, dz));
          dx /= length;
@@ -640,7 +760,8 @@ public final class TapBrain {
    private void collect() {
       View v = this.v;
       this.options.clear();
-      this.tooHard = 999.0;
+      this.shots.clear();
+      this.owns.clear();
       this.bestSoFar = Double.NEGATIVE_INFINITY;
       int see = v.ping + 2;
       // Schlaege: so frueh wie moeglich und sobald er auf dem Boden ist. Volle Sprint-Schlaege sucht sich jeder Ablauf selbst.
@@ -664,13 +785,25 @@ public final class TapBrain {
          hits.add(full);
          for (int k = full + 2; k <= full + 4; k += 2) if (k < LATE && this.canLift(this.free[k])) hits.add(k);
       }
+      // Was eben noch der Plan war, bleibt moeglich: derselbe Schlag, einen Tick naeher.
+      if (this.current != null && this.current.hit > now && this.current.hit - 1 < LATE) {
+         int k = this.current.hit - 1;
+         if (reachTo(this.closer(k, this.free[k].x, this.free[k].z, 1.2), this.free[k]) <= this.rules.hitReach - 0.1) hits.add(k);
+      }
+      boolean must = this.must();
+      // Der Schlag vor den zwei letzten Kristallen muss genau passen: Die Schadenspause soll enden, wenn der zweite kommt.
+      if (must && first >= 0) for (int k = first; k < LATE && k <= first + 14; k += k < first + 4 ? 1 : 2)
+         if (reachTo(this.closer(k, this.free[k].x, this.free[k].z, 1.2), this.free[k]) <= this.rules.hitReach - 0.1) hits.add(k);
+      // Kommt er gar nicht mehr in Reichweite, geht es ausnahmsweise ohne den Schlag weiter.
+      this.skips = must && this.missed > PATIENCE;
+      boolean free = !must || this.skips;
 
       for (Crystal c : v.crystals) {
          if (this.gone.contains(c.id)) continue;
          int go = this.until(c.x, c.z, this.rules.igniteReach - 0.05, me -> reachCrystal(me, c.x, c.y, c.z));
          if (go > 15) continue;
          Cell cell = new Cell(Field.floor(c.x), Field.floor(c.y) - 1, Field.floor(c.z));
-         this.judge(new Option("zuenden", Act.IGNITE, cell, c, false), this.free, Math.max(go, this.soon(Act.IGNITE, c.id)), c.x, c.y, c.z, 0.0);
+         if (free) this.judge(this.mark(new Option("zuenden", Act.IGNITE, cell, c, false)), this.free, Math.max(go, this.soon(Act.IGNITE, c.id)), c.x, c.y, c.z, 0.0);
          for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, cell, c, false, hit, Math.max(go, hit + 1), true, 0);
       }
       if (this.awaited != null) {
@@ -679,20 +812,36 @@ public final class TapBrain {
          int go = this.until(c.cx(), c.cz(), this.rules.igniteReach - 0.05, me -> reachCrystal(me, c.cx(), c.cy(), c.cz()));
          int ready = Math.max(go, Math.max(1, see - this.awaitedTicks));
          if (go < 16) {
-            this.judge(new Option("warten, zuenden", Act.WAIT, c, null, false), this.free, ready, c.cx(), c.cy(), c.cz(), 0.0);
+            if (free) this.judge(this.mark(new Option("warten, zuenden", Act.WAIT, c, null, false)), this.free, ready, c.cx(), c.cy(), c.cz(), 0.0);
             for (int hit : hits) this.withHit("Schlag, zuenden", Act.HIT, c, null, false, hit, Math.max(ready, hit + 1), true, 0);
          }
       }
       if (v.crystalCount <= 0) return;
       this.clearWeb();
       int ex = Field.floor(v.me.x), ez = Field.floor(v.me.z), ey = Field.floor(v.me.y + 0.01);
+      // Der Platz von eben zuerst, dann die naechsten am Gegner: So faellt der Rest schnell weg.
+      if (this.current != null) this.place(this.current.cell, see, hits);
+      List<double[]> near = new ArrayList<>();
       for (int x = ex - 6; x <= ex + 6; x++) for (int z = ez - 6; z <= ez + 6; z++) {
          // Nur was dem Gegner auf seinem Weg nahe kommt.
-         boolean near = false;
-         for (int k = 1; k < FAR && !near; k += 3) near = Math.hypot(this.free[k].x - x - 0.5, this.free[k].z - z - 0.5) < 3.2;
-         if (!near) continue;
-         for (int y = ey + 2; y >= ey - 4; y--) this.place(new Cell(x, y, z), see, hits);
+         double least = 99.0;
+         for (int k = 1; k < FAR; k += 3) least = Math.min(least, Math.hypot(this.free[k].x - x - 0.5, this.free[k].z - z - 0.5) + k * 0.05);
+         if (least < 4.4) near.add(new double[]{least, x, z});
       }
+      near.sort(java.util.Comparator.comparingDouble(n -> n[0]));
+      for (double[] n : near) for (int y = ey + 2; y >= ey - 4; y--) {
+         Cell cell = new Cell((int)n[1], y, (int)n[2]);
+         if (this.current == null || !cell.equals(this.current.cell)) this.place(cell, see, hits);
+      }
+   }
+
+   public static int PATIENCE = 40;
+   public static boolean DEBUG;
+   private boolean skips;
+
+   private Option mark(Option o) {
+      o.odd = this.odd(o.cell, o.isNew, o.hit) || o.hit < 0 && this.skips;
+      return o;
    }
 
    /** Alle Cobwebs, in denen er gerade steckt. */
@@ -767,7 +916,7 @@ public final class TapBrain {
          if (!this.puttable(cell, this.rules.buildReach + (go > 0 ? 2.0 : 0.0))) return;
          int p = Math.max(go, this.soon(Act.PUT, cell));
          boolean roomy = this.roomy(this.free, p, cell);
-         if (roomy) this.judge(new Option("Kristall, zuenden", Act.PUT, cell, null, false), this.free, Math.max(goIgnite, p + see), cx, cy, cz, 0.0);
+         if (roomy && (!this.must() || this.skips)) this.judge(this.mark(new Option("Kristall, zuenden", Act.PUT, cell, null, false)), this.free, Math.max(goIgnite, p + see), cx, cy, cz, 0.0);
          for (int hit : hits) {
             int put = hit + Math.max(1, this.after(hit, cx, cz, this.rules.buildReach - 0.05, toBlock));
             int ignite = hit + this.after(hit, cx, cz, this.rules.igniteReach - 0.05, toCrystal);
@@ -781,8 +930,9 @@ public final class TapBrain {
       try {
          int q = Math.max(go, this.soon(Act.BUILD, cell));
          boolean fits = this.fits(this.free, q, cell);
-         if (fits && this.roomy(this.free, q + 1, cell)) {
-            Option o = new Option("Obsidian, Kristall, zuenden", Act.BUILD, cell, null, true);
+         boolean roomy = fits && this.roomy(this.free, q + 1, cell);
+         if (roomy && (!this.must() || this.skips)) {
+            Option o = this.mark(new Option("Obsidian, Kristall, zuenden", Act.BUILD, cell, null, true));
             o.risk = (this.roomy(this.free, q + 2, cell) ? 0.0 : 1.0) + (v.hectic ? REACHING * go : 0.0);
             this.judge(o, this.free, Math.max(goIgnite, q + 1 + see), cx, cy, cz, 0.0);
          }
@@ -792,6 +942,8 @@ public final class TapBrain {
             this.withHit("Schlag, Obsidian, Kristall, zuenden", Act.HIT, cell, null, true, hit, Math.max(ignite, build + 1 + see), false, 0);
          }
          if (fits && q < LATE - 1) for (int hit : this.after(q, hits)) this.withHit("Obsidian, Schlag, Kristall, zuenden", Act.BUILD, cell, null, true, hit, Math.max(goIgnite, hit + 1 + see), false, q);
+         // Solange er noch fliegt, ist Zeit, beides schon hinzustellen. Nach dem Schlag muss ich dann nur noch zuenden.
+         if (roomy && q < LATE - 2) for (int hit : this.after(q + 1, hits)) this.withHit("Obsidian, Kristall, Schlag, zuenden", Act.BUILD, cell, null, true, hit, Math.max(Math.max(goIgnite, hit + 1), q + 1 + see), true, q + 1);
       } finally {
          v.field.set(cell.x, cell.y, cell.z, what);
       }
@@ -828,14 +980,23 @@ public final class TapBrain {
       }
       Option o = new Option(name, act, cell, crystal, isNew);
       o.hit = hit;
+      o.odd = this.odd(cell, isNew, hit);
+      o.putFirst = placed && isNew;
       o.axe = !ground;
       o.sprint = sprint;
       double cx = crystal == null ? cell.cx() : crystal.x, cy = crystal == null ? cell.cy() : crystal.y, cz = crystal == null ? cell.cz() : crystal.z;
       o.risk = tight ? 1.5 : 0.0;
-      // Wer herumlaeuft, steht beim Schlag laengst woanders als das Obsidian. Nach einem Schlag fliegt er dagegen berechenbar.
-      if (this.v.moving && (act == Act.BUILD || act == Act.PUT)) o.risk += RESTLESS * hit;
+      // Wer herumlaeuft, steht beim Schlag laengst woanders als das Obsidian. Im Flug ist er dagegen berechenbar.
+      if (this.v.moving && (act == Act.BUILD || act == Act.PUT)) o.risk += RESTLESS * this.walks(hit);
       else if (this.v.hectic) o.risk += HURRY * this.exposed(hit);
       this.judge(o, body, earliest, cx, cy, cz, blow(ground ? this.v.weaponDamage : this.v.axeDamage, charge));
+   }
+
+   /** So viele der naechsten Ticks steht er am Boden und kann hinlaufen, wohin er will. */
+   private int walks(int ticks) {
+      int n = 0;
+      for (int k = 0; k < Math.min(ticks, FAR); k++) if (this.free[k].ground) n++;
+      return n;
    }
 
    private static final int[][] SIDES = {{0, -1, 0}, {0, 1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -909,6 +1070,7 @@ public final class TapBrain {
       double charge = this.charge(this.v.held == Item.AXE ? Item.AXE : Item.WEAPON, 0, 0);
       boolean sprint = charge > 0.9 && this.v.sprintIn == 0, fresh = this.pause() <= 0;
       this.hits++;
+      this.struckNow();
       this.write("NORMALER SCHLAG" + (sprint ? " sprint" : ""));
       this.tracker.hit(this.time, this.v.me.x, this.v.me.z, this.v.weaponPush + (sprint ? 1 : 0), fresh);
       if (fresh) {
@@ -950,7 +1112,7 @@ public final class TapBrain {
       this.collect();
       Option best = null;
       // Im Nahkampf gewinnt, wer zuerst trifft: Er ist gleich wieder dran, mein Schlag ist voll und er steht in Reichweite.
-      if (FIRST && this.v.hectic && this.exposed(2) > 0 && this.soon(Act.HIT, "enemy") == 0 && this.v.held == Item.WEAPON && this.sprintHit(0) == 0) {
+      if (FIRST && this.twin == null && this.v.hectic && this.exposed(2) > 0 && this.soon(Act.HIT, "enemy") == 0 && this.v.held == Item.WEAPON && this.sprintHit(0) == 0) {
          for (Option o : this.options) if (o.first == Act.HIT && o.sprint && o.hit == 0 && (best == null || o.score > best.score)) best = o;
          Option now = null;
          for (Option o : this.options) if (o.first == Act.IGNITE && o.ignite == 0 && o.score > 0.0 && (now == null || o.score > now.score)) now = o;
@@ -964,8 +1126,16 @@ public final class TapBrain {
          }
          best = null;
       }
-      for (Option o : this.options) if (best == null || o.score > best.score) best = o;
-      if (best != null && best.score < LEAST && (best.first == Act.BUILD || best.first == Act.PUT) && this.v.held == Item.WEAPON && this.v.rested < 90) return null;
+      Option odd = null;
+      for (Option o : this.options) {
+         if (o.odd) {
+            if (odd == null || o.score > odd.score) odd = o;
+         } else if (best == null || o.score > best.score) best = o;
+      }
+      if (trace != null && DEBUG) for (Option o : this.options) trace.accept(String.format(Locale.ROOT, "      %s%s @%d,%d,%d hit %d zuenden %d Schaden %.1f ich %.1f risk %.1f Wert %.1f", o.odd ? "ODD " : "", o.name, o.cell.x, o.cell.y, o.cell.z, o.hit, o.ignite, o.damage, o.self, o.risk, o.score));
+      // Aus der Reihenfolge faellt die Kombi nur, wenn sonst nichts mehr geht.
+      if (odd != null && (best == null ? this.stuck > 4 : odd.score > best.score + ODD)) best = odd;
+      if (best != null && best.worth < LEAST && (best.first == Act.BUILD || best.first == Act.PUT) && this.v.held == Item.WEAPON && this.v.rested < 90) return null;
       // Kommt er gerade gar nicht hoch, sind viele kleine Treffer besser als nichts.
       double least = this.idle > 15 || this.free[0].inWeb(this.v.field) ? 2.0 : Math.min(5.0, this.need() * 0.3);
       return best == null || best.damage < least ? null : best;
@@ -1002,16 +1172,18 @@ public final class TapBrain {
             break;
          }
       }
+      // Hat der Server mein Obsidian doch nicht gesetzt, darf ich noch einmal.
+      if (this.ready != null && this.time > this.readySince + view.ping + 3 && !view.field.base(this.ready.x, this.ready.y, this.ready.z)) {
+         this.ready = null;
+         this.placed--;
+      }
       this.prepare();
       if (view.shield && view.hasAxe && this.breakShield()) return true;
+      if (this.must() && this.pause() <= 0) this.missed++;
       Option best = this.choose();
-      // Zwei Sekunden lang haette mich jeder Kristall zu viel gekostet: Das wird so nichts.
-      this.blocked = this.options.isEmpty() && this.tooHard < 100.0 ? this.blocked + 1 : 0;
-      if (this.blocked > 40) return this.end("zu gefaehrlich");
-      // Jeder Kristall kostet mich etwa zwei Leben. Reicht es dafuer nicht mehr, bekommt der Spieler die Kontrolle zurueck und kann essen.
-      boolean crystal = best != null && !best.name.equals("Schlag") && best.first != Act.DIG;
-      this.weak = !crystal && view.myHealth - 2.5 < this.rules.keep ? this.weak + 1 : 0;
-      if (this.weak > 12) return this.end("zu wenig Leben");
+      boolean regular = false;
+      for (Option o : this.options) regular |= !o.odd;
+      this.stuck = regular ? 0 : this.stuck + 1;
       if (best == null) {
          this.idle++;
          this.current = null;
@@ -1193,6 +1365,7 @@ public final class TapBrain {
          boolean sprint = o.sprint && charge > 0.9 && this.v.sprintIn == 0;
          if (this.h.strike(sprint)) {
             this.hits++;
+            this.struckNow();
             if (o.axe) this.airHits++;
             this.write((o.axe ? "AXT" : "SCHLAG") + (sprint ? " sprint" : ""));
             this.tracker.hit(this.time, this.v.me.x, this.v.me.z, (o.axe ? 0 : this.v.weaponPush) + (sprint ? 1 : 0), true);
@@ -1230,10 +1403,13 @@ public final class TapBrain {
             return;
          }
          this.wasted++;
+         this.placed++;
+         this.ready = o.cell;
+         this.readySince = this.time;
          this.write("OBSIDIAN " + o.cell.x + "," + o.cell.y + "," + o.cell.z);
          this.aim = null;
-         if (o.hit >= 0) {
-            this.h.hold(Item.WEAPON);
+         if (o.hit >= 0 && !o.putFirst) {
+            this.h.hold(o.axe ? Item.AXE : Item.WEAPON);
             this.h.lookEnemy();
             this.aimAt("enemy");
          } else {
@@ -1264,6 +1440,12 @@ public final class TapBrain {
          this.awaited = o.cell;
          this.awaitedTicks = 0;
          this.aim = null;
+         if (o.hit >= 0) {
+            this.h.hold(o.axe ? Item.AXE : Item.WEAPON);
+            this.h.lookEnemy();
+            this.aimAt("enemy");
+            return;
+         }
          // Gezuendet wird mit dem Schwert in der Hand, dann laedt es sofort wieder auf.
          this.h.hold(Item.WEAPON);
          this.h.lookSpawn(o.cell);
@@ -1276,19 +1458,22 @@ public final class TapBrain {
 
    private void doIgnite(Option o) {
       Crystal c = o.crystal;
-      this.h.hold(Item.WEAPON);
       if (this.aimedAt(c.id) && o.ignite == 0 && reachCrystal(this.v.me, c.x, c.y, c.z) <= this.rules.igniteReach) {
          double own = this.h.selfDamage(c.x, c.y, c.z);
-         if (this.harmless(own) && this.h.ignite(c)) {
+         if (this.h.ignite(c)) {
             this.ignitions++;
             this.wasted = 0;
             this.write(String.format(Locale.ROOT, "ZUENDEN erwartet %.1f von %.1f, ich %.1f", o.damage, this.need(), own));
             this.gone.add(c.id);
             this.used.add(o.cell);
+            if (o.cell.equals(this.ready)) this.ready = null;
+            this.left = Math.max(0, this.left - 1);
+            this.twin = this.left > 0 ? o.cell : null;
+            this.missed = 0;
             Body b = this.free[0];
             double raw = this.v.enemyArmor.scaled(Armor.raw(Math.sqrt((b.x - c.x) * (b.x - c.x) + (b.y - c.y) * (b.y - c.y) + (b.z - c.z) * (b.z - c.z)),
                this.v.field.exposure(c.x, c.y, c.z, b.x, b.y, b.z, b.width, b.tall)));
-            boolean fresh = this.sinceDamage >= 10 && this.v.immune - this.v.ping <= 10;
+            boolean fresh = this.pause() <= 0;
             this.tracker.blast(this.time, c.x, c.y, c.z, fresh);
             if (fresh) {
                this.sinceDamage = 0;
@@ -1297,9 +1482,15 @@ public final class TapBrain {
                this.counted = Math.max(raw, this.counted);
             }
             this.aim = null;
+            if (this.twin != null && this.pops + (o.pop ? 1 : 0) < this.rules.pops) {
+               // Gleich den zweiten Kristall in die Hand nehmen und auf denselben Block schauen.
+               this.h.hold(Item.CRYSTAL);
+               if (this.h.lookBlock(o.cell, true, 1)) this.aimAt(o.cell);
+            } else this.h.hold(Item.WEAPON);
             return;
          }
       }
+      this.h.hold(Item.WEAPON);
       this.h.lookCrystal(c);
       this.aimAt(c.id);
    }

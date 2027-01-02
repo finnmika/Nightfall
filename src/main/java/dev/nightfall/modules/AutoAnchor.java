@@ -22,7 +22,6 @@ public final class AutoAnchor extends Module {
    private final NumberSetting targetRange = this.add(new NumberSetting("Ziel-Reichweite", 8.0, 3.0, 24.0, 1.0));
    private final NumberSetting range = this.add(new NumberSetting("Reichweite", 4.5, 2.0, 6.0, 0.5));
    private final NumberSetting delay = this.add(new NumberSetting("Delay (Ticks)", 2.0, 1.0, 20.0, 1.0));
-   private final NumberSetting maxSelf = this.add(new NumberSetting("Max. Eigenschaden", 16.0, 1.0, 20.0, 1.0));
    private int timer;
    private int pendingWait;
    private class_2338 pendingAnchor;
@@ -48,12 +47,6 @@ public final class AutoAnchor extends Module {
       player.method_6104(class_1268.field_5808);
    }
 
-   private boolean safeToDetonate(class_746 player, class_2338 pos) {
-      class_243 center = new class_243(pos.method_10263() + 0.5, pos.method_10264() + 1.0, pos.method_10260() + 0.5);
-      double damage = CombatUtil.explosionDamage(center, player, 5.0);
-      return damage <= this.maxSelf.get() && damage < CombatUtil.effectiveHealth(player) - 1.0;
-   }
-
    private void processPendingAnchor(class_746 player) {
       if (this.pendingAnchor == null) return;
       class_2680 state = mc.field_1687.method_8320(this.pendingAnchor);
@@ -63,10 +56,6 @@ public final class AutoAnchor extends Module {
          return;
       }
       this.pendingWait = 0;
-      if (!this.safeToDetonate(player, this.pendingAnchor)) {
-         this.resetSequence();
-         return;
-      }
       int charges = (Integer)state.method_11654(class_4969.field_23153);
       class_243 top = new class_243(this.pendingAnchor.method_10263() + 0.5,
          this.pendingAnchor.method_10264() + 1.0, this.pendingAnchor.method_10260() + 0.5);
@@ -115,7 +104,7 @@ public final class AutoAnchor extends Module {
       if (target == null) return;
       class_2338 candidate = target.method_24515().method_10086(2);
       class_243 center = new class_243(candidate.method_10263() + 0.5, candidate.method_10264() + 1.0, candidate.method_10260() + 0.5);
-      if (player.method_33571().method_1022(center) > this.range.get() || !this.safeToDetonate(player, candidate)) return;
+      if (player.method_33571().method_1022(center) > this.range.get()) return;
       class_2680 state = mc.field_1687.method_8320(candidate);
       if (state.method_27852(class_2246.field_23152)) {
          this.pendingAnchor = candidate.method_10062();

@@ -101,6 +101,11 @@ public class KillAura extends Module {
 
          if (best != null) {
             this.target = best;
+            // Mit Silent Aim dreht er sich beim Zuspringen nur fuer den Schlag selbst hin, das Bild bleibt stehen.
+            if (this.rotate.is("Sichtbar") && SilentAim.covers(best)) {
+               if (!this.cooldown.get() || p.method_7261(0.5F) >= 0.95F) SilentAim.strike(best, this.reach.get());
+               return;
+            }
             if (this.rotate.is("Sichtbar")) {
                class_238 b = best.method_5829();
                class_243 eye = p.method_33571();

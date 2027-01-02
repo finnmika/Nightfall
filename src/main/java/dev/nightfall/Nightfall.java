@@ -44,7 +44,7 @@ import org.slf4j.LoggerFactory;
 
 public class Nightfall implements ClientModInitializer {
    public static final String NAME = "Nightfall";
-   public static final String VERSION = "0.5.45";
+   public static final String VERSION = "0.5.46";
    public static final Logger LOGGER = LoggerFactory.getLogger("nightfall");
    private boolean prevGui;
    private boolean prevHud;
@@ -74,6 +74,10 @@ public class Nightfall implements ClientModInitializer {
       KillEffectRenderer.register();
       WorldRenderEvents.AFTER_ENTITIES.register(ModuleManager::renderWorld);
       ClientLifecycleEvents.CLIENT_STARTED.register((client) -> SeedCracker.syncState());
+      ClientTickEvents.START_CLIENT_TICK.register(client -> {
+         dev.nightfall.modules.CalmCamera.beforeTick();
+         dev.nightfall.modules.SilentAim.beforeTick();
+      });
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
       HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, class_2960.method_60655("nightfall", "hud"), (ctx, tickCounter) -> {
          class_310 mc = class_310.method_1551();

@@ -151,7 +151,6 @@ Farbton über dem Bild ¦ = ¦ Color tint over the picture
 Partikel-Umkreis ¦ Partikel im Umkreis von {Blöcke} ¦ Particles within {blocks}
 
 # --- Auto Anchor
-Max. Eigenschaden ¦ Höchstens so viel Schaden an mir ¦ Damage to me at most
 
 # --- Auto Clicker
 CPS ¦ Klicks pro Sekunde ¦ Clicks per second
@@ -173,7 +172,6 @@ Nicht runterfallen oder in Lava laufen ¦ = ¦ Never fall off or walk into lava
 Kristall-Kombis ¦ Kristall-Kombi benutzen ¦ Use a crystal combo
 D-Tap ¦ Double Tap ¦ Double Tap
 Triple-Tap ¦ Triple Tap ¦ Triple Tap
-Kombi nur ab so viel Leben ¦ Kombi erst ab so viel Leben ¦ Combo only from this much health ¦ 20 Leben sind 10 Herzen. ¦ 20 health are 10 hearts.
 Pause zwischen Kombis (Ticks) ¦ Pause zwischen zwei Kombis {Ticks} ¦ Pause between combos {ticks}
 Schild mit Axt kontern ¦ Schild mit der Axt brechen ¦ Break shields with the axe
 Mace beim Fallen ¦ Beim Fallen mit der Mace schlagen ¦ Hit with the mace while falling
@@ -411,8 +409,6 @@ Auswahl-Reichweite ¦ Mit der Taste auswählen bis {Blöcke} ¦ Pick with the ke
 Von selbst hinlaufen ¦ Läuft selbst an die richtige Stelle ¦ Walks to the right spot by itself ¦ Aus: Du läufst selbst. Sobald du richtig stehst, geht es los. ¦ Off: you walk yourself. It starts as soon as you stand right.
 Auf den richtigen Moment warten (Sek.) ¦ Wartet auf den richtigen Moment bis zu {Sek.} ¦ Waits for the right moment up to {s} ¦ Jeden Tick wird neu gerechnet. Passt es nicht, wartet die Kombi, statt Kristalle zu verschwenden. ¦ Every tick is calculated again. If it does not fit, the combo waits instead of wasting crystals.
 Totems knacken ¦ So viele Totems soll der Gegner verlieren ¦ The enemy should lose this many totems
-So viele Herzen behalte ich ¦ Ich behalte immer mindestens {Herzen} ¦ I always keep at least {hearts} ¦ Ein Kristall, nach dem du weniger hättest, wird nicht gezündet. ¦ A crystal that would leave you with less is not exploded.
-Höchster Schaden an mir pro Kristall (Herzen) ¦ Ein Kristall darf mich höchstens kosten {Herzen} ¦ One crystal may cost me at most {hearts}
 Platz für Obsidian ¦ Wo das Obsidian hinkommt ¦ Where the obsidian goes
 Beste Stelle ¦ Beste Stelle (rechnet selbst) ¦ Best spot (calculates itself)
 Rechts vom Gegner ¦ = ¦ Right of the enemy
@@ -738,7 +734,7 @@ Max. Meldungen ¦ Höchstens so viele Meldungen ¦ Messages at most
 Auslöser ¦ Startet bei ¦ Starts with
 Schlag ¦ Meinem Schlag ¦ My hit
 Obsidian Box/Nächster Gegner ¦ Dem nächsten Gegner, sofort ¦ The nearest enemy, right away
-Mich mit einboxen (direkt daneben) ¦ Mich mit einboxen, wenn ich direkt daneben stehe ¦ Box me in too when I stand right next to him
+Mich mit einboxen (direkt daneben) ¦ Mich mit einboxen, wenn ich direkt daneben stehe ¦ Box me in too when I stand right next to him ¦ Stehst du schräg neben ihm, wird immer nur der Gegner eingeboxt. ¦ If you stand diagonally next to him, only the enemy is boxed in.
 Blöcke pro Tick ¦ = ¦ Blocks per tick
 Pause (Ticks) ¦ Pause zwischen zwei Blöcken {Ticks} ¦ Pause between blocks {ticks}
 Blöcke wirklich anschauen ¦ Vor dem Setzen wirklich hinschauen ¦ Really look before placing
@@ -852,10 +848,9 @@ Axt auch aus dem Inventar holen ¦ = ¦ Take the axe from the inventory too
 Angriffsintervall (Ticks) ¦ Pause zwischen zwei Schlägen {Ticks} ¦ Pause between hits {ticks}
 
 # --- Silent Aim
-Blockrahmen dabei ausblenden ¦ Blockrahmen solange ausblenden ¦ Hide the block outline meanwhile
-Hand ruhig halten ¦ = ¦ Keep the hand still
-Danach zurückdrehen nach (Ticks) ¦ Zurückdrehen nach {Ticks} ¦ Turn back after {ticks}
-Beim Klicken Gegner neben mir treffen ¦ Mein Klick trifft auch Gegner neben mir ¦ My click also hits enemies next to me
+Abstand beim Zuspringen ¦ So weit darf er beim Zuspringen weg sein {Blöcke} ¦ He may be this far away when I jump at him {blocks}
+Auch im Fall und mit Elytra ¦ Auch im Fall und mit Elytra (Mace) ¦ Also while falling and with elytra (mace)
+Zu früher Klick wartet (Ticks) ¦ Klicke ich zu früh, wartet der Schlag bis zu {Ticks} ¦ If I click too early, the hit waits up to {ticks} ¦ Der Schlag kommt, sobald du nah genug bist. Bei 0 zählt nur der genaue Moment. ¦ The hit comes as soon as you are close enough. At 0 only the exact moment counts.
 Treffer-Winkel um mein Crosshair (Grad) ¦ So weit neben dem Fadenkreuz darf er sein {Grad} ¦ This far from the crosshair he may be {degrees}
 Nur mit Waffe in der Hand ¦ = ¦ Only with a weapon in the hand
 Auch Monster treffen ¦ = ¦ Hit monsters too
@@ -906,6 +901,7 @@ Struktur-Spawner ausblenden ¦ Spawner aus Strukturen ausblenden ¦ Hide spawner
 Dungeon-Spawner ausblenden ¦ Spawner aus Dungeons ausblenden ¦ Hide dungeon spawners
 Spawner in Chunk-Ecken ignorieren ¦ Spawner in den Ecken eines Chunks auslassen ¦ Skip spawners in chunk corners
 Ecken-Abstand ¦ Ecke reicht {Blöcke} ¦ Corner reaches {blocks}
+Kern in der Mitte ¦ Leuchtender Kern in der Mitte ¦ Glowing core in the middle
 
 # --- Spawner Protect
 Spawner-Suchradius ¦ Spawner suchen bis {Blöcke} ¦ Look for spawners up to {blocks}
@@ -1057,15 +1053,15 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 # ====================================================================
 ~Linienstaerke | Linien-Dicke | Linienstärke | Transparenz | Linien-Antialiasing | Distanz-Fade | Fade ab (Anteil) | Max Objekte | Flächen-Deckkraft | Innen-Deckkraft | Regenbogen-Tempo | Max. Marker | Füllung | Qualität
 ~Tracer-Start | Tracer-Ziel | Tracer-Dicke | Tracer-Abstand zum Fadenkreuz | Tracer-Verlauf | Tracer-Rand | Tracer-Pfeil am Bildrand | Tracer-Farbe nach Distanz | Tracer nur außerhalb vom Bild
-~Höchster Schaden an mir pro Kristall (Herzen) | Platz für Obsidian | Waffe für den ersten Schlag | Auf den Obsidian-Platz schauen (Ticks) | Reichweite beim Schlagen | Reichweite beim Setzen | Reichweite beim Zünden | Zweites Obsidian setzen | Auf den richtigen Moment warten (Sek.)
+~Platz für Obsidian | Waffe für den ersten Schlag | Auf den Obsidian-Platz schauen (Ticks) | Reichweite beim Schlagen | Reichweite beim Setzen | Reichweite beim Zünden | Zweites Obsidian setzen | Auf den richtigen Moment warten (Sek.)
 ~Budget ms/Tick | Rescan (s) | Min. Signaltypen | Mob-Spawner erkennen | Mob-Cluster erkennen | Min. Amethyst-Cluster | Min. Tunnel-Laenge | Gleich ab Ähnlichkeit (%) | Fake ab so vielen gleichen Basen | Aktivität ab Score
 ~Gewicht Storage | Gewicht Kisten-Abzug | Gewicht Hopper | Gewicht Furnace | Gewicht Redstone | Gewicht Spawner | Gewicht Rotated Deepslate | Gewicht Lichtquellen | Gewicht Redstone-Muster | Gewicht Farm-Struktur | Gewicht Bau-Muster | Gewicht Mob-Cluster | Gewicht Lagerzone | Gewicht Amethyst-Cluster | Gewicht Sculk | Gewicht Tunnel
 ~Ränder-Höhe | Glow-Höhe (Blöcke) | Ecksäulen-Höhe (Blöcke) | Chunk-Fläche füllen | Glow auf dem Boden (Blöcke) | Glow-Bewegung | Nachbar-Chunks verbinden | Grenz-Glow-Deckkraft | Grenz-Glow-Stärke | Marker-Design | Marker-Groesse | Chunk ESP/Deckkraft | Label-Abstand | Label-Deckkraft | Marker-Mittelpunkt | Radar-Markierungen | Puls-Geschwindigkeit
 ~Platzier-Delay (Ticks) | Kristalle pro Tick | Zerstoer-Delay (Ticks) | Crystal-Mindesthoehe | Obsidian-Mindesthoehe | Abstand zwischen Obsidian
-~Nicht runterfallen oder in Lava laufen | Wege um Hindernisse suchen | Beim Hinlaufen springen | Kampfabstand | Pause zwischen Kombis (Ticks) | Kombi nur ab so viel Leben | Wenn ich selbst laufe, nicht lenken | CrystalAura zusätzlich laufen lassen | AutoAnchor zusätzlich laufen lassen
+~Nicht runterfallen oder in Lava laufen | Wege um Hindernisse suchen | Beim Hinlaufen springen | Kampfabstand | Pause zwischen Kombis (Ticks) | Wenn ich selbst laufe, nicht lenken | CrystalAura zusätzlich laufen lassen | AutoAnchor zusätzlich laufen lassen
 ~Blöcke pro Tick | Pause (Ticks) | Auf jeden Block schauen (Ticks) | Nur sichtbare Flächen anklicken | Blick danach zurück | Abbruch nach (Sek.) | Bau-Reichweite
 ~Setzen ab (Ticks vor dem Einschlag) | Anflug zählt ab Abstand (Blöcke) | Pause nach einem Anflug (Ticks)
-~Axt halten vor dem Schlag (Ticks) | Axt halten nach dem Schlag (Ticks) | Angriffsintervall (Ticks) | Genauer Flugwinkel | Schlag-Verzögerung (Ticks) | Zurückdrehen nach (Ticks) | Danach zurückdrehen nach (Ticks)
+~Axt halten vor dem Schlag (Ticks) | Axt halten nach dem Schlag (Ticks) | Angriffsintervall (Ticks) | Genauer Flugwinkel | Schlag-Verzögerung (Ticks) | Zurückdrehen nach (Ticks)
 ~Mace-Swap Hoehe | Aim-Reichweite | Aim-Snap Smoothness | Windcharge-Wurf nach (Ticks) | Reserve für Lag (Ticks) | Klick nach (Ticks) | AH Kaufpause (Ticks) | Scan-Intervall
 ~Rahmen-Dicke | Helligkeit hinter Blöcken | Augenhöhe und Blickrichtung | Echte Hitbox zusätzlich | Lichtwerte-Größe | Nullen ausblenden | Lichtwerte-Höhe | Outline-Stärke | Glas-Füllung | Eckenradius | Fuellen (Alpha) | Soft Glow
 ~Wellenhöhe | Wellen | Ringe | Blockgröße | Hubdauer (Sek.) | Wellen-Verzögerung (Sek. pro Block) | Echte Blöcke zeigen | Glow-Stärke | Glow-Kantendicke | Glow-Breite | Glow-Höhe | Glow-Fläche | Block-Glow Farbe außen | Hubhöhe beim Landen | Hubhöhe beim Stehen | Anheben im Umkreis
@@ -1110,7 +1106,7 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 ?Entity-Index öffnen ¦ Eigene Entity-Auswahl verwenden
 ?AutoGap Leben ¦ AutoGap
 ?Pearl ab Distanz ¦ Pearl zum Gegner
-?Kombi nur ab so viel Leben | Pause zwischen Kombis (Ticks) ¦ Kristall-Kombis!=Aus
+?Pause zwischen Kombis (Ticks) ¦ Kristall-Kombis!=Aus
 ?Rückstoß zur Seite (%) | Rückstoß nach oben (%) ¦ Art!=Gegenspringen
 ?Explosion behalten (%) ¦ Auch bei Explosionen
 ?Dauer eines Schwenks (ms) ¦ Kamera=Weich mitdrehen
@@ -1149,6 +1145,7 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 ?Himmelskörper-Größe | Himmelskörper-Höhe (Grad) | Himmelskörper-Richtung (180 = Norden) | Himmelskörper-Farbe benutzen ¦ Himmelskörper!=Keiner
 ?Himmelskörper-Farbe ¦ Himmelskörper-Farbe benutzen & Himmelskörper!=Keiner
 ?Ecken-Abstand ¦ Spawner in Chunk-Ecken ignorieren
+?Spawner ESP/3D-Aussehen | Spawner ESP/Innen-Deckkraft | Kern in der Mitte ¦ Box=3D
 ?Auch verschiedene Arten verbinden ¦ Nebeneinander als eine Box
 ?Storage ESP/Reichweite ¦ !Ganze Sichtweite
 ?Wandhöhe | Scanline-Streifen | Gitterlinien | Glitch ¦ Motion Trail/Stil!=Phantome
@@ -1174,12 +1171,12 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 @Auto PvP ¦ Kämpft für dich: läuft zum Gegner, umkreist ihn, schlägt Crits, bricht Schilde, startet Kristall-Kombis, nutzt die Mace und isst rechtzeitig. ¦ Fights for you: walks to the enemy, circles him, lands crits, breaks shields, starts crystal combos, uses the mace and eats in time.
 @Obsidian Box ¦ Hält den Gegner mit Cobwebs fest und schließt ihn eng in Obsidian ein. Dein Schlag geht dabei nicht durch, damit er stehen bleibt. ¦ Holds the enemy with cobwebs and closes him tightly into obsidian. Your hit does not go through, so he stays in place.
 @Elytra Web ¦ Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs übereinander in seiner Flugbahn, aber nie in dir. Darin wird er gebremst und verliert den Mace-Schaden. ¦ If someone flies at you with an elytra and a mace, two stacked cobwebs land in his path, but never in you. They slow him down and he loses the mace damage.
-@Silent Aim ¦ Module zielen, setzen und schlagen ganz normal, aber dein Bild und dein Fadenkreuz bewegen sich nicht. Klickst du, wird auch ein Gegner neben dir getroffen. ¦ Modules aim, place and hit as usual, but your picture and crosshair do not move. When you click, an enemy next to you is hit too.
+@Silent Aim ¦ Springst, fällst oder fliegst du auf einen Gegner zu, trifft dein Klick ihn, auch wenn du woanders hinschaust. Dein Bild bleibt dabei stehen, und nach dem Schlag ist es sofort wieder aus. ¦ When you jump, fall or fly at an enemy, your click hits him even if you look somewhere else. Your picture stays still, and right after the hit it is off again.
 @Auto Shield ¦ Hält den Schild in der Nebenhand hoch, sobald ein Gegner nah ist. Nur mit Schwert, Axt, Mace oder leerer Hand. ¦ Raises the shield in your off hand when an enemy is close. Only with a sword, axe, mace or empty hand.
 @Shield Breaker ¦ Blockt ein Gegner, nimmt es die Axt in die Hand, bricht den Schild und wechselt danach zurück. ¦ If an enemy blocks, it takes the axe, breaks the shield and switches back.
 @Crystal Aura ¦ Setzt End-Kristalle neben Gegner und zündet sie. ¦ Places end crystals next to enemies and explodes them.
-@Double Tap ¦ Knackt dem Gegner zwei Totems: schlägt ihn hoch, setzt Obsidian an die beste Stelle und zündet zwei Kristalle. Was dir selbst zu viel Schaden machen würde, lässt es sein. ¦ Pops two totems: hits the enemy up, places obsidian at the best spot and explodes two crystals. It skips anything that would hurt you too much.
-@Triple Tap ¦ Knackt dem Gegner drei Totems hintereinander. Rechnet jeden Tick neu, setzt Obsidian und Kristalle dorthin, wo er gleich ist, und zündet erst, wenn es sitzt und dir nichts passiert. ¦ Pops three totems in a row. Calculates again every tick, places obsidian and crystals where he is about to be, and only explodes when it fits and you stay safe.
+@Double Tap ¦ Knackt dem Gegner zwei Totems: schlägt ihn hoch, setzt ein Obsidian an die beste Stelle und zündet darauf zwei Kristalle. ¦ Pops two totems: hits the enemy up, places one obsidian at the best spot and explodes two crystals on it.
+@Triple Tap ¦ Knackt dem Gegner drei Totems, immer in derselben Reihenfolge: ein Kristall, ein Schlag in der Luft, zwei Kristalle. Setzt Obsidian und Kristalle dorthin, wo er gleich ist. ¦ Pops three totems, always in the same order: one crystal, one hit in the air, two crystals. Places obsidian and crystals where he is about to be.
 @Auto Anchor ¦ Setzt einen Anker, lädt ihn mit Glowstone und zündet ihn. Geht nur außerhalb vom Nether, dort explodieren Anker nicht. ¦ Places an anchor, charges it with glowstone and explodes it. Only works outside the Nether, anchors do not explode there.
 @Mace Assist ¦ Zielt beim Fallen auf den Gegner, nimmt die Mace in die Hand und schlägt zu. ¦ Aims at the enemy while you fall, takes the mace into the hand and hits.
 @Knockback Direction ¦ Dreht dich beim Schlag ganz kurz zur Seite, damit der Gegner nach links oder rechts wegfliegt. ¦ Turns you sideways for a moment while hitting, so the enemy flies to the left or right.
@@ -1205,7 +1202,7 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 @Spotify Lyrics ¦ Zeigt den Song, der gerade in Spotify läuft, und den Liedtext dazu. ¦ Shows the song playing in Spotify and its lyrics.
 @World Lyrics ¦ Der Liedtext erscheint mitten in der Welt und verblasst wieder. ¦ The lyrics appear in the world and fade away again.
 @Storage ESP ¦ Zeigt Kisten, Fässer, Shulker und mehr durch Wände. Merkt sich auch, was du schon gesehen hast. ¦ Shows chests, barrels, shulkers and more through walls. Also remembers what you have already seen.
-@Cluster ESP ¦ Zeigt ausgewachsene Amethyst-Cluster durch Blöcke. So siehst du, wo lange jemand in der Nähe war. ¦ Shows full-grown amethyst clusters through blocks. That tells you where someone was nearby for long.
+@Cluster ESP ¦ Zeigt Amethyst-Cluster durch Blöcke und wie viele davon komplett ausgewachsen sind. So siehst du, wo lange jemand in der Nähe war. ¦ Shows amethyst clusters through blocks and how many of them are full-grown. That tells you where someone was nearby for long.
 @Hugo Storage ESP ¦ Findet gleichmäßige Muster aus Stein oder Tiefenschiefer, die ein Spieler gebaut hat. ¦ Finds regular patterns of stone or deepslate that a player has built.
 @Particle Trail ¦ Zieht eine leuchtende Partikel-Spur hinter dir her. Nur du siehst sie. ¦ Draws a glowing particle trail behind you. Only you can see it.
 @Motion Trail ¦ Zieht eine leuchtende Wand oder Schatten von dir hinter dir her. Nur du siehst das. ¦ Draws a glowing wall or shadows of you behind you. Only you can see it.
@@ -1226,7 +1223,7 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 @Ghost Skin ¦ Du siehst aus wie ein leuchtender Geist. Nur du siehst das. ¦ You look like a glowing ghost. Only you can see it.
 @Menu Design ¦ Aussehen vom Menü: Design, Blöcke, Items, Schrift, Größe und Sprache. ¦ Look of the menu: design, blocks, items, font, size and language.
 @Custom Crosshair ¦ Ein eigenes Fadenkreuz. ¦ Your own crosshair.
-@Spawner ESP ¦ Zeigt Spawner durch Wände. ¦ Shows spawners through walls.
+@Spawner ESP ¦ Zeigt Spawner durch Wände, mit Box am Block und dem Monster, das herauskommt. ¦ Shows spawners through walls, with a box on the block and the monster that comes out.
 @Chunk ESP ¦ Zeigt die Chunks, die der Base Finder gemeldet hat, mit leuchtenden Rändern. ¦ Shows the chunks reported by the Base Finder with glowing edges.
 @Block ESP ¦ Zeigt Blöcke durch Wände, die du selbst auswählst. ¦ Shows the blocks you choose through walls.
 @Light ESP ¦ Zeigt, wie hell jeder Block ist, und wo Lichtquellen sind. Rot heißt: Hier spawnen Monster. ¦ Shows how bright every block is and where light sources are. Red means: monsters spawn here.
@@ -1461,7 +1458,8 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 >Entfernung: ¦ = ¦ Distance:
 >GONE ¦ WEG ¦ GONE
 >SUS ¦ = ¦ =
->ausgewachsen ¦ = ¦ full-grown
+>wachsen noch ¦ = ¦ still growing
+>Leerer Spawner ¦ = ¦ Empty spawner
 >war lange geladen ¦ hier war lange jemand ¦ someone was here for long
 >lange geladen; ¦ wo lange jemand war; ¦ where someone was for long;
 >Geoden: ¦ = ¦ geodes:

@@ -26,7 +26,6 @@ public final class Aim {
    }
 
    public static void look(class_243 point) {
-      dev.nightfall.modules.CalmCamera.aiming();
       class_746 me = MC.field_1724;
       class_243 eye = me.method_33571();
       double dx = point.field_1352 - eye.field_1352, dy = point.field_1351 - eye.field_1351, dz = point.field_1350 - eye.field_1350;

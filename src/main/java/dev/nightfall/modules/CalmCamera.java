@@ -5,7 +5,6 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.class_746;
 
 /**
@@ -25,8 +24,6 @@ public final class CalmCamera extends Module {
    private int sinceTurn = 100;
    private int sinceSelect = 100;
    private int sinceExact = 100;
-   private int sinceAim = 100;
-   private boolean releaseNow;
    /** So viele Ticks bleiben, bis der Block gesetzt wird. */
    private int ticksLeft;
    private boolean moving;
@@ -35,27 +32,24 @@ public final class CalmCamera extends Module {
 
    public CalmCamera() {
       super("Calm Camera", "Dein Bild springt nicht mehr, wenn Module zielen oder Items wechseln. Ändert nur deine Anzeige.", Category.VISUALS);
-      if (instance == null) ClientTickEvents.START_CLIENT_TICK.register(client -> {
-         if (instance != null) instance.beforeTick();
-      });
       instance = this;
    }
 
-   private void beforeTick() {
+   /** Vor allen Modulen: Von hier aus wird gemessen, was sie drehen. */
+   public static void beforeTick() {
+      CalmCamera c = instance;
+      if (c == null) return;
       class_746 me = mc.field_1724;
-      this.started = me != null && this.running() && !me.method_5765() && !FreecamController.isActive() && !FreeLook.isActive();
-      if (!this.started) {
-         this.clear();
+      c.started = me != null && c.isEnabled() && !me.method_5765() && !FreecamController.isActive() && !FreeLook.isActive();
+      if (!c.started) {
+         c.clear();
          return;
       }
-      this.sinceAim++;
-      if (SilentAim.on() && this.moving && (this.releaseNow || this.sinceTurn >= SilentAim.releaseTicks() && this.sinceAim >= SilentAim.releaseTicks()) && !TapCombo.anyRunning()) this.turnBack(me);
-      this.releaseNow = false;
-      this.startYaw = me.method_36454();
-      this.startPitch = me.method_36455();
-      this.sinceTurn++;
-      this.sinceSelect++;
-      this.sinceExact++;
+      c.startYaw = me.method_36454();
+      c.startPitch = me.method_36455();
+      c.sinceTurn++;
+      c.sinceSelect++;
+      c.sinceExact++;
    }
 
    /** Nach allen Modulen: Was sich in diesem Tick gedreht hat, kam nicht von der Maus. */
@@ -64,7 +58,7 @@ public final class CalmCamera extends Module {
       if (c == null || !c.started) return;
       c.started = false;
       class_746 me = mc.field_1724;
-      if (me == null || c.mode.is("Normal") && !SilentAim.on()) return;
+      if (me == null || c.mode.is("Normal")) return;
       if (FreecamController.isActive() || FreeLook.isActive()) {
          c.clear();
          return;
@@ -98,29 +92,6 @@ public final class CalmCamera extends Module {
       return net.minecraft.class_243.method_1030(own ? pitch(me.method_36455()) : me.method_36455(), me.method_36454() + (own ? yaw() : 0.0F));
    }
 
-   /** Fertig gezielt: im naechsten Tick schon zurueckdrehen. */
-   static void release() {
-      if (instance != null) instance.releaseNow = true;
-   }
-
-   private boolean running() {
-      return this.isEnabled() || SilentAim.on();
-   }
-
-   /** Silent Aim ist fertig: Der Spieler schaut wieder genau dorthin, wo das Bild die ganze Zeit hingeschaut hat. */
-   private void turnBack(class_746 me) {
-      float yaw = this.offsetYaw, pitch = Math.max(-90.0F, Math.min(90.0F, me.method_36455() + this.offsetPitch)) - me.method_36455();
-      me.method_36456(me.method_36454() + yaw);
-      me.method_36457(me.method_36455() + pitch);
-      me.field_5982 += yaw;
-      me.field_6004 += pitch;
-      me.field_3932 += yaw;
-      me.field_3931 += yaw;
-      me.field_3916 += pitch;
-      me.field_3914 += pitch;
-      this.clear();
-   }
-
    private void clear() {
       this.moving = false;
       this.offsetYaw = 0.0F;
@@ -134,9 +105,9 @@ public final class CalmCamera extends Module {
    /** Pro Bild einmal, bevor yaw() und pitch() gelesen werden. */
    public static void frame() {
       CalmCamera c = instance;
-      if (c == null || !c.running() || !c.moving) return;
+      if (c == null || !c.isEnabled() || !c.moving) return;
       long now = System.nanoTime();
-      if (SilentAim.on() || c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && c.sinceExact >= 3) {
+      if (c.mode.is("Stehen bleiben") && c.sinceTurn < 8 && c.sinceExact >= 3) {
          // Bild steht, die Bewegung faengt erst danach an.
          c.yawPath.begin(c.offsetYaw, 0.0, c.softness.get(), now);
          c.pitchPath.begin(c.offsetPitch, 0.0, c.softness.get(), now);
@@ -195,7 +166,7 @@ public final class CalmCamera extends Module {
 
    public static boolean active() {
       CalmCamera c = instance;
-      return c != null && c.running() && (c.offsetYaw != 0.0F || c.offsetPitch != 0.0F) && mc.method_1560() == mc.field_1724;
+      return c != null && c.isEnabled() && (c.offsetYaw != 0.0F || c.offsetPitch != 0.0F) && mc.method_1560() == mc.field_1724;
    }
 
    public static float yaw() {
@@ -213,11 +184,6 @@ public final class CalmCamera extends Module {
       instance.ticksLeft = ticksLeft;
    }
 
-   /** Ein Modul schaut gerade irgendwo hin, auch wenn es sich dafuer nicht drehen musste. */
-   public static void aiming() {
-      if (instance != null) instance.sinceAim = 0;
-   }
-
    /** Ein Modul hat gerade den Slot gewechselt. */
    public static void selected() {
       if (instance != null) instance.sinceSelect = 0;
@@ -225,7 +191,7 @@ public final class CalmCamera extends Module {
 
    public static boolean handCalm() {
       CalmCamera c = instance;
-      return c != null && (c.isEnabled() && c.calmHand.get() || SilentAim.calmHand()) && c.sinceSelect < 10;
+      return c != null && c.isEnabled() && c.calmHand.get() && c.sinceSelect < 10;
    }
 
    @Override

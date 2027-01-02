@@ -64,8 +64,6 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private final BoolSetting walk = this.add(new BoolSetting("Von selbst hinlaufen", true));
    private final NumberSetting patience = this.add(new NumberSetting("Auf den richtigen Moment warten (Sek.)", 10.0, 1.0, 30.0, 1.0));
    private final NumberSetting goal;
-   private final NumberSetting keep = this.add(new NumberSetting("So viele Herzen behalte ich", 3.0, 0.5, 10.0, 0.5));
-   private final NumberSetting most = this.add(new NumberSetting("Höchster Schaden an mir pro Kristall (Herzen)", 2.5, 0.5, 20.0, 0.5));
    private final ModeSetting side = this.add(new ModeSetting("Platz für Obsidian", "Beste Stelle", "Beste Stelle", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
    private final BoolSetting fresh;
    private final BoolSetting axe;
@@ -133,7 +131,6 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
             for (TapCombo combo : ALL) if (combo.target != null && combo.isEnabled()) return !combo.digging;
             if (clicks <= 0) return false;
             class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : throughWeb();
-            if (aimed == null) aimed = SilentAim.pick();
             if (!(aimed instanceof class_1309 living)) return false;
             for (TapCombo combo : ALL) if (combo.isEnabled() && combo.onHit.get() && combo.start(living, Start.HIT)) return !combo.normalHit;
             return false;
@@ -156,6 +153,12 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    /** Startet die Kombi fuer AutoPvP, ohne Meldung, wenn es gerade nicht geht. */
    boolean launch(class_1309 living) {
       return this.start(living, Start.BOT);
+   }
+
+   /** Silent Aim hat fuer meinen Klick diesen Gegner gewaehlt. Startet die Kombi, wenn eine auf Schlaege hoert. */
+   static boolean clicked(class_1309 living) {
+      for (TapCombo combo : ALL) if (combo.isEnabled() && combo.onHit.get() && combo.start(living, Start.HIT)) return true;
+      return false;
    }
 
    void cancel() {
@@ -284,8 +287,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private TapBrain.Rules rules() {
       TapBrain.Rules r = new TapBrain.Rules();
       r.pops = this.goal.getInt();
-      r.keep = this.keep.get() * 2.0;
-      r.most = this.most.get() * 2.0;
+      // Triple-Tap: ein Kristall, Schlag, zwei Kristalle. D-Tap: zwei Kristalle auf einem Obsidian.
+      r.opening = this.triple ? 1 : 2;
+      r.pair = 2;
       r.hitReach = this.hitReach.get();
       r.buildReach = this.buildReach.get();
       r.igniteReach = this.igniteReach.get();
@@ -375,7 +379,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return;
       }
       if (this.started < 0 && this.ticks > this.patience.get() * 20.0) {
-         this.stop(this.why(Lang.t("Kein guter Moment gekommen")));
+         this.stop(Lang.t("Kein guter Moment gekommen"));
          return;
       }
       if (far >= 9.0) {
@@ -395,8 +399,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.lastPlan = plan;
       if (this.started < 0 && (this.brain.hits() > 0 || this.brain.ignitions() > 0)) this.started = this.ticks;
       if (!running) {
-         boolean weak = this.brain.note().equals("zu wenig Leben");
-         this.stop(this.brain.note().equals("zu gefaehrlich") ? this.why("") : weak ? Lang.t("Abgebrochen: Du hast zu wenig Leben für noch einen Kristall", "Stopped: you have too little health for another crystal") : this.brain.pops() + Lang.t(" Totems geknackt"));
+         this.stop(this.brain.pops() + Lang.t(" Totems geknackt"));
          return;
       }
       if (this.walk.get()) {
@@ -404,7 +407,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {
-         this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : this.why(Lang.t("Abgebrochen, keine gute Stelle mehr")));
+         this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : Lang.t("Abgebrochen, keine gute Stelle mehr"));
       } else if (count(class_1802.field_8301) == 0 && view.crystals.isEmpty() && this.brain.idle() > 10) {
          this.stop(Lang.t("Keine End-Kristalle mehr"));
       }
@@ -432,15 +435,6 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12981));
          this.resprint = false;
       }
-   }
-
-   /** Lag es daran, dass mich jeder Kristall zu viel gekostet haette, soll man das wissen. */
-   private String why(String otherwise) {
-      double own = this.brain.tooHard() / 2.0;
-      if (own > 50.0) return otherwise;
-      String hearts = String.format(Lang.english() ? Locale.ROOT : Locale.GERMANY, "%.1f", own);
-      return Lang.t("Abgebrochen: Jeder Kristall hätte dich mindestens " + hearts + " Herzen gekostet. Bessere Rüstung hilft, oder du erlaubst in den Einstellungen mehr Schaden an dir.",
-         "Stopped: every crystal would have cost you at least " + hearts + " hearts. Better armor helps, or allow more damage to yourself in the settings.");
    }
 
    /** Start-Taste gedrueckt: Ziel suchen und loslegen. */

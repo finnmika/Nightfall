@@ -39,7 +39,8 @@ import net.minecraft.class_746;
  * Schliesst das Ziel so eng wie moeglich in Obsidian ein.
  *
  * Innenraum = genau die Bloecke, in denen das Ziel steht (im Idealfall 1 x 2).
- * Steht man selbst beim Start direkt daneben, gehoert der eigene Platz mit zum Innenraum. Sonst ist nur der eine Gegner drin.
+ * Steht man selbst beim Start direkt daneben, gehoert der eigene Platz mit zum Innenraum. Schraeg daneben oder weiter weg
+ * ist nur der eine Gegner drin.
  * Gebaut werden nur Bloecke, die mit einer Flaeche an den Innenraum grenzen; Kanten und Ecken bleiben frei.
  */
 public final class ObiTrapBot extends Module {
@@ -273,11 +274,17 @@ public final class ObiTrapBot extends Module {
    }
 
    private boolean isTogether() {
-      if (this.together == null) this.together = this.includeSelf.get() && this.distanceToTarget() <= CLOSE
+      if (this.together == null) this.together = this.includeSelf.get() && this.distanceToTarget() <= CLOSE && !this.diagonal()
          && Math.abs(mc.field_1724.method_23318() - this.target.method_23318()) < 1.5;
       // Bin ich wieder weggegangen, wird nur noch der Gegner eingeboxt.
-      else if (this.together && this.distanceToTarget() > CLOSE + 0.6) this.together = false;
+      else if (this.together && (this.distanceToTarget() > CLOSE + 0.6 || this.diagonal())) this.together = false;
       return this.together;
+   }
+
+   /** Ich stehe schraeg neben ihm, also ueber Eck. */
+   private boolean diagonal() {
+      class_2338 me = mc.field_1724.method_24515(), him = this.target.method_24515();
+      return me.method_10263() != him.method_10263() && me.method_10260() != him.method_10260();
    }
 
    /** Schaut einen Block an, setzt ihn und nimmt dann den naechsten. */

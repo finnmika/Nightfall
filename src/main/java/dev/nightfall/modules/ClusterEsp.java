@@ -1,6 +1,5 @@
 package dev.nightfall.modules;
 
-import dev.nightfall.gui.MenuTheme;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
@@ -8,8 +7,8 @@ import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.BlockScanner;
-import dev.nightfall.util.Draw;
 import dev.nightfall.util.EspShape;
+import dev.nightfall.util.InfoSign;
 import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.WorldFx;
@@ -23,7 +22,6 @@ import net.minecraft.class_238;
 import net.minecraft.class_265;
 import net.minecraft.class_332;
 import net.minecraft.class_7923;
-import org.joml.Matrix3x2fStack;
 
 /** Zeigt ausgewachsene Amethyst-Cluster. Knospen wachsen nur, solange jemand den Chunk geladen hat: viele ausgewachsene heissen, hier war lange wer. */
 public final class ClusterEsp extends Module {
@@ -47,7 +45,6 @@ public final class ClusterEsp extends Module {
    private final BlockScanner scanner = new BlockScanner();
    private final List<Bud> pending = new ArrayList<>();
    private List<Geode> geodes = List.of();
-   private final double[] point = new double[2];
    private int wait;
 
    public ClusterEsp() {
@@ -120,42 +117,26 @@ public final class ClusterEsp extends Module {
    @Override
    public void renderHud(class_332 ctx) {
       if (this.sign.is("Aus") || mc.field_1724 == null || !Projection.valid()) return;
-      for (Geode geode : this.geodes) if (this.sign.is("Immer") || EspShape.lookedAt(geode.bounds()) >= 0.0) this.drawSign(ctx, geode);
+      for (Geode geode : this.geodes) {
+         boolean aimed = EspShape.lookedAt(geode.bounds()) >= 0.0;
+         if (aimed || this.sign.is("Immer")) this.drawSign(ctx, geode, aimed);
+      }
    }
 
-   private void drawSign(class_332 ctx, Geode geode) {
+   /** Ein echter Cluster und daneben, wie viele hier komplett ausgewachsen sind. Beim Anschauen steht der Rest dabei. */
+   private void drawSign(class_332 ctx, Geode geode, boolean aimed) {
       class_238 b = geode.bounds();
-      double x = (b.field_1323 + b.field_1320) * 0.5, z = (b.field_1321 + b.field_1324) * 0.5;
-      if (!Projection.project(x, b.field_1325 + 0.6, z, this.point)) return;
-      double distance = Math.sqrt(Math.pow(x - Projection.eyeX(), 2) + Math.pow(b.field_1325 - Projection.eyeY(), 2) + Math.pow(z - Projection.eyeZ(), 2));
-      String count = geode.grown() + Lang.t(" von ") + geode.all() + Lang.t(" ausgewachsen"), note = geode.longLoaded() ? Lang.t("war lange geladen") : "", far = Math.round(distance) + " m";
-      int width = 18 + mc.field_1772.method_1727(count) + 6 + (note.isEmpty() ? 0 : mc.field_1772.method_1727(note) + 6) + mc.field_1772.method_1727(far) + 4;
+      double x = (b.field_1323 + b.field_1320) * 0.5, y = b.field_1325 + 0.6, z = (b.field_1321 + b.field_1324) * 0.5;
+      double distance = Math.sqrt(Math.pow(x - Projection.eyeX(), 2) + Math.pow(y - Projection.eyeY(), 2) + Math.pow(z - Projection.eyeZ(), 2));
       int accent = (geode.longLoaded() ? this.loadedColor.rgb() : this.color.rgb()) & 0xFFFFFF;
-      float scale = (float)Math.max(0.6, Math.min(1.0, 1.1 - distance / 150.0));
-      Matrix3x2fStack m = ctx.method_51448();
-      double pixel = Math.max(1, mc.method_22683().method_4495());
-      m.pushMatrix();
-      try {
-         m.translate((float)(Math.round(this.point[0] * pixel) / pixel), (float)(Math.round(this.point[1] * pixel) / pixel));
-         m.scale(scale, scale);
-         float left = -width / 2.0F;
-         Draw.rect(ctx, left + 1, -17, left + width - 1, 0, 0xD012121A);
-         Draw.rect(ctx, left, -16, left + 1, -1, 0xD012121A);
-         Draw.rect(ctx, left + width - 1, -16, left + width, -1, 0xD012121A);
-         Draw.rect(ctx, left + 2, -1.5, left + width - 2, 0, 0xFF000000 | accent);
-         m.translate(left + 4, -15.0F);
-         MenuTheme.drawItem(ctx, "amethyst_cluster", 0, 0, 12);
-         int at = 14;
-         ctx.method_51433(mc.field_1772, count, at, 3, 0xFFFFFFFF, true);
-         at += mc.field_1772.method_1727(count) + 6;
-         if (!note.isEmpty()) {
-            ctx.method_51433(mc.field_1772, note, at, 3, 0xFF000000 | accent, true);
-            at += mc.field_1772.method_1727(note) + 6;
-         }
-         ctx.method_51433(mc.field_1772, far, at, 3, 0xFFA9A9B8, true);
-      } finally {
-         m.popMatrix();
+      List<InfoSign.Part> parts = new ArrayList<>();
+      parts.add(InfoSign.Part.of("amethyst_cluster", String.valueOf(geode.grown())));
+      if (aimed) {
+         if (geode.all() > geode.grown()) parts.add(InfoSign.Part.note("+ " + (geode.all() - geode.grown()) + Lang.t(" wachsen noch"), 0xC9C9D6));
+         if (geode.longLoaded()) parts.add(InfoSign.Part.note(Lang.t("war lange geladen"), accent));
+         parts.add(InfoSign.Part.note(Math.round(distance) + " m", 0xA9A9B8));
       }
+      InfoSign.draw(ctx, x, y, z, parts, accent, (float)Math.max(0.75, Math.min(1.15, 1.25 - distance / 140.0)), 16);
    }
 
    @Override

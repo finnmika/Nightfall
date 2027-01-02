@@ -49,7 +49,6 @@ public final class AutoPvp extends Module {
    private final BoolSetting sprintJump = this.add(new BoolSetting("Beim Hinlaufen springen", true));
    private final BoolSetting careful = this.add(new BoolSetting("Nicht runterfallen oder in Lava laufen", true));
    private final ModeSetting combo = this.add(new ModeSetting("Kristall-Kombis", "D-Tap", "Aus", "D-Tap", "Triple-Tap"));
-   private final NumberSetting comboHealth = this.add(new NumberSetting("Kombi nur ab so viel Leben", 14.0, 1.0, 40.0, 1.0));
    private final NumberSetting comboPause = this.add(new NumberSetting("Pause zwischen Kombis (Ticks)", 60.0, 0.0, 400.0, 10.0));
    private final BoolSetting useShieldBreak = this.add(new BoolSetting("Schild mit Axt kontern", true));
    private final BoolSetting useMace = this.add(new BoolSetting("Mace beim Fallen", true));
@@ -330,7 +329,7 @@ public final class AutoPvp extends Module {
    /** Kombi moeglich und hoechstens zwei Sekunden darauf warten, dass beide am Boden stehen. */
    private boolean comboDue(class_746 me) {
       int pause = this.comboPause.getInt();
-      return !this.combo.is("Aus") && this.sinceCombo >= pause && this.comboWait < 40 && CombatUtil.effectiveHealth(me) >= this.comboHealth.get() && !this.target.method_6039()
+      return !this.combo.is("Aus") && this.sinceCombo >= pause && this.comboWait < 40 && !this.target.method_6039()
          && InvUtil.findInventory(class_1802.field_8281) >= 0 && InvUtil.findInventory(class_1802.field_8301) >= 0;
    }
 
@@ -418,7 +417,7 @@ public final class AutoPvp extends Module {
    /** Mit der Windcharge hoch, damit die Mace Fallhoehe hat. */
    private boolean launch(class_746 me, double flat) {
       if (!this.autoWind.get() || this.windPause > 0 || flat > 5.0 || flat < 0.8 || !me.method_24828() || !this.target.method_24828()
-         || InvUtil.findInventory(class_1802.field_49098) < 0 || CombatUtil.effectiveHealth(me) < 10.0) return false;
+         || InvUtil.findInventory(class_1802.field_49098) < 0) return false;
       class_2338 feet = me.method_24515();
       for (int y = 2; y < 11; y++) if (Aim.solid(feet.method_10086(y))) return false;
       this.windPause = 160;
@@ -430,8 +429,7 @@ public final class AutoPvp extends Module {
 
    private boolean throwPearl(class_746 me) {
       double distance = me.method_5739(this.target);
-      if (!this.pearl.get() || this.pearlPause > 0 || distance < this.pearlDistance.get() || distance > 45.0 || !me.method_24828() || !this.target.method_24828()
-         || CombatUtil.effectiveHealth(me) < 10.0) {
+      if (!this.pearl.get() || this.pearlPause > 0 || distance < this.pearlDistance.get() || distance > 45.0 || !me.method_24828() || !this.target.method_24828()) {
          this.pearlAimed = false;
          return false;
       }
