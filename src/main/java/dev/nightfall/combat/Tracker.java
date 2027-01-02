@@ -60,6 +60,8 @@ public final class Tracker {
    private int delay;
    /** Um so viele Ticks ist die gemeldete Position ausser dem Ping noch aelter. Wird an den eigenen Treffern abgelesen. */
    private int offset = 1;
+   /** Mein letzter Schlag oder Kristall. Bis man davon etwas sieht, vergehen ein paar Ticks. */
+   private int lastPush = Integer.MIN_VALUE / 2;
    private final Body scratch = new Body();
 
    public void kind(boolean player, int delay) {
@@ -68,10 +70,12 @@ public final class Tracker {
    }
 
    public void hit(int now, double fromX, double fromZ, int extra, boolean fresh) {
+      this.lastPush = now;
       this.waves.add(new Wave(new Push(now, true, extra, fresh, fromX, 0.0, fromZ)));
    }
 
    public void blast(int now, double x, double y, double z, boolean fresh) {
+      this.lastPush = now;
       this.waves.add(new Wave(new Push(now, false, 0, fresh, x, y, z)));
    }
 
@@ -156,11 +160,27 @@ public final class Tracker {
    }
 
    public static double STEER = 0.022;
+   /** So lange darf es dauern, bis man ihn nach einem Treffer wegfliegen sieht. */
+   public static int WAIT = 5;
 
    private void steer(double vx, double vz) {
       double speed = Math.hypot(vx, vz);
       this.steerX = this.player && speed > 0.07 ? vx / speed * STEER : 0.0;
       this.steerZ = this.player && speed > 0.07 ? vz / speed * STEER : 0.0;
+   }
+
+   public static double LEARN = 1.0;
+
+   /** Weicht er im Flug von der Rechnung ab, lenkt er gerade: Aus dem Fehler nach n Ticks folgt, wohin. */
+   private void learn(double ex, double ez, int n) {
+      double part = LEARN * 2.0 / (n * (n + 1));
+      this.steerX += ex * part;
+      this.steerZ += ez * part;
+      double speed = Math.hypot(this.steerX, this.steerZ);
+      if (speed > 0.026) {
+         this.steerX *= 0.026 / speed;
+         this.steerZ *= 0.026 / speed;
+      }
    }
 
    /** Am Anfang gibt es erst eine Position. Wie schnell er ist, zeigt dann das Bild. */
@@ -234,7 +254,8 @@ public final class Tracker {
       this.body.dashZ = like.dashZ;
       boolean same = Math.abs(x - this.lastX) + Math.abs(y - this.lastY) + Math.abs(z - this.lastZ) < 1.0E-4;
       // Spieler kommen alle zwei, Mobs alle drei Ticks. Laenger nichts: er steht wirklich.
-      if (same && (at - this.lastStep < 4 || Math.abs(this.body.vy) > 0.1 && at - this.lastStep < 6)) return;
+      int since = at - this.lastPush - this.delay;
+      if (same && (at - this.lastStep < 4 || Math.abs(this.body.vy) > 0.1 && at - this.lastStep < 6 || since >= 0 && since < WAIT)) return;
       if (!same) at = this.align(f, x, y, z, now - ping, at);
       int n = Math.max(1, Math.min(4, at - this.lastStep));
       boolean pushed = false;
@@ -263,6 +284,7 @@ public final class Tracker {
          b.vy += ey / n * 0.5;
          b.vz += ez / n * 0.5;
          this.walkX = this.walkZ = 0.0;
+         if (this.player && !pushed && !b.ground) this.learn(ex, ez, n);
       } else {
          // Etwas anderes ist passiert, zum Beispiel ein Sprung: Tempo aus den letzten beiden Positionen.
          double sum = 0.0, fixed = 0.0, part = 1.0, drop = 0.0, air = 0.0, keep = 1.0;

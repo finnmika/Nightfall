@@ -234,7 +234,7 @@ public final class SpielTest implements FabricClientGameTest {
             double[] moved = new double[2];
             if (fall) server(world, "tp @a 10.3 -44 13.5 90 0");
             if (fly) {
-               server(world, "tp @a 9.5 -30 -8.5 0 53");
+               server(world, "tp @a 9.5 -30 -3.0 0 53");
                context.waitTicks(4);
                context.getInput().holdKeyFor(options -> options.field_1903, 2);
             }
@@ -250,7 +250,7 @@ public final class SpielTest implements FabricClientGameTest {
                double[] at = context.computeOnClient(mc -> new double[]{mc.field_1724.method_23317(), mc.field_1724.method_23318(), mc.field_1724.method_23321(), mc.field_1724.method_24828() ? 1 : 0, mc.field_1724.method_6128() ? 1 : 0});
                path.add(at);
                double away = Math.sqrt(Math.pow(at[0] - 9.5, 2) + Math.pow(at[1] + 59.0, 2) + Math.pow(at[2] - 13.5, 2));
-               if (fly && !swapped && away < 11.0) {
+               if (fly && !swapped && away < 8.5) {
                   swapped = true;
                   server(world, "item replace entity @a armor.chest with minecraft:netherite_chestplate");
                   // Kurz vorher schaue ich woanders hin.
