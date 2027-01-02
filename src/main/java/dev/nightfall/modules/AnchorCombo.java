@@ -203,7 +203,7 @@ public abstract class AnchorCombo extends Module {
          }
          if (held <= most || block.method_992(eye, click).isPresent() || !free(pos)) continue;
          if (this.target != null && block.method_992(Aim.center(this.target), middle).isPresent()) continue;
-         if (Aim.placement(pos, this.reach.get(), true) == null) continue;
+         if (this.against(pos) == null) continue;
          most = held;
          best = pos.method_10062();
       }
@@ -211,6 +211,17 @@ public abstract class AnchorCombo extends Module {
    }
 
    // ------------------------------------------------------------------ Ablauf
+
+   /** Woran ich den Schutzblock setze. Nie am Anker: Der Klick wuerde ihn laden statt den Block hinzustellen. */
+   private class_3965 against(class_2338 pos) {
+      for (class_2350 side : class_2350.values()) {
+         class_2338 beside = pos.method_10093(side);
+         if (beside.equals(this.anchor) || !Aim.solid(beside)) continue;
+         class_3965 seen = Aim.visibleFace(beside, side.method_10153(), this.reach.get());
+         if (seen != null) return seen;
+      }
+      return null;
+   }
 
    private boolean loaded() {
       class_2680 state = mc.field_1687.method_8320(this.anchor);
@@ -278,10 +289,11 @@ public abstract class AnchorCombo extends Module {
          case PLACE -> this.place();
          case SHIELD -> {
             if (this.shield == null || !Aim.replaceable(this.shield) || this.ticks > 10) this.next(Step.CHARGE);
-            else if (this.click("shield", slot(class_1802.field_8801), Aim.placement(this.shield, this.reach.get(), false))) this.wait = this.delay.getInt();
+            else if (this.click("shield", slot(class_1802.field_8801), this.against(this.shield))) this.wait = this.delay.getInt();
          }
          case CHARGE -> {
             if (this.loaded()) this.next(Step.FIRE);
+            else if (!this.standing()) this.next(Step.AFTER);
             else if (this.click("charge", slot(class_1802.field_8801), this.face())) this.wait = this.delay.getInt() + 2;
          }
          case FIRE -> {
