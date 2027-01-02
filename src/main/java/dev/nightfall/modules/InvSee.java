@@ -49,7 +49,7 @@ public final class InvSee extends HudModule {
    }
 
    public InvSee() {
-      super("InvSee", "HUD fuer sichtbare Spielerausruestung und aktuell geoeffnete Server-Menues.");
+      super("Inventory Viewer", "HUD fuer sichtbare Spielerausruestung und aktuell geoeffnete Server-Menues.");
       this.w = 178;
       this.h = 108;
    }

@@ -110,7 +110,7 @@ public final class HitParticles extends Module {
    private final FxSettings fx = new FxSettings(this, "Eigene", "Stern", 0xFF4FA0, 0xFFD24F, 0.09, 0.7, 4.0);
 
    public HitParticles() {
-      super("HitParticles", "Trefferpartikel mit Kern, Schlagring, Strahlen, Schockwelle und Scherben (lokal).", Category.VISUALS);
+      super("Hit Particles", "Trefferpartikel mit Kern, Schlagring, Strahlen, Schockwelle und Scherben (lokal).", Category.VISUALS);
       instance = this;
       if (!rendererRegistered) {
          rendererRegistered = true;

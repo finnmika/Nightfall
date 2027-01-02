@@ -105,7 +105,7 @@ public final class AutoPvp extends Module {
    public int eaten;
 
    public AutoPvp() {
-      super("AutoPvP", "Kämpft selbstständig: findet den Weg zum Gegner, umkreist ihn, schlägt Crits, bricht Schilde, zündet D-Tap oder Triple-Tap, nutzt die Mace und isst rechtzeitig.", Category.COMBAT);
+      super("Auto PvP", "Kämpft selbstständig: findet den Weg zum Gegner, umkreist ihn, schlägt Crits, bricht Schilde, zündet D-Tap oder Triple-Tap, nutzt die Mace und isst rechtzeitig.", Category.COMBAT);
    }
 
    public class_1309 getTarget() {

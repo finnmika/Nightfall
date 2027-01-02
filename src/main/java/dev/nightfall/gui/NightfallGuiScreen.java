@@ -1,2241 +1,94 @@
 package dev.nightfall.gui;
 
 import dev.nightfall.config.Config;
+import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.module.ModuleNames;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.EntityTypeSetting;
+import dev.nightfall.module.setting.KeySetting;
 import dev.nightfall.module.setting.ListSetting;
+import dev.nightfall.module.setting.MapSetting;
 import dev.nightfall.module.setting.MessageListSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
-import dev.nightfall.module.setting.KeySetting;
 import dev.nightfall.module.setting.Setting;
 import dev.nightfall.module.setting.StringSetting;
+import dev.nightfall.modules.BlockESP;
+import dev.nightfall.modules.EntityEsp;
 import dev.nightfall.modules.GUITheme;
-import dev.nightfall.util.Theme;
+import dev.nightfall.util.Keys;
+import dev.nightfall.util.Lang;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.class_11905;
 import net.minecraft.class_11908;
-import net.minecraft.class_2561;
 import net.minecraft.class_310;
-import net.minecraft.class_332;
 import net.minecraft.class_437;
 import org.lwjgl.glfw.GLFW;
 
-public final class NightfallGuiScreen extends class_437 {
-   private static final int SIDE = 154;
-   private static final int HEAD = 25;
-   private static final int ROW = 22;
-   private static final List<String> TABS = new ArrayList<>(List.of("Combat", "Movement", "Visuals", "Player", "World", "Misc", "HUD", "Config"));
-   private static final Map<String, Set<String>> EXPANDED = new HashMap<>();
-   private boolean prevLeft;
-   private boolean prevRight;
-   private boolean draggingWindow;
-   private boolean draggingTab;
-   private String dragPanel;
-   private String dragTab;
-   private int dragX;
-   private int dragY;
-   private int tabStart;
-   private String activeTab = "Combat";
-   private String slider = "";
+/** Das Menue: links die Bereiche, in der Mitte die Module, rechts die Einstellungen. Die letzte Seite ist das Aussehen. */
+public final class NightfallGuiScreen extends ThemedScreen {
+   private static final String PAGE = "Config";
+   private static final String[] TABS = {"Combat", "Movement", "Visuals", "Player", "World", "Misc", "HUD", PAGE};
+   /** Module, bei denen die Feineinstellungen aufgeklappt sind. */
+   private static final Set<String> OPEN = new HashSet<>();
+   private String tab = "Combat";
+   private Module selected;
+   /** Das Modul vom letzten Mal. Es steht ganz oben, bis das Menue wieder zugeht. */
+   private final Module last;
+   private String search = "";
+   /** Beim Oeffnen kann man sofort lostippen. */
+   private boolean searching = true;
+   private boolean favorites;
+   private int scroll;
+   private int detailScroll;
+   private int pageScroll;
+   private boolean overDetail;
+   private Module bindingModule;
+   private KeySetting bindingKey;
+   private Setting<?> slider;
    private int sliderX;
    private int sliderW;
-   private int scroll;
-   private int configScroll;
-   private int configScrollMax;
-   private int configPanelX;
-   private int configPanelY;
-   private int configPanelW;
-   private int configPanelH;
-   private long tabChangedAt = System.nanoTime();
-   private long guiOpenedAt = System.nanoTime();
-   private int ninoSecretClicks;
-   private long lastNinoSecretClick;
-   private boolean ninoSecretUnlocked;
-   private String searchQuery = "";
-   /** Beim Oeffnen kann man sofort lostippen. */
-   private boolean searchFocused = true;
-   private boolean guiKeyReleased;
-   private boolean favoritesOnly;
-   private Module bindingModule;
-   private KeySetting bindingSetting;
-   private NumberSetting numberSlider;
-   private int numberSliderX;
-   private int numberSliderW;
-   private ColorSetting editingColor;
-   private ColorSetting colorSlider;
-   private StringSetting editingString;
-   private NumberSetting editingNumber;
-   private MessageListSetting editingMessages;
-   private ListSetting editingList;
-   private EntityTypeSetting editingEntities;
-   private String entitySearchQuery = "";
-   private boolean entitySearchFocused;
-   private int entityScroll;
-   private String messageDraft = "";
-   private String feedback = "";
-   private long feedbackUntil;
-   private final Map<String, Float> hoverValues = new HashMap<>();
-   private Module selectedModule;
-   private int detailScroll;
-   private int menuPageScroll;
-   private boolean mouseOverDetail;
+   private MenuTheme.Part lightSlider;
+   /** Flaeche, auf der die Einstellungen gerade gezeichnet werden. */
+   private MenuTheme.Surface on;
+   /** Die Taste, mit der das Menue aufging, ist noch gedrueckt. */
+   private boolean keyReleased;
+   private Module sureReset;
+   private long sureUntil;
+   private final Map<String, MenuTheme> previews = new HashMap<>();
+   private String previewStamp = "";
 
    public NightfallGuiScreen() {
-      super(class_2561.method_43470("Nightfall"));
-      long h = class_310.method_1551().method_22683().method_4490();
-      this.prevLeft = GLFW.glfwGetMouseButton(h, 0) == 1;
-      this.prevRight = GLFW.glfwGetMouseButton(h, 1) == 1;
-      restoreTabs();
-
-      for (String tab : TABS) {
-         this.panel(tab, 188, 105)[2] = tab.equals(this.activeTab)
-            || tab.equals("Visuals") || tab.equals("Player") || tab.equals("HUD") ? 1 : 0;
+      super("Nightfall", null);
+      Module found = null;
+      for (Module module : ModuleManager.all()) if (module.getName().equals(Config.lastModule) && !(module instanceof GUITheme)) found = module;
+      this.last = found;
+      if (found != null) {
+         this.tab = tabOf(found);
+         this.selected = found;
       }
    }
 
-   public boolean method_25421() {
-      return false;
-   }
-
+   @Override
    public void method_25432() {
-      Config.save();
+      if (this.selected != null) Config.lastModule = this.selected.getName();
+      super.method_25432();
    }
 
-   public boolean method_25401(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-      int mx = (int)mouseX;
-      int my = (int)mouseY;
-      if (this.editingEntities != null) {
-         this.entityScroll = Math.max(0, this.entityScroll - (int)Math.round(verticalAmount * 24.0));
-      } else if (guiTheme().menuTheme() != null) {
-         int amount = (int)Math.round(verticalAmount * 18.0);
-         if (this.activeTab.equals("Config") && this.searchQuery.isBlank()) {
-            this.menuPageScroll = Math.max(0, this.menuPageScroll - amount);
-         } else if (this.mouseOverDetail) {
-            this.detailScroll = Math.max(0, this.detailScroll - amount);
-         } else {
-            this.scroll = Math.max(0, this.scroll - amount);
-         }
-      } else if (this.activeTab.equals("Config")
-         && inside(mx, my, this.configPanelX, this.configPanelY + 25, this.configPanelW, this.configPanelH)) {
-         this.configScroll = Math.max(0, Math.min(this.configScrollMax, this.configScroll - (int)Math.round(verticalAmount * 28.0)));
-      } else {
-         this.scroll = Math.max(0, Math.min(5000, this.scroll - (int)Math.round(verticalAmount * 28.0)));
-      }
-      return true;
-   }
-
-   public boolean method_25404(class_11908 input) {
-      int key = input.comp_4795();
-      if (this.bindingSetting != null) {
-         if (key == 256) {
-            this.bindingSetting = null;
-            return true;
-         } else if (key == 259 || key == 261) {
-            this.bindingSetting.set(-1);
-            this.bindingSetting = null;
-            Config.save();
-            this.showFeedback("Taste entfernt");
-            return true;
-         } else {
-            this.bindingSetting.set(key);
-            this.showFeedback(this.bindingSetting.getName() + " · " + keyLabel(key));
-            this.bindingSetting = null;
-            Config.save();
-            return true;
-         }
-      } else if (this.bindingModule != null) {
-         if (key == 256) {
-            this.bindingModule = null;
-            return true;
-         } else if (key != 259 && key != 261) {
-            String error = ModuleManager.assignKey(this.bindingModule, key);
-            if (error == null) {
-               this.showFeedback(this.bindingModule.getName() + " · " + keyLabel(key));
-               Config.save();
-            } else {
-               this.showFeedback(error);
-            }
-
-            this.bindingModule = null;
-            return true;
-         } else {
-            this.bindingModule.setKey(-1);
-            this.bindingModule = null;
-            Config.save();
-            this.showFeedback("Keybind entfernt");
-            return true;
-         }
-      } else if (this.editingColor == null && this.editingString == null && this.editingMessages == null && this.editingList == null && this.editingEntities == null) {
-         if (this.searchFocused) {
-            // Die noch gedrueckte Oeffnen-Taste darf weder tippen noch das Menue gleich wieder schliessen.
-            if (key == Config.guiKey && !this.guiKeyReleased) return true;
-            if (key == 256 && this.searchQuery.isEmpty() || key == Config.guiKey && (this.searchQuery.isEmpty() || keyText(key) == null)) {
-               this.method_25419();
-               return true;
-            } else if (key == 256 || key == 257 || key == 335) {
-               if (key == 256) {
-                  this.searchQuery = "";
-                  this.scroll = 0;
-               }
-               this.searchFocused = false;
-               return true;
-            } else if (key == 259) {
-               if (!this.searchQuery.isEmpty()) {
-                  this.searchQuery = this.searchQuery.substring(0, this.searchQuery.length() - 1);
-               }
-
-               this.scroll = 0;
-               return true;
-            } else {
-               String typed = keyText(key);
-               if (typed != null && this.searchQuery.length() < 40) {
-                  this.searchQuery = this.searchQuery + typed;
-                  this.scroll = 0;
-               }
-
-               return true;
-            }
-         } else if (key != Config.guiKey && key != 256) {
-            return super.method_25404(input);
-         } else {
-            this.method_25419();
-            return true;
-         }
-      } else if (this.editingEntities != null) {
-         if (key == 256) {
-            this.closeEditor();
-            return true;
-         } else if (key == 259) {
-            if (!this.entitySearchQuery.isEmpty()) {
-               this.entitySearchQuery = this.entitySearchQuery.substring(0, this.entitySearchQuery.length() - 1);
-            }
-            this.entityScroll = 0;
-            return true;
-         } else {
-            String typed = keyText(key);
-            if (typed != null && this.entitySearchQuery.length() < 40) {
-               this.entitySearchQuery = this.entitySearchQuery + typed;
-               this.entityScroll = 0;
-            }
-            return true;
-         }
-      } else if (key == 256) {
-         this.closeEditor();
-         return true;
-      } else if (key == 259) {
-         if (!this.messageDraft.isEmpty()) {
-            this.messageDraft = this.messageDraft.substring(0, this.messageDraft.length() - 1);
-         }
-
-         return true;
-      } else if (key != 257 && key != 335) {
-         String typed = keyText(key);
-         if (typed != null && this.messageDraft.length() < 256) {
-            boolean shift = GLFW.glfwGetKey(class_310.method_1551().method_22683().method_4490(), 340) == 1
-               || GLFW.glfwGetKey(class_310.method_1551().method_22683().method_4490(), 344) == 1;
-            if (shift && typed.length() == 1 && Character.isLetter(typed.charAt(0))) {
-               typed = typed.toUpperCase(Locale.ROOT);
-            }
-
-            this.messageDraft = this.messageDraft + typed;
-         }
-
-         return true;
-      } else {
-         if (this.editingColor != null) {
-            String hex = this.messageDraft.replace("#", "").trim();
-
-            try {
-               if (hex.length() != 6) {
-                  throw new NumberFormatException();
-               }
-
-               this.editingColor.set(Integer.parseInt(hex, 16));
-               Config.save();
-               this.showFeedback("Farbe gespeichert");
-               this.closeEditor();
-            } catch (NumberFormatException var5) {
-               this.showFeedback("Farbe als sechs Hex-Zeichen eingeben");
-            }
-         } else if (this.editingNumber != null) {
-            if (this.editingNumber.setText(this.messageDraft)) {
-               Config.save();
-               this.showFeedback(this.editingNumber.getName() + ": " + this.editingNumber.display());
-               this.closeEditor();
-            } else {
-               this.showFeedback("Bitte eine Zahl eingeben");
-            }
-         } else if (this.editingString != null) {
-            this.editingString.set(this.messageDraft);
-            Config.save();
-            this.showFeedback("Einstellung gespeichert");
-            this.closeEditor();
-         } else if (!this.messageDraft.isBlank()) {
-            boolean added = this.editingMessages != null
-               ? this.editingMessages.addMessage(this.messageDraft.trim())
-               : this.editingList.add(this.messageDraft.trim());
-            if (added) {
-               Config.save();
-               this.showFeedback("Eintrag hinzugefügt");
-               this.messageDraft = "";
-            } else {
-               this.showFeedback("Leer oder bereits vorhanden");
-            }
-         }
-
-         return true;
-      }
-   }
-
-   private static String keyText(int key) {
-      // GLFW meldet Tastenpositionen (US-Namen); hier auf deutsches QWERTZ uebersetzt.
-      long window = class_310.method_1551().method_22683().method_4490();
-      boolean shift = GLFW.glfwGetKey(window, 340) == 1 || GLFW.glfwGetKey(window, 344) == 1;
-      boolean altGr = GLFW.glfwGetKey(window, 346) == 1;
-      if (altGr) {
-         return switch (key) {
-            case 81 -> "@";
-            case 55 -> "{";
-            case 56 -> "[";
-            case 57 -> "]";
-            case 48 -> "}";
-            case 45 -> "\\";
-            case 93 -> "~";
-            case 162 -> "|";
-            default -> null;
-         };
-      }
-      if (key == 89) return shift ? "Z" : "z";
-      if (key == 90) return shift ? "Y" : "y";
-      if (key >= 65 && key <= 90) return String.valueOf((char)((shift ? 65 : 97) + key - 65));
-      if (key >= 48 && key <= 57) return shift ? String.valueOf("=!\"\u00a7$%&/()".charAt(key - 48)) : String.valueOf((char)key);
-      if (key >= 320 && key <= 329) return String.valueOf((char)(48 + key - 320));
-      return switch (key) {
-         case 32 -> " ";
-         case 39 -> shift ? "\u00c4" : "\u00e4";
-         case 59 -> shift ? "\u00d6" : "\u00f6";
-         case 91 -> shift ? "\u00dc" : "\u00fc";
-         case 45 -> shift ? "?" : "\u00df";
-         case 44 -> shift ? ";" : ",";
-         case 46 -> shift ? ":" : ".";
-         case 47 -> shift ? "_" : "-";
-         case 92 -> shift ? "'" : "#";
-         case 93 -> shift ? "*" : "+";
-         case 162 -> shift ? ">" : "<";
-         case 330 -> ",";
-         case 331 -> "/";
-         case 332 -> "*";
-         case 333 -> "-";
-         case 334 -> "+";
-         default -> null;
-      };
-   }
-
-   private float hoverValue(String id, boolean over) {
-      float value = this.hoverValues.getOrDefault(id, 0.0F);
-      value += ((over ? 1.0F : 0.0F) - value) * 0.28F;
-      this.hoverValues.put(id, value);
-      return value;
-   }
-
-   private static String keyLabel(int key) {
-      if (key == 89) return "Z";
-      if (key == 90) return "Y";
-      if (key < 0) {
-         return "UNBOUND";
-      } else if (key >= 65 && key <= 90) {
-         return String.valueOf((char)(65 + key - 65));
-      } else if (key >= 48 && key <= 57) {
-         return String.valueOf((char)(48 + key - 48));
-      } else {
-         return switch (key) {
-            case 32 -> "SPACE";
-            case 340 -> "L-SHIFT";
-            case 341 -> "L-CTRL";
-            case 342 -> "L-ALT";
-            case 344 -> "R-SHIFT";
-            case 345 -> "R-CTRL";
-            case 346 -> "R-ALT";
-            default -> dev.nightfall.util.Keys.name(key);
-         };
-      }
-   }
-
-   private static void restoreTabs() {
-      if (Config.categoryOrder != null && !Config.categoryOrder.isBlank()) {
-         List<String> saved = new ArrayList<>(Arrays.asList(Config.categoryOrder.split(",")));
-         if (saved.size() == 8 && new HashSet<>(saved).equals(new HashSet<>(TABS))) {
-            TABS.clear();
-            TABS.addAll(saved);
-         }
-      }
-   }
-
-   private static void saveTabs() {
-      Config.categoryOrder = String.join(",", TABS);
-      Config.save();
-   }
-
-   private List<Module> modules(String tab) {
-      List<Module> out = new ArrayList<>();
-
-      // Search across every category instead of limiting results to the active panel.
-      if (!this.searchQuery.isBlank()) {
-         out.addAll(ModuleManager.all());
-         return out;
-      }
-
-      for (Module m : ModuleManager.all()) {
-         String c = switch (m.getCategory()) {
-            case COMBAT -> "Combat";
-            case MOVEMENT -> "Movement";
-            case VISUALS -> "Visuals";
-            case PLAYER -> "Player";
-            case WORLD, BASEFINDER -> "World";
-            case MISC -> "Misc";
-            case HUD -> "HUD";
-         };
-         if (tab.equals(c)) {
-            out.add(m);
-         }
-      }
-
-      return out;
-   }
-
-   private int[] panel(String id, int defaultX, int defaultY) {
-      return Config.panels.computeIfAbsent("window:" + id, k -> new int[]{defaultX, defaultY, 1});
-   }
-
-   private boolean opened(String id) {
-      return this.panel(id, 0, 0)[2] != 0;
-   }
-
-   private void setOpen(String id, boolean v) {
-      this.panel(id, 0, 0)[2] = v ? 1 : 0;
-      Config.save();
-   }
-
-   private void selectTab(String tab) {
-      if (!tab.equals(this.activeTab)) {
-         this.activeTab = tab;
-
-         for (String name : TABS) {
-            this.panel(name, 0, 0)[2] = name.equals(tab) ? 1 : 0;
-         }
-
-         this.tabChangedAt = System.nanoTime();
-         this.scroll = 0;
-         Config.save();
-      }
-   }
-
-   public void method_25394(class_332 ctx, int mx, int my, float delta) {
-      class_310 mc = class_310.method_1551();
-      long h = mc.method_22683().method_4490();
-      if (!this.guiKeyReleased) this.guiKeyReleased = GLFW.glfwGetKey(h, Config.guiKey) != GLFW.GLFW_PRESS;
-      boolean left = GLFW.glfwGetMouseButton(h, 0) == 1;
-      boolean right = GLFW.glfwGetMouseButton(h, 1) == 1;
-      boolean click = left && !this.prevLeft;
-      boolean release = !left && this.prevLeft;
-      boolean rightClick = right && !this.prevRight;
-      this.prevLeft = left;
-      this.prevRight = right;
-      if (this.field_22789 >= 0) {
-         float duration = Math.max(50, Config.guiAnimationDuration) / Math.max(0.1F, Config.guiAnimationSpeed);
-         float progress = Config.guiAnimations && guiTheme().menuAnimation()
-            ? Math.max(0.0F, Math.min(1.0F, (float)(System.nanoTime() - this.guiOpenedAt) / 1000000.0F / duration))
-            : 1.0F;
-         if (Config.guiAnimations) {
-            progress = switch (Config.guiEasing) {
-               case "Linear" -> progress;
-               case "Sine" -> (float)(1.0 - Math.cos(progress * Math.PI * 0.5));
-               default -> 1.0F - (float)Math.pow(1.0F - progress, 3.0);
-            };
-         }
-          if (click && progress >= 1.0F && inside(mx, my, 12, 10, 164, 78)) {
-             long now = System.currentTimeMillis();
-             if (now - this.lastNinoSecretClick > 1200L) {
-                this.ninoSecretClicks = 0;
-             }
-
-             this.lastNinoSecretClick = now;
-             if (++this.ninoSecretClicks >= 5) {
-                this.ninoSecretUnlocked = true;
-                this.ninoSecretClicks = 0;
-             }
-          }
-
-         float offsetX = 0.0F;
-         float offsetY = 0.0F;
-         float scale = 1.0F;
-         if (Config.guiAnimations && Config.guiAnimationType.equals("Slide")) {
-            float distance = 28.0F * (1.0F - progress);
-            switch (Config.guiAnimationDirection) {
-               case "Right" -> offsetX = distance;
-               case "Up" -> offsetY = -distance;
-               case "Down" -> offsetY = distance;
-               default -> offsetX = -distance;
-            }
-         } else if (Config.guiAnimations && Config.guiAnimationType.equals("Scale")) {
-            scale = 0.92F + 0.08F * progress;
-         } else if (Config.guiAnimations && Config.guiAnimationType.equals("Zoom")) {
-            scale = 0.78F + 0.22F * progress;
-         } else if (Config.guiAnimations && Config.guiAnimationType.equals("Fade")) {
-            scale = 0.985F + 0.015F * progress;
-         }
-
-         var matrices = ctx.method_51448();
-         matrices.pushMatrix();
-         if (scale != 1.0F) {
-            float cx = this.field_22789 / 2.0F;
-            float cy = this.field_22790 / 2.0F;
-            matrices.translate(cx + offsetX, cy + offsetY);
-            matrices.scale(scale, scale);
-            matrices.translate(-cx, -cy);
-         } else if (offsetX != 0.0F || offsetY != 0.0F) {
-            matrices.translate(offsetX, offsetY);
-         }
-         this.drawPremiumLayout(ctx, mx, my, click && progress >= 1.0F, release, rightClick && progress >= 1.0F, left && progress >= 1.0F, mc);
-         matrices.popMatrix();
-
-         if (Config.guiAnimations && Config.guiAnimationType.equals("Fade") && progress < 1.0F) {
-            int alpha = Math.max(0, Math.min(255, Math.round((1.0F - progress) * 255.0F)));
-            ctx.method_25294(0, 0, this.field_22789, this.field_22790, alpha << 24);
-         }
-         return;
-      }
-      ctx.method_25294(0, 0, this.field_22789, this.field_22790, -1459091184);
-      int blurShade = Math.max(0, Math.min(150, Config.blurStrength));
-      ctx.method_25294(0, 0, this.field_22789, this.field_22790, blurShade << 24 | 526095);
-      ctx.method_25294(0, 0, this.field_22789, 3, Theme.ACCENT);
-      this.panel(ctx, 12, 10, 164, 78);
-      ctx.method_51433(mc.field_1772, "NIGHTFALL", 29, 24, Theme.TEXT, true);
-      ctx.method_51433(mc.field_1772, "CLIENT  /  CONTROL CENTER", 29, 43, Theme.TEXT_DIM, false);
-      ctx.method_51433(mc.field_1772, "FPS " + mc.method_47599(), this.field_22789 - 190, 24, Theme.ACCENT, true);
-      ctx.method_51433(mc.field_1772, "1.21.11", this.field_22789 - 100, 24, Theme.TEXT, false);
-      int sy = 100;
-
-      for (int i = 0; i < TABS.size(); i++) {
-         String tab = TABS.get(i);
-         int y = sy + i * 38;
-         boolean over = inside(mx, my, 14, y, 154, 32);
-         if (tab.equals(this.activeTab)) {
-            ctx.method_25294(14, y, 168, y + 32, -718531246);
-            ctx.method_25294(14, y, 17, y + 32, Theme.ACCENT);
-         } else {
-            int hoverAlpha = Math.round(75.0F * this.hoverValue("tab:" + tab, over));
-            if (hoverAlpha > 0) {
-               ctx.method_25294(14, y, 168, y + 32, Theme.withAlpha(Theme.ACCENT, hoverAlpha));
-            }
-         }
-
-         ctx.method_51433(mc.field_1772, icon(tab) + "  " + tab, 27, y + 11, tab.equals(this.activeTab) ? Theme.TEXT : Theme.TEXT_DIM, true);
-         if (click && over) {
-            if (this.draggingTab && this.dragTab != null) {
-               int from = TABS.indexOf(this.dragTab);
-               if (from >= 0) {
-                  TABS.remove(from);
-                  TABS.add(Math.max(0, Math.min(TABS.size(), i)), this.dragTab);
-                  saveTabs();
-               }
-            } else {
-               this.selectTab(tab);
-            }
-
-            click = false;
-         }
-
-         if (left && over && this.dragTab == null && !this.draggingWindow) {
-            this.dragTab = tab;
-            this.tabStart = i;
-         }
-      }
-
-      if (left && this.dragTab != null) {
-         int overIndex = (my - sy) / 38;
-         if (my >= sy && overIndex >= 0 && overIndex < TABS.size()) {
-            String overTab = TABS.get(overIndex);
-            if (!overTab.equals(this.dragTab)) {
-               int from = TABS.indexOf(this.dragTab);
-               if (from >= 0) {
-                  TABS.remove(from);
-                  TABS.add(Math.max(0, Math.min(TABS.size(), overIndex)), this.dragTab);
-                  saveTabs();
-               }
-            }
-         }
-      }
-
-      if (release) {
-         this.dragTab = null;
-      }
-
-      if (!this.opened(this.activeTab)) {
-         for (String name : TABS) {
-            this.panel(name, 0, 0)[2] = name.equals(this.activeTab) ? 1 : 0;
-         }
-      }
-
-      int defaultX = Math.max(174, (this.field_22789 + 154 - 270) / 2);
-      int defaultY = Math.max(82, (this.field_22790 - Math.min(520, this.field_22790 - 110)) / 2);
-      int[] p = this.panel(this.activeTab, defaultX, defaultY);
-      int minX = Math.min(172, Math.max(8, this.field_22789 - 220));
-      int maxX = Math.max(minX, this.field_22789 - 220);
-      int maxY = Math.max(72, this.field_22790 - 25 - 36);
-      int x = Math.max(minX, Math.min(maxX, p[0]));
-      int yx = Math.max(72, Math.min(maxY, p[1]));
-      int w = Math.max(210, Math.min(300, this.field_22789 - x - 10));
-      float anim = 1.0F;
-      if (Config.guiAnimations) {
-         float duration = Math.max(50, Config.guiAnimationDuration) / Math.max(0.1F, Config.guiAnimationSpeed);
-         float t = Math.max(0.0F, Math.min(1.0F, (float)(System.nanoTime() - this.tabChangedAt) / 1000000.0F / duration));
-         String ex = Config.guiEasing;
-
-         anim = switch (ex) {
-            case "Linear" -> t;
-            case "Sine" -> (float)(1.0 - Math.cos(t * Math.PI * 0.5));
-            default -> 1.0F - (float)Math.pow(1.0F - t, 3.0);
-         };
-      }
-
-      int offsetX = 0;
-      int offsetY = 0;
-      if (Config.guiAnimations && Config.guiAnimationType.equals("Slide")) {
-         int distance = Math.round((1.0F - anim) * 24.0F);
-         String var49 = Config.guiAnimationDirection;
-         switch (var49) {
-            case "Right":
-               offsetX = distance;
-               break;
-            case "Up":
-               offsetY = -distance;
-               break;
-            case "Down":
-               offsetY = distance;
-               break;
-            default:
-               offsetX = -distance;
-         }
-      }
-
-      this.drawAnimatedWindow(ctx, this.activeTab, x + offsetX, yx + offsetY, w, mx, my, click, rightClick, mc, true);
-      if (this.numberSlider != null) {
-         if (left) {
-            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.setFraction(amount);
-         }
-         if (release) {
-            Config.save();
-            this.numberSlider = null;
-         }
-      }
-
-      if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
-         this.drawTextEditor(ctx);
-      }
-      if (this.editingEntities != null) {
-         this.drawEntityEditor(ctx, mx, my, click, rightClick);
-      }
-
-      if (System.currentTimeMillis() < this.feedbackUntil) {
-         this.drawFeedback(ctx);
-      }
-
-      if (this.draggingWindow && this.activeTab.equals(this.dragPanel)) {
-         if (left) {
-            p[0] = Math.max(minX, Math.min(maxX, mx - this.dragX));
-            p[1] = Math.max(72, Math.min(maxY, my - this.dragY));
-         } else {
-            this.draggingWindow = false;
-            this.dragPanel = null;
-            Config.save();
-         }
-      }
-
-      if (!left && this.slider.isEmpty()) {
-         this.draggingWindow = false;
-         this.dragPanel = null;
-      }
-
-      if (!this.slider.isEmpty() && left) {
-         float t = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / Math.max(1, this.sliderW)));
-         if (this.slider.equals("hue")) {
-            Config.accentHue = t * 360.0F;
-            this.applyHue();
-         } else if (this.slider.equals("blur")) {
-            Config.blurStrength = Math.round(t * 150.0F);
-         } else if (this.slider.equals("espColor")) {
-            this.updateEspColorSlider(mx);
-         }
-      }
-
-      if (!left) {
-         if (this.slider.equals("espColor")) {
-            Config.save();
-            this.colorSlider = null;
-         }
-         this.slider = "";
-      }
-
-      if (this.ninoSecretUnlocked) {
-         int ex = Math.max(178, this.field_22789 - 224);
-         int ey = Math.max(12, this.field_22790 - 102);
-         float pulse = (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() * 0.006));
-         int glow = Theme.withAlpha(10494192, Math.round(150.0F + pulse * 90.0F));
-         ctx.method_25294(ex - 3, ey - 3, ex + 210, ey + 76, glow);
-         ctx.method_25294(ex, ey, ex + 204, ey + 70, -267384037);
-         ctx.method_25294(ex + 6, ey + 6, ex + 198, ey + 8, Theme.withAlpha(16741862, Math.round(150.0F + pulse * 100.0F)));
-         ctx.method_51433(mc.field_1772, "N I N O   S E C R E T", ex + 12, ey + 16, -18200, true);
-         ctx.method_51433(mc.field_1772, "NINO SUPREMACY", ex + 12, ey + 32, -1, true);
-         ctx.method_51433(mc.field_1772, "Miku fans may leave now.", ex + 12, ey + 48, -2504718, false);
-         ctx.method_51433(mc.field_1772, "*  *  *", ex + 164, ey + 32, -10645, true);
-      }
-
-      ctx.method_51433(
-         mc.field_1772,
-         "Nightfall  •  Ziehen: Fenster | Tabs per Drag & Drop sortieren | Rechtsklick: Einstellungen",
-         182,
-         this.field_22790 - 22,
-         Theme.TEXT_DIM,
-         false
-      );
-   }
-
-   private boolean drawPremiumLayout(class_332 ctx, int mx, int my, boolean click, boolean release, boolean rightClick, boolean left, class_310 mc) {
-      if (guiTheme().menuTheme() != null) {
-         this.drawThemedLayout(ctx, mx, my, click, release, rightClick, left);
-         return true;
-      }
-      if (this.field_22789 < 720 || this.field_22790 < 400) {
-         this.drawCompactPremiumLayout(ctx, mx, my, click, release, rightClick, left, mc);
-         return true;
-      }
-
-      float scale = Config.guiScalePercent / 100.0F;
-      int edge = Config.guiEdgeMargin;
-      int sw = this.field_22789;
-      int sh = this.field_22790;
-      if (click && inside(mx, my, 10 + edge, 9 + edge, Math.max(126, Math.min(150, sw / 6)) - 8, 54)) {
-         this.selectTab("Config");
-         click = false;
-      }
-      int side = Math.max(126, Math.min(150, sw / 6));
-      int x1 = side + 18 + edge;
-      int topY = 72 + edge;
-      int headerH = 54;
-
-      if (click && inside(mx, my, 8 + edge, 8 + edge, sw - 16 - edge * 2, headerH)) {
-         this.activeTab = "Config";
-         this.tabChangedAt = System.nanoTime();
-         this.scroll = 0;
-         click = false;
-      }
-      int transparency = Math.max(0, Math.min(100, Config.guiTransparency));
-      int overlayAlpha = Math.round(169.0F * (100 - transparency) / 100.0F);
-      ctx.method_25294(0, 0, sw, sh, overlayAlpha << 24 | 0x080910);
-      int shade = transparency >= 100 ? 0 : Math.max(0, Math.min(150, Config.blurStrength));
-      if (shade > 0) {
-         ctx.method_25294(0, 0, sw, sh, shade << 24 | 526095);
-      }
-      this.panel(ctx, 10 + edge, 9 + edge, side - 8, headerH);
-      ctx.method_51433(mc.field_1772, "◒", 24 + edge, 27 + edge, Theme.ACCENT, true);
-      ctx.method_51433(mc.field_1772, "NIGHTFALL", 48 + edge, 23 + edge, Theme.TEXT, true);
-      ctx.method_51433(mc.field_1772, "PREMIUM CLIENT", 49 + edge, 39 + edge, Theme.TEXT_DIM, false);
-
-      int statusW = 190;
-      int statusX = sw - statusW - 12 - edge;
-      this.panel(ctx, statusX, 14 + edge, statusW, 27);
-      ctx.method_51433(mc.field_1772, "FPS", statusX + 9, 23 + edge, Theme.ACCENT, true);
-      ctx.method_51433(mc.field_1772, String.valueOf(mc.method_47599()), statusX + 34, 23 + edge, Theme.TEXT, false);
-      ctx.method_51433(mc.field_1772, "1.21.11", statusX + 104, 23 + edge, Theme.TEXT_DIM, false);
-
-      String[] nav = {"Combat", "Movement", "Visuals", "Player", "World", "Misc", "HUD", "Config"};
-      for (int i = 0; i < nav.length; i++) {
-         String tab = nav[i];
-         int ny = 78 + edge + i * Math.round(35 * scale);
-         boolean active = tab.equals(this.activeTab);
-         boolean over = inside(mx, my, 12 + edge, ny, side - 12, Math.round(30 * scale));
-         if (active) {
-            roundedRect(ctx, 12 + edge, ny, side - 12, Math.round(30 * scale), Config.cornerRadius, Theme.withAlpha(Theme.ACCENT, 115));
-            roundedRect(ctx, 12 + edge, ny, 3, Math.round(30 * scale), 2, Theme.ACCENT);
-         } else if (over) {
-            roundedRect(ctx, 12 + edge, ny, side - 12, Math.round(30 * scale), Config.cornerRadius, Theme.withAlpha(Theme.ACCENT, 45));
-         }
-         ctx.method_51433(mc.field_1772, icon(tab), 23 + edge, ny + 10, Theme.ACCENT, true);
-         ctx.method_51433(mc.field_1772, tab, 49 + edge, ny + 10, active ? Theme.TEXT : Theme.TEXT_DIM, true);
-         if (click && over) {
-            this.selectTab(tab);
-            click = false;
-         }
-      }
-
-      int profileY = sh - 57 - edge;
-      this.panel(ctx, 12 + edge, profileY, side - 20, 45);
-      ctx.method_51433(mc.field_1772, "FW", 22 + edge, profileY + 12, Theme.ACCENT, true);
-      ctx.method_51433(mc.field_1772, "Finni0512", 49 + edge, profileY + 10, Theme.TEXT, true);
-      ctx.method_51433(mc.field_1772, "Premium", 49 + edge, profileY + 25, Theme.ACCENT, false);
-
-      int windowW = Math.max(260, sw - x1 - 18 - edge);
-      int[] activePanel = this.panel(this.activeTab, x1, topY);
-      int windowX = Math.max(x1, Math.min(sw - windowW - 8, activePanel[0]));
-      int windowY = Math.max(64 + edge, Math.min(sh - 80, activePanel[1]));
-      this.drawAnimatedWindow(ctx, this.activeTab, windowX, windowY, windowW, mx, my, click, rightClick, mc, true);
-
-
-      if (this.numberSlider != null) {
-         if (left) {
-            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.setFraction(amount);
-         }
-         if (release) {
-            Config.save();
-            this.numberSlider = null;
-         }
-      }
-
-      if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
-         this.drawTextEditor(ctx);
-      }
-      if (this.editingEntities != null) {
-         this.drawEntityEditor(ctx, mx, my, click, rightClick);
-      }
-      if (System.currentTimeMillis() < this.feedbackUntil) {
-         this.drawFeedback(ctx);
-      }
-      this.updateConfigSlider(mx, left, release);
-
-      if (this.draggingWindow && this.dragPanel != null) {
-         int[] dragged = this.panel(this.dragPanel, x1, topY);
-         if (left) {
-            dragged[0] = Math.max(8, Math.min(sw - windowW - 8, mx - this.dragX));
-            dragged[1] = Math.max(55, Math.min(sh - 50, my - this.dragY));
-         } else {
-            this.draggingWindow = false;
-            this.dragPanel = null;
-            Config.save();
-         }
-      }
-      return true;
-   }
-
-   private void drawCompactPremiumLayout(class_332 ctx, int mx, int my, boolean click, boolean release, boolean rightClick, boolean left, class_310 mc) {
-      float scale = Config.guiScalePercent / 100.0F;
-      int edge = Config.guiEdgeMargin;
-      int sw = this.field_22789;
-      int sh = this.field_22790;
-      int side = Math.max(82, Math.min(126, Math.round(sw / 4.0F * scale)));
-      int headerH = 46;
-      int transparency = Math.max(0, Math.min(100, Config.guiTransparency));
-      int overlayAlpha = Math.round(169.0F * (100 - transparency) / 100.0F);
-      ctx.method_25294(0, 0, sw, sh, overlayAlpha << 24 | 0x080910);
-      int shade = transparency >= 100 ? 0 : Math.max(0, Math.min(150, Config.blurStrength));
-      if (shade > 0) {
-         ctx.method_25294(0, 0, sw, sh, shade << 24 | 526095);
-      }
-      this.panel(ctx, 8 + edge, 8 + edge, sw - 16 - edge * 2, headerH);
-      ctx.method_51433(mc.field_1772, "◒", 17 + edge, 19 + edge, Theme.ACCENT, true);
-      ctx.method_51433(mc.field_1772, "NIGHTFALL", 37 + edge, 17 + edge, Theme.TEXT, true);
-      ctx.method_51433(mc.field_1772, "PREMIUM CLIENT", 38 + edge, 31 + edge, Theme.TEXT_DIM, false);
-      ctx.method_51433(mc.field_1772, "FPS " + mc.method_47599(), sw - 74 - edge, 23 + edge, Theme.ACCENT, true);
-
-      String[] nav = {"Combat", "Movement", "Visuals", "Player", "World", "Misc", "HUD", "Config"};
-      int navY = headerH + 18 + edge;
-      int navStep = Math.max(21, Math.min(27, (sh - navY - 40) / nav.length));
-      for (int i = 0; i < nav.length; i++) {
-         String tab = nav[i];
-         int ny = navY + i * navStep;
-         boolean active = tab.equals(this.activeTab);
-         boolean over = inside(mx, my, 7, ny, side - 8, navStep - 2);
-         if (active) {
-            ctx.method_25294(7, ny, side, ny + navStep - 2, Theme.withAlpha(Theme.ACCENT, 115));
-            ctx.method_25294(7, ny, 10, ny + navStep - 2, Theme.ACCENT);
-         } else if (over) {
-            ctx.method_25294(7, ny, side, ny + navStep - 2, Theme.withAlpha(Theme.ACCENT, 45));
-         }
-         String label = tab.length() > 9 ? tab.substring(0, 8) : tab;
-         ctx.method_51433(mc.field_1772, label, 15, ny + Math.max(4, (navStep - 8) / 2), active ? Theme.TEXT : Theme.TEXT_DIM, true);
-         if (click && over) {
-            this.selectTab(tab);
-            click = false;
-         }
-      }
-
-      int profileY = Math.max(navY + nav.length * navStep + 3, sh - 31);
-      if (profileY + 25 < sh) {
-         ctx.method_51433(mc.field_1772, "Finni0512", 10, profileY, Theme.TEXT, true);
-         ctx.method_51433(mc.field_1772, "Premium", 10, profileY + 12, Theme.ACCENT, false);
-      }
-
-      int panelX = side + 8 + edge;
-      int panelY = headerH + 10 + edge;
-      int panelW = Math.max(150, sw - panelX - 8 - edge);
-      this.drawAnimatedWindow(ctx, this.activeTab, panelX, panelY, panelW, mx, my, click, rightClick, mc, true);
-
-      if (this.numberSlider != null) {
-         if (left) {
-            float amount = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.setFraction(amount);
-         }
-         if (release) {
-            Config.save();
-            this.numberSlider = null;
-         }
-      }
-      if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
-         this.drawTextEditor(ctx);
-      }
-      if (System.currentTimeMillis() < this.feedbackUntil) {
-         this.drawFeedback(ctx);
-      }
-      this.updateConfigSlider(mx, left, release);
-   }
-
-   private void drawAnimatedWindow(class_332 ctx, String tab, int x, int y, int w, int mx, int my, boolean click, boolean rightClick, class_310 mc, boolean animate) {
-      if (!animate || !Config.guiAnimations) {
-         this.drawWindow(ctx, tab, x, y, w, mx, my, click, rightClick, mc);
-         return;
-      }
-      float duration = Math.max(50, Config.guiAnimationDuration) / Math.max(0.1F, Config.guiAnimationSpeed);
-      float progress = Math.max(0.0F, Math.min(1.0F, (float)(System.nanoTime() - this.tabChangedAt) / 1000000.0F / duration));
-      progress = switch (Config.guiEasing) {
-         case "Linear" -> progress;
-         case "Sine" -> (float)(1.0 - Math.cos(progress * Math.PI * 0.5));
-         default -> 1.0F - (float)Math.pow(1.0F - progress, 3.0);
-      };
-      float offsetX = 0.0F;
-      float offsetY = 0.0F;
-      float scale = 1.0F;
-      if (Config.guiAnimationType.equals("Slide")) {
-         float distance = 24.0F * (1.0F - progress);
-         switch (Config.guiAnimationDirection) {
-            case "Right" -> offsetX = distance;
-            case "Up" -> offsetY = -distance;
-            case "Down" -> offsetY = distance;
-            default -> offsetX = -distance;
-         }
-      } else if (Config.guiAnimationType.equals("Scale")) {
-         scale = 0.92F + 0.08F * progress;
-      } else if (Config.guiAnimationType.equals("Zoom")) {
-         scale = 0.78F + 0.22F * progress;
-      } else if (Config.guiAnimationType.equals("Fade")) {
-         scale = 0.985F + 0.015F * progress;
-      }
-      var matrices = ctx.method_51448();
-      matrices.pushMatrix();
-      if (scale != 1.0F) {
-         float cx = x + w / 2.0F;
-         float cy = y + 90.0F;
-         matrices.translate(cx + offsetX, cy + offsetY);
-         matrices.scale(scale, scale);
-         matrices.translate(-cx, -cy);
-      } else if (offsetX != 0.0F || offsetY != 0.0F) {
-         matrices.translate(offsetX, offsetY);
-      }
-      this.drawWindow(ctx, tab, x, y, w, mx, my, click && progress >= 1.0F, rightClick && progress >= 1.0F, mc);
-      matrices.popMatrix();
-   }
-
-   private void drawWindow(class_332 ctx, String tab, int x, int y, int w, int mx, int my, boolean click, boolean rightClick, class_310 mc) {
-      List<Module> mods = this.modules(tab);
-      if (!this.searchQuery.isBlank()) {
-         String q = this.searchQuery.toLowerCase(Locale.ROOT);
-         mods.removeIf(m -> !m.getName().toLowerCase(Locale.ROOT).contains(q) && !m.getDescription().toLowerCase(Locale.ROOT).contains(q));
-      }
-
-      if (this.favoritesOnly) {
-         mods.removeIf(m -> !m.isFavorite());
-      }
-
-      // Keep module navigation predictable, regardless of registration order.
-      mods.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-
-      Set<String> expanded = EXPANDED.computeIfAbsent(tab, k -> new HashSet<>());
-      int visible = 0;
-
-      for (Module m : mods) {
-         visible += 22 + (expanded.contains(m.getName()) ? m.getSettings().size() * 22 : 0);
-      }
-
-      int availableBody = Math.max(64, this.field_22790 - y - 25 - 12);
-      if (tab.equals("Config")) availableBody = Math.max(availableBody, this.field_22790 - y - 36);
-      int bodyH = this.pMinimized(tab)
-         ? 0
-         : Math.max(0, Math.min(availableBody, tab.equals("Config") ? 340 : Math.max(82, visible + 34)));
-      this.panel(ctx, x, y, w, 25 + bodyH);
-      roundedRect(ctx, x, y, w, 25, Config.cornerRadius, Theme.withAlpha(-300937959, Math.max(0, (100 - Config.guiTransparency) * 255 / 100)));
-      String windowTitle = this.searchQuery.isBlank() ? icon(tab) + "  " + tab : "⌕  Suche · Alle Module";
-      ctx.method_51433(mc.field_1772, windowTitle, x + 10, y + 9, Theme.TEXT, true);
-      if (!tab.equals("Config")) {
-         String moduleCount = Integer.toString(mods.size());
-         int countWidth = mc.field_1772.method_1727(moduleCount);
-         ctx.method_51433(mc.field_1772, moduleCount, x + w - countWidth - 10, y + 9, Theme.TEXT_DIM, true);
-      }
-      if (click && inside(mx, my, x, y, w, 25)) {
-         this.draggingWindow = true;
-         this.dragPanel = tab;
-         this.dragX = mx - x;
-         this.dragY = my - y;
-      }
-
-      if (bodyH != 0) {
-         if (tab.equals("Config")) {
-            this.configPanelX = x;
-            this.configPanelY = y;
-            this.configPanelW = w;
-            this.configPanelH = bodyH;
-            this.configScrollMax = Math.max(0, 440 - bodyH);
-            this.configScroll = Math.max(0, Math.min(this.configScroll, this.configScrollMax));
-            int clipTop = y + 25;
-            int clipBottom = clipTop + bodyH;
-            ctx.method_44379(x + 4, clipTop, x + w - 4, clipBottom);
-            this.drawConfig(ctx, x, y - this.configScroll, w, mx, my,
-               click && inside(mx, my, x + 4, clipTop, w - 8, bodyH));
-            ctx.method_44380();
-            if (this.configScrollMax > 0) {
-               int trackX = x + w - 5;
-               int thumbH = Math.max(24, bodyH * bodyH / 440);
-               int thumbY = clipTop + (bodyH - thumbH) * this.configScroll / this.configScrollMax;
-               ctx.method_25294(trackX, clipTop + 3, trackX + 2, clipBottom - 3, 0x55333333);
-               roundedRect(ctx, trackX - 1, thumbY + 3, 4, Math.max(12, thumbH - 6), 2, Theme.withAlpha(Theme.ACCENT, 210));
-            }
-         } else {
-            int controlY = y + 25 + 5;
-            boolean searchOver = inside(mx, my, x + 8, controlY, w - 82, 19);
-            int searchAlpha = Math.round(85.0F * this.hoverValue("search", searchOver || this.searchFocused));
-            ctx.method_25294(x + 8, controlY, x + w - 74, controlY + 19, -1525016798);
-            if (searchAlpha > 0) {
-               ctx.method_25294(x + 8, controlY, x + w - 74, controlY + 19, Theme.withAlpha(Theme.ACCENT, searchAlpha));
-            }
-
-            ctx.method_51433(
-               mc.field_1772,
-               (this.searchQuery.isEmpty() ? "Search modules..." : this.searchQuery) + (this.searchFocused ? "_" : ""),
-               x + 14,
-               controlY + 6,
-               this.searchQuery.isEmpty() ? Theme.TEXT_DIM : Theme.TEXT,
-               false
-            );
-            boolean favOver = inside(mx, my, x + w - 68, controlY, 60, 19);
-            int favAlpha = Math.round(85.0F * this.hoverValue("favorites", favOver || this.favoritesOnly));
-            ctx.method_25294(x + w - 68, controlY, x + w - 8, controlY + 19, -1525016798);
-            if (favAlpha > 0) {
-               ctx.method_25294(x + w - 68, controlY, x + w - 8, controlY + 19, Theme.withAlpha(Theme.ACCENT, favAlpha));
-            }
-
-            ctx.method_51433(
-               mc.field_1772, this.favoritesOnly ? "FAV ON" : "FAV", x + w - 61, controlY + 6, this.favoritesOnly ? Theme.ACCENT : Theme.TEXT_DIM, true
-            );
-            if (click && searchOver) {
-               this.searchFocused = true;
-            } else if (click && favOver) {
-               this.favoritesOnly = !this.favoritesOnly;
-               this.searchFocused = false;
-            } else if (click && !searchOver) {
-               this.searchFocused = false;
-            }
-
-            int contentHeight = 0;
-
-            for (Module mod : mods) {
-               contentHeight += 22 + (expanded.contains(mod.getName()) ? mod.getSettings().size() * 22 : 0);
-            }
-
-            int maxScroll = Math.max(0, contentHeight - Math.max(0, bodyH - 29));
-            this.scroll = Math.max(0, Math.min(this.scroll, maxScroll));
-            int rowY = y + 25 + 29 - this.scroll;
-            ctx.method_44379(x + 3, y + 25 + 27, x + w - 3, y + 25 + bodyH);
-
-            for (Module mod : mods) {
-               if (rowY > y + 25 + bodyH - 22) {
-                  rowY += 22;
-               } else {
-                  boolean over = inside(mx, my, x + 4, rowY, w - 8, 22);
-                  int rowHover = Math.round(75.0F * this.hoverValue("module:" + tab + ":" + mod.getName(), over));
-                  if (rowHover > 0) {
-                     roundedRect(ctx, x + 4, rowY, w - 8, 21, Math.min(10, Config.cornerRadius), Theme.withAlpha(Theme.ACCENT, rowHover));
-                  }
-
-                  ctx.method_25294(x + 4, rowY + 5, x + 6, rowY + 17,
-                     mod.isEnabled() ? Theme.ACCENT : Theme.withAlpha(Theme.TEXT_DIM, 70));
-                  ctx.method_51433(mc.field_1772, mod.getName(), x + 10, rowY + 7, mod.isEnabled() ? Theme.TEXT : Theme.TEXT_DIM, false);
-                  int starX = x + w - 112;
-                  int keyX = x + w - 88;
-                  int tx = x + w - 34;
-                  int ty = rowY + 6;
-                  ctx.method_51433(mc.field_1772, mod.isFavorite() ? "*" : "+", starX, rowY + 7, mod.isFavorite() ? -10645 : Theme.TEXT_DIM, true);
-                  String keyText = this.bindingModule == mod ? "PRESS..." : keyLabel(mod.getKey());
-                  if (keyText.length() > 8) {
-                     keyText = keyText.substring(0, 8);
-                  }
-
-                  ctx.method_25294(keyX, rowY + 4, tx - 5, rowY + 18, this.bindingModule == mod ? Theme.withAlpha(Theme.ACCENT, 170) : 1715222344);
-                  ctx.method_51433(mc.field_1772, keyText, keyX + 3, rowY + 7, this.bindingModule == mod ? Theme.TEXT : Theme.TEXT_DIM, false);
-                  ctx.method_25294(tx, ty, tx + 24, ty + 12, mod.isEnabled() ? Theme.ACCENT : -12238002);
-                  ctx.method_25294(mod.isEnabled() ? tx + 14 : tx + 2, ty + 2, mod.isEnabled() ? tx + 22 : tx + 10, ty + 10, -658182);
-                  // Soft separators keep long category lists readable without heavy cards.
-                  ctx.method_25294(x + 10, rowY + 21, x + w - 8, rowY + 22, Theme.withAlpha(Theme.TEXT_DIM, 42));
-                  if (click && over) {
-                     if (mx >= tx - 3) {
-                        mod.toggle();
-                        Config.save();
-                     } else if (mx >= keyX - 2 && mx < tx - 4) {
-                        this.bindingModule = mod;
-                        this.searchFocused = false;
-                     } else if (mx >= starX - 3 && mx < keyX - 3) {
-                        mod.setFavorite(!mod.isFavorite());
-                        Config.save();
-                     } else if (!mod.getSettings().isEmpty() && !expanded.add(mod.getName())) {
-                        expanded.remove(mod.getName());
-                     }
-                  }
-
-                  if (rightClick && over && !mod.getSettings().isEmpty() && !expanded.add(mod.getName())) {
-                     expanded.remove(mod.getName());
-                  }
-
-                  rowY += 22;
-                  if (expanded.contains(mod.getName())) {
-                     for (Setting<?> setting : mod.getSettings()) {
-                        if (rowY > y + 25 + bodyH - 22) {
-                           rowY += 22;
-                        } else {
-                           this.drawSetting(ctx, setting, x + 8, rowY, w - 16, mx, my, click, rightClick);
-                           rowY += 22;
-                        }
-                     }
-                  }
-               }
-            }
-
-            ctx.method_44380();
-         }
-      }
-   }
-
-   private void drawSetting(class_332 ctx, Setting<?> s, int x, int y, int w, int mx, int my, boolean click, boolean rightClick) {
-      class_310 mc = class_310.method_1551();
-      boolean over = inside(mx, my, x, y, w, 22);
-      int hover = Math.round(50.0F * this.hoverValue("setting:" + s.getName(), over));
-      ctx.method_25294(x, y, x + w, y + 22 - 1, 639310116);
-      if (hover > 0) {
-         ctx.method_25294(x, y, x + w, y + 22 - 1, Theme.withAlpha(Theme.ACCENT, hover));
-      }
-
-      ctx.method_51433(mc.field_1772, s.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-      if (s instanceof BoolSetting b) {
-         int bx = x + w - 28;
-         ctx.method_25294(bx, y + 5, bx + 22, y + 16, b.get() ? Theme.ACCENT : -12238002);
-         ctx.method_25294(b.get() ? bx + 13 : bx + 2, y + 7, b.get() ? bx + 20 : bx + 9, y + 14, -1);
-         if ((click || rightClick) && over) {
-            b.toggle();
-            Config.save();
-         }
-      } else if (s instanceof ModeSetting m) {
-         String v = "< " + m.get() + " >";
-         ctx.method_51433(mc.field_1772, v, x + w - 8 - mc.field_1772.method_1727(v), y + 7, Theme.ACCENT, false);
-         if (click && over) {
-            m.cycle(1);
-            Config.save();
-         } else if (rightClick && over) {
-            m.cycle(-1);
-            Config.save();
-         }
-      } else if (s instanceof NumberSetting n) {
-         String label = n.getName();
-
-         while (mc.field_1772.method_1727(label) > 92 && label.length() > 5) {
-            label = label.substring(0, label.length() - 2) + "…";
-         }
-
-         ctx.method_51433(mc.field_1772, label, x + 5, y + 7, Theme.TEXT_DIM, false);
-         String value = n.display();
-         ctx.method_51433(mc.field_1772, value, x + w - 8 - mc.field_1772.method_1727(value), y + 7, Theme.ACCENT, false);
-         int trackX = x + 102;
-         int trackW = Math.max(24, x + w - 38 - trackX);
-         double t = n.fraction();
-         int fillW = (int)Math.round(trackW * Math.max(0.0, Math.min(1.0, t)));
-         ctx.method_25294(trackX, y + 17, trackX + trackW, y + 19, -12567734);
-         if (fillW > 0) {
-            ctx.method_25294(trackX, y + 17, trackX + fillW, y + 19, Theme.ACCENT);
-         }
-
-         int knobX = trackX + fillW;
-         ctx.method_25294(knobX - 2, y + 14, knobX + 3, y + 22, -723974);
-         if (click && over) {
-            if (mx >= trackX - 4 && mx <= trackX + trackW + 4) {
-               this.numberSlider = n;
-               this.numberSliderX = trackX;
-               this.numberSliderW = trackW;
-            } else if (mx > trackX + trackW + 4) {
-               this.editNumber(n);
-            } else {
-               n.set(n.get() + n.step);
-               Config.save();
-            }
-         } else if (rightClick && over) {
-            n.set(n.get() - n.step);
-            Config.save();
-         }
-      } else if (s instanceof KeySetting k) {
-         String value = this.bindingSetting == k ? "PRESS..." : keyLabel(k.get());
-         int boxW = Math.min(92, Math.max(58, w - 104));
-         int boxX = x + w - boxW - 5;
-         int boxY = y + 4;
-         ctx.method_51433(mc.field_1772, k.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         roundedRect(ctx, boxX, boxY, boxW, 14, 6,
-            this.bindingSetting == k ? Theme.withAlpha(Theme.ACCENT, 170) : 1715222344);
-         int valueW = mc.field_1772.method_1727(value);
-         ctx.method_51433(mc.field_1772, value, boxX + Math.max(4, (boxW - valueW) / 2), y + 7,
-            this.bindingSetting == k ? Theme.TEXT : Theme.TEXT_DIM, false);
-         if (click && over) {
-            this.bindingSetting = k;
-            this.bindingModule = null;
-            this.searchFocused = false;
-         }
-      } else if (s instanceof ColorSetting c) {
-         ctx.method_51433(mc.field_1772, c.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         int trackX = x + 88;
-         int trackW = Math.max(28, w - 138);
-         float[] hsv = java.awt.Color.RGBtoHSB((c.rgb() >> 16) & 255, (c.rgb() >> 8) & 255, c.rgb() & 255, null);
-         for (int i = 0; i < 36; i++) {
-            int sx = trackX + i * trackW / 36;
-            int ex = trackX + (i + 1) * trackW / 36;
-            int hueColor = java.awt.Color.HSBtoRGB(i / 36.0F, Math.max(0.75F, hsv[1]), Math.max(0.85F, hsv[2]));
-            ctx.method_25294(sx, y + 16, Math.max(sx + 1, ex), y + 20, hueColor | 0xFF000000);
-         }
-         int knobX = trackX + Math.round(hsv[0] * trackW);
-         ctx.method_25294(knobX - 2, y + 14, knobX + 3, y + 22, -1);
-         ctx.method_25294(x + w - 38, y + 5, x + w - 24, y + 18, 0xFF000000 | c.rgb());
-         if (click && over && my >= y + 13 && mx >= trackX - 5 && mx <= trackX + trackW + 5) {
-            this.slider = "espColor";
-            this.sliderX = trackX;
-            this.sliderW = trackW;
-            this.colorSlider = c;
-            this.updateEspColorSlider(mx);
-         } else if (click && over) {
-            try {
-               ModuleManager.get(GUITheme.class).prepareColorEdit(c);
-            } catch (Throwable var29) {
-            }
-
-            this.editingColor = c;
-            this.messageDraft = String.format(Locale.ROOT, "%06X", c.rgb());
-            this.searchFocused = false;
-         } else if (rightClick && over) {
-            try {
-               ModuleManager.get(GUITheme.class).prepareColorEdit(c);
-            } catch (Throwable var28) {
-            }
-
-            c.cycle(-1);
-            Config.save();
-         }
-      } else if (s instanceof EntityTypeSetting entities) {
-         int selected = entities.get().size();
-         String value = selected == 0 ? "Alle / Standard" : selected + " ausgewählt";
-         ctx.method_51433(mc.field_1772, entities.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         ctx.method_51433(mc.field_1772, value, x + w - 8 - mc.field_1772.method_1727(value), y + 7, Theme.ACCENT, false);
-         if (click && over) {
-            this.editingEntities = entities;
-            this.entitySearchQuery = "";
-            this.entitySearchFocused = false;
-            this.entityScroll = 0;
-            this.searchFocused = false;
-         }
-      } else if (s instanceof StringSetting st) {
-         String valuex = st.get();
-         if (valuex.length() > 18) {
-            valuex = valuex.substring(0, 17) + "…";
-         }
-
-         ctx.method_51433(mc.field_1772, st.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         ctx.method_51433(mc.field_1772, valuex, x + w - 8 - mc.field_1772.method_1727(valuex), y + 7, Theme.ACCENT, false);
-         if (click && over) {
-            this.editingString = st;
-            this.messageDraft = st.get();
-            this.searchFocused = false;
-         }
-      } else if (s instanceof MessageListSetting messages) {
-         String valuexx = messages.get().size() + " · bearbeiten";
-         ctx.method_51433(mc.field_1772, messages.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         ctx.method_51433(mc.field_1772, valuexx, x + w - 8 - mc.field_1772.method_1727(valuexx), y + 7, Theme.ACCENT, false);
-         if (click && over) {
-            this.editingMessages = messages;
-            this.messageDraft = "";
-            this.searchFocused = false;
-         } else if (rightClick && over && !messages.get().isEmpty()) {
-            messages.removeMessage(messages.get().get(messages.get().size() - 1));
-            Config.save();
-            this.showFeedback("Letzter Eintrag entfernt");
-         }
-      } else if (s instanceof ListSetting list) {
-         String valuexx = list.get().size() + " · bearbeiten";
-         ctx.method_51433(mc.field_1772, list.getName(), x + 5, y + 7, Theme.TEXT_DIM, false);
-         ctx.method_51433(mc.field_1772, valuexx, x + w - 8 - mc.field_1772.method_1727(valuexx), y + 7, Theme.ACCENT, false);
-         if (click && over && list.getName().equals("Eigene Block-IDs")) {
-            mc.method_1507(new BlockPickerScreen(this));
-         } else if (click && over && list.getName().equals("Freunde")) {
-            mc.method_1507(new FriendScreen(this));
-         } else if (click && over && list.getName().equals("Entity-Index öffnen")) {
-            mc.method_1507(new EntityPickerScreen(this));
-         } else if (click && over) {
-            this.editingList = list;
-            this.messageDraft = "";
-            this.searchFocused = false;
-         } else if (rightClick && over && !list.get().isEmpty()) {
-            List<String> values = new ArrayList<>(list.get());
-            list.remove(values.get(values.size() - 1));
-            Config.save();
-            this.showFeedback("Letzter Eintrag entfernt");
-         }
-      }
-   }
-
-   private void drawEntityEditor(class_332 ctx, int mx, int my, boolean click, boolean rightClick) {
-      class_310 mc = class_310.method_1551();
-      int modalW = Math.min(520, Math.max(300, this.field_22789 - 30));
-      int modalH = Math.min(430, Math.max(250, this.field_22790 - 40));
-      int x = (this.field_22789 - modalW) / 2;
-      int y = (this.field_22790 - modalH) / 2;
-
-      ctx.method_25294(0, 0, this.field_22789, this.field_22790, 0x66000000);
-      roundedRect(ctx, x - 3, y - 3, modalW + 6, modalH + 6, Config.cornerRadius + 3, Theme.withAlpha(Theme.ACCENT, 150));
-      roundedRect(ctx, x, y, modalW, modalH, Config.cornerRadius, 0xF20B0A11);
-
-      ctx.method_51433(mc.field_1772, "ENTITY ESP · ENTITIES", x + 14, y + 12, Theme.TEXT, true);
-
-      int searchY = y + 35;
-      boolean searchOver = inside(mx, my, x + 12, searchY, modalW - 24, 21);
-      roundedRect(ctx, x + 12, searchY, modalW - 24, 21, 7, 0xCC15121F);
-      ctx.method_51433(mc.field_1772,
-         (this.entitySearchQuery.isEmpty() ? "Entity suchen..." : this.entitySearchQuery)
-            + (this.entitySearchFocused ? "_" : ""),
-         x + 19, searchY + 7,
-         this.entitySearchQuery.isEmpty() ? Theme.TEXT_DIM : Theme.TEXT, false);
-
-      int allY = y + 62;
-      int buttonW = 64;
-      boolean allOver = inside(mx, my, x + 12, allY, buttonW, 19);
-      boolean noneOver = inside(mx, my, x + 82, allY, buttonW, 19);
-      roundedRect(ctx, x + 12, allY, buttonW, 19, 7, Theme.withAlpha(Theme.ACCENT, allOver ? 150 : 80));
-      roundedRect(ctx, x + 82, allY, buttonW, 19, 7, Theme.withAlpha(Theme.TEXT_DIM, noneOver ? 110 : 55));
-      ctx.method_51433(mc.field_1772, "ALLE", x + 27, allY + 6, Theme.TEXT, true);
-      ctx.method_51433(mc.field_1772, "KEINE", x + 94, allY + 6, Theme.TEXT, true);
-
-      List<String> ids = this.editingEntities.allTypes();
-      String q = this.entitySearchQuery.toLowerCase(Locale.ROOT).trim();
-      if (!q.isEmpty()) {
-         ids.removeIf(id -> !id.contains(q));
-      }
-
-      int rowY = y + 88 - this.entityScroll;
-      int rowH = 24;
-      int listTop = y + 86;
-      int listBottom = y + modalH - 12;
-      int maxScroll = Math.max(0, ids.size() * rowH - (listBottom - listTop));
-      this.entityScroll = Math.max(0, Math.min(this.entityScroll, maxScroll));
-
-      ctx.method_44379(x + 8, listTop, x + modalW - 8, listBottom);
-      for (String id : ids) {
-         if (rowY + rowH >= listTop && rowY <= listBottom) {
-            boolean selected = this.editingEntities.has(id);
-            boolean over = inside(mx, my, x + 12, rowY, modalW - 24, rowH - 2);
-            if (over) roundedRect(ctx, x + 12, rowY, modalW - 24, rowH - 2, 6, Theme.withAlpha(Theme.ACCENT, 55));
-            ctx.method_25294(x + 17, rowY + 7, x + 25, rowY + 15, selected ? Theme.ACCENT : 0xFF302A3A);
-            if (selected) {
-               ctx.method_51433(mc.field_1772, "✓", x + 17, rowY + 4, Theme.TEXT, true);
-            }
-            String display = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
-            ctx.method_51433(mc.field_1772, display, x + 34, rowY + 5, selected ? Theme.TEXT : Theme.TEXT_DIM, false);
-            ctx.method_51433(mc.field_1772, id, x + 34, rowY + 14, Theme.TEXT_DIM, false);
-
-            if (click && over) {
-               if (selected) this.editingEntities.remove(id);
-               else this.editingEntities.add(id);
-               Config.save();
-            }
-         }
-         rowY += rowH;
-      }
-      ctx.method_44380();
-
-      if (click && searchOver) {
-         this.entitySearchFocused = true;
-      } else if (click && allOver) {
-         for (String id : this.editingEntities.allTypes()) this.editingEntities.add(id);
-         Config.save();
-      } else if (click && noneOver) {
-         for (String id : new ArrayList<>(this.editingEntities.get())) this.editingEntities.remove(id);
-         Config.save();
-      } else if (click && !searchOver) {
-         this.entitySearchFocused = false;
-      }
-
-      String hint = this.editingEntities.isEmpty()
-         ? "Keine Auswahl = Feindlich/Passiv-Filter"
-         : this.editingEntities.get().size() + " Entity-Typen ausgewählt · ESC schließen";
-      ctx.method_51433(mc.field_1772, hint, x + 14, y + modalH - 9, Theme.TEXT_DIM, false);
-   }
-
-   private void closeEditor() {
-      this.editingColor = null;
-      this.editingString = null;
-      this.editingNumber = null;
-      this.editingMessages = null;
-      this.editingList = null;
-      this.editingEntities = null;
-      this.entitySearchQuery = "";
-      this.entitySearchFocused = false;
-      this.entityScroll = 0;
-      this.messageDraft = "";
-   }
-
-   private void editNumber(NumberSetting n) {
-      this.editingNumber = n;
-      this.editingString = new StringSetting(n.getName(), "", 32);
-      this.messageDraft = "";
-      this.searchFocused = false;
-   }
-
-   private static String plain(double value) {
-      return value == Math.rint(value) ? String.valueOf((long)value) : String.valueOf(value);
-   }
-
-   private void showFeedback(String message) {
-      this.feedback = message;
-      this.feedbackUntil = System.currentTimeMillis() + 2400L;
-   }
-
-   private void drawTextEditor(class_332 ctx) {
-      class_310 mc = class_310.method_1551();
-      int modalW = Math.min(360, Math.max(200, this.field_22789 - 24));
-      int modalH = 112;
-      int x = (this.field_22789 - modalW) / 2;
-      int y = (this.field_22790 - modalH) / 2;
-      String title = this.editingColor != null
-         ? "FARBE · RGB HEX"
-         : (this.editingNumber != null ? this.editingNumber.getName() + " · " + plain(this.editingNumber.min) + " bis " + plain(this.editingNumber.max)
-         : this.editingString != null ? "TEXT BEARBEITEN" : (this.editingMessages != null ? "NACHRICHT HINZUFÜGEN" : "LISTENEINTRAG HINZUFÜGEN"));
-      ctx.method_25294(x - 2, y - 2, x + modalW + 2, y + modalH + 2, -1342177280);
-      ctx.method_25294(x, y, x + modalW, y + modalH, -267120099);
-      ctx.method_25294(x, y, x + modalW, y + 2, Theme.ACCENT);
-      ctx.method_51433(mc.field_1772, title, x + 12, y + 12, Theme.TEXT, true);
-      ctx.method_25294(x + 12, y + 33, x + modalW - 12, y + 55, -16250867);
-      String draft = (this.editingColor != null ? "#" : "") + this.messageDraft + (System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
-      ctx.method_51433(mc.field_1772, draft, x + 18, y + 41, Theme.ACCENT, false);
-      String instruction = this.editingString == null && this.editingColor == null
-         ? "Enter fügt hinzu · Rechtsklick entfernt den letzten Eintrag"
-         : "Enter speichert · Esc bricht ab";
-      ctx.method_51433(mc.field_1772, instruction, x + 12, y + 72, Theme.TEXT_DIM, false);
-   }
-
-   private void drawFeedback(class_332 ctx) {
-      class_310 mc = class_310.method_1551();
-      int w = Math.min(this.field_22789 - 24, mc.field_1772.method_1727(this.feedback) + 20);
-      int x = (this.field_22789 - w) / 2;
-      int y = this.field_22790 - 40;
-      ctx.method_25294(x, y, x + w, y + 22, -435088871);
-      ctx.method_25294(x, y, x + 2, y + 22, Theme.ACCENT);
-      ctx.method_51433(mc.field_1772, this.feedback, x + 9, y + 7, Theme.TEXT, false);
-   }
-
-   private void drawConfig(class_332 ctx, int x, int y, int w, int mx, int my, boolean click) {
-      class_310 mc = class_310.method_1551();
-      ctx.method_51433(mc.field_1772, "TAB-ANIMATION", x + 10, y + 37, Theme.ACCENT, true);
-      this.drawConfigOption(ctx, mc, "Enabled", Config.guiAnimations ? "AN" : "AUS", x + 10, y + 53, w - 20);
-      this.drawConfigOption(ctx, mc, "Style", Config.guiAnimationType, x + 10, y + 73, w - 20);
-      this.drawConfigOption(ctx, mc, "Richtung", Config.guiAnimationDirection, x + 10, y + 93, w - 20);
-      this.drawConfigOption(ctx, mc, "Easing", Config.guiEasing, x + 10, y + 113, w - 20);
-      this.drawConfigOption(ctx, mc, "Dauer", Config.guiAnimationDuration + " ms", x + 10, y + 133, w - 20);
-      this.drawConfigOption(ctx, mc, "Geschwindigkeit", String.format(Locale.ROOT, "%.1fx", Config.guiAnimationSpeed), x + 10, y + 153, w - 20);
-      ctx.method_51433(mc.field_1772, "Akzentfarbe · Farbton", x + 10, y + 185, Theme.TEXT, false);
-      this.drawSlider(ctx, x + 10, y + 207, w - 20, Config.accentHue / 360.0F);
-      ctx.method_51433(mc.field_1772, String.format(Locale.ROOT, "%.0f°", Config.accentHue), x + w - 42, y + 192, Theme.ACCENT, false);
-      ctx.method_51433(mc.field_1772, "Hintergrund · Blur-Stärke", x + 10, y + 224, Theme.TEXT, false);
-      this.drawSlider(ctx, x + 10, y + 246, w - 20, Config.blurStrength / 150.0F);
-      ctx.method_51433(
-         mc.field_1772,
-         Config.blurStrength == 0 ? "Aus" : (Config.blurStrength < 60 ? "Leicht" : (Config.blurStrength < 110 ? "Mittel" : "Stark")),
-         x + w - 48,
-         y + 231,
-         Theme.ACCENT,
-         false
-      );
-      this.drawConfigSlider(ctx, mc, "Transparenz", Config.guiTransparency + "%", "transparency", x + 10, y + 270, w - 20, Config.guiTransparency / 100.0F);
-      this.drawConfigSlider(ctx, mc, "Randgröße", Config.borderSize + " px", "border", x + 10, y + 322, w - 20, (Config.borderSize - 1) / 5.0F);
-      this.drawConfigSlider(ctx, mc, "Rundungen", Config.cornerRadius + " px", "radius", x + 10, y + 360, w - 20, (Config.cornerRadius - 10) / 22.0F);
-      this.drawConfigSlider(ctx, mc, "Menügröße", Config.guiScalePercent + "%", "scale", x + 10, y + 398, w - 20, (Config.guiScalePercent - 70) / 30.0F);
-      this.drawConfigSlider(ctx, mc, "Randabstand", Config.guiEdgeMargin + " px", "margin", x + 10, y + 436, w - 20, Config.guiEdgeMargin / 60.0F);
-      if (click && inside(mx, my, x + 10, y + 202, w - 20, 12)) {
-         this.slider = "hue";
-         this.sliderX = x + 10;
-         this.sliderW = w - 20;
-         Config.accentHue = Math.max(0.0F, Math.min(360.0F, (float)(mx - this.sliderX) / this.sliderW * 360.0F));
-         this.applyHue();
-      }
-
-      if (click && inside(mx, my, x + 10, y + 241, w - 20, 12)) {
-         this.slider = "blur";
-         this.sliderX = x + 10;
-         this.sliderW = w - 20;
-         Config.blurStrength = Math.round(Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / this.sliderW)) * 150.0F);
-      }
-
-      if (click && inside(mx, my, x + 10, y + 53, w - 20, 18)) {
-         Config.guiAnimations = !Config.guiAnimations;
-      }
-
-      if (click && inside(mx, my, x + 10, y + 73, w - 20, 18)) {
-         Config.guiAnimationType = cycle(Config.guiAnimationType, List.of("Fade", "Slide", "Scale", "Zoom"));
-      }
-
-      if (click && inside(mx, my, x + 10, y + 93, w - 20, 18)) {
-         Config.guiAnimationDirection = cycle(Config.guiAnimationDirection, List.of("Left", "Right", "Up", "Down"));
-      }
-
-      if (click && inside(mx, my, x + 10, y + 113, w - 20, 18)) {
-         Config.guiEasing = cycle(Config.guiEasing, List.of("Linear", "Sine", "Cubic"));
-      }
-
-      if (click && inside(mx, my, x + 10, y + 133, w - 20, 18)) {
-         Config.guiAnimationDuration = Config.guiAnimationDuration >= 1000 ? 50 : Math.min(1000, Config.guiAnimationDuration + 50);
-      }
-
-      if (click && inside(mx, my, x + 10, y + 153, w - 20, 18)) {
-         Config.guiAnimationSpeed = Config.guiAnimationSpeed >= 5.0F ? 0.1F : Math.min(5.0F, Config.guiAnimationSpeed + 0.1F);
-      }
-
-      this.beginConfigSlider(click, mx, my, x + 10, y + 284, w - 20, "transparency");
-      this.beginConfigSlider(click, mx, my, x + 10, y + 336, w - 20, "border");
-      this.beginConfigSlider(click, mx, my, x + 10, y + 374, w - 20, "radius");
-      this.beginConfigSlider(click, mx, my, x + 10, y + 412, w - 20, "scale");
-      this.beginConfigSlider(click, mx, my, x + 10, y + 450, w - 20, "margin");
-      if (click) {
-         Config.save();
-      }
-   }
-
-   private void drawConfigSlider(class_332 ctx, class_310 mc, String label, String value, String id, int x, int y, int w, float amount) {
-      ctx.method_51433(mc.field_1772, label, x + 2, y, Theme.TEXT_DIM, false);
-      int vw = mc.field_1772.method_1727(value);
-      ctx.method_51433(mc.field_1772, value, x + w - vw - 2, y, Theme.ACCENT, true);
-      this.drawSlider(ctx, x, y + 17, w, amount);
-   }
-
-   private void beginConfigSlider(boolean click, int mx, int my, int x, int y, int w, String id) {
-      if (click && inside(mx, my, x, y - 3, w, 20)) {
-         this.slider = id;
-         this.sliderX = x;
-         this.sliderW = w;
-      }
-   }
-
-   private void updateEspColorSlider(int mx) {
-      if (this.colorSlider == null) return;
-      float t = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / Math.max(1, this.sliderW)));
-      int rgb = this.colorSlider.rgb();
-      float[] hsv = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
-      this.colorSlider.set(java.awt.Color.HSBtoRGB(t, Math.max(0.75F, hsv[1]), Math.max(0.85F, hsv[2])) & 0xFFFFFF);
-   }
-
-   private void updateConfigSlider(int mx, boolean active, boolean release) {
-      if (this.slider.isEmpty()) return;
-      // A slider only follows the cursor while the left mouse button is held.
-      if (active) {
-         float t = Math.max(0.0F, Math.min(1.0F, (float)(mx - this.sliderX) / Math.max(1, this.sliderW)));
-         switch (this.slider) {
-            case "hue" -> { Config.accentHue = t * 360.0F; this.applyHue(); }
-            case "blur" -> Config.blurStrength = Math.round(t * 150.0F);
-            case "transparency" -> Config.guiTransparency = Math.round(t * 100);
-            case "border" -> Config.borderSize = 1 + Math.round(t * 5);
-            case "radius" -> Config.cornerRadius = 10 + Math.round(t * 22);
-            case "scale" -> Config.guiScalePercent = 70 + Math.round(t * 30);
-            case "margin" -> Config.guiEdgeMargin = Math.round(t * 60);
-            case "espColor" -> this.updateEspColorSlider(mx);
-         }
-      }
-      if (release) {
-         Config.save();
-         if (this.slider.equals("espColor")) this.colorSlider = null;
-         this.slider = "";
-      }
-   }
-
-   private void drawConfigOption(class_332 ctx, class_310 mc, String label, String value, int x, int y, int w) {
-      roundedRect(ctx, x, y, w, 18, Math.min(9, Config.cornerRadius), 941627435);
-      ctx.method_51433(mc.field_1772, label, x + 5, y + 5, Theme.TEXT_DIM, false);
-      int vw = mc.field_1772.method_1727(value);
-      ctx.method_51433(mc.field_1772, value, x + w - vw - 5, y + 5, Theme.ACCENT, true);
-   }
-
-   private static String cycle(String current, List<String> values) {
-      int index = values.indexOf(current);
-      return values.get((index + 1 + values.size()) % values.size());
-   }
-
-   private void drawSlider(class_332 ctx, int x, int y, int w, float t) {
-      int clamped = Math.max(0, Math.min(w, Math.round(w * t)));
-      roundedRect(ctx, x, y, w, 5, 3, Theme.withAlpha(-12567734, 220));
-      roundedRect(ctx, x, y, Math.max(1, clamped), 5, 3, Theme.ACCENT);
-      roundedRect(ctx, x + clamped - 5, y - 3, 10, 11, 5, -1);
-   }
-
-   private void applyHue() {
-      try {
-         ModuleManager.get(GUITheme.class).setAccentHue(Config.accentHue);
-      } catch (IllegalStateException var2) {
-      }
-   }
-
-   private boolean pMinimized(String tab) {
-      return this.panel(tab, 0, 0)[2] == 2;
-   }
-
-   private void pMin(String tab) {
-      int[] p = this.panel(tab, 0, 0);
-      p[2] = p[2] == 2 ? 1 : 2;
-      Config.save();
-   }
-
-   private void panel(class_332 c, int x, int y, int w, int h) {
-      int border = Math.max(1, Math.min(6, Config.borderSize));
-      int radius = Math.max(10, Math.min(32, Config.cornerRadius));
-      int transparency = Math.max(0, Math.min(100, Config.guiTransparency));
-      int fillAlpha = (100 - transparency) * 255 / 100;
-      int edgeAlpha = Math.max(95, Math.min(190, 175 - transparency / 3));
-
-      // Soft shadow + luminous accent rim create the rounded "bubble" silhouette.
-      roundedRect(c, x - border - 3, y - border - 2, w + border * 2 + 6, h + border * 2 + 5,
-         radius + border + 3, Theme.withAlpha(0xFF000000, 48));
-      roundedRect(c, x - border, y - border, w + border * 2, h + border * 2,
-         radius + border, Theme.withAlpha(Theme.ACCENT, edgeAlpha));
-
-      // The slider controls opacity, not brightness: higher transparency reveals more of the game.
-      if (fillAlpha > 0) {
-         roundedRect(c, x, y, w, h, radius, Theme.withAlpha(0xFF0B0A11, fillAlpha));
-      }
-   }
-
-   private static void roundedRect(class_332 c, int x, int y, int w, int h, int radius, int color) {
-      if (w <= 0 || h <= 0 || (color >>> 24 & 255) == 0) return;
-      int r = Math.max(1, Math.min(radius, Math.min(w, h) / 2));
-      int baseAlpha = color >>> 24 & 255;
-      int rgb = color & 0xFFFFFF;
-      final int samples = 4;
-
-      for (int row = 0; row < h; row++) {
-         double insetTotal = 0.0;
-         for (int sample = 0; sample < samples; sample++) {
-            double py = row + (sample + 0.5) / samples;
-            double inset = 0.0;
-            if (py < r) {
-               double dy = r - py;
-               inset = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
-            } else if (py > h - r) {
-               double dy = py - (h - r);
-               inset = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
-            }
-            insetTotal += Math.max(0.0, inset);
-         }
-
-         double inset = insetTotal / samples;
-         int edge = Math.max(0, Math.min(w / 2, (int)Math.floor(inset)));
-         double coverage = Math.max(0.0, Math.min(1.0, 1.0 - (inset - Math.floor(inset))));
-         int left = x + edge;
-         int right = x + w - edge - 1;
-
-         if (coverage > 0.015) {
-            int alpha = Math.max(0, Math.min(255, (int)Math.round(baseAlpha * coverage)));
-            int edgeColor = (alpha << 24) | rgb;
-            c.method_25294(left, y + row, left + 1, y + row + 1, edgeColor);
-            if (right != left) {
-               c.method_25294(right, y + row, right + 1, y + row + 1, edgeColor);
-            }
-         }
-
-         int innerLeft = left + 1;
-         int innerRight = right;
-         if (innerRight > innerLeft) {
-            c.method_25294(innerLeft, y + row, innerRight, y + row + 1, color);
-         }
-      }
-   }
-
-   private static String icon(String s) {
-      return switch (s) {
-         case "Combat" -> "[C]";
-         case "Movement" -> "[M]";
-         case "Visuals" -> "[V]";
-         case "Player" -> "[P]";
-         case "World" -> "[W]";
-         case "Misc" -> "[X]";
-         case "HUD" -> "[H]";
-         default -> "[CFG]";
-      };
-   }
-
-   private static boolean inside(int mx, int my, int x, int y, int w, int h) {
-      return mx >= x && mx < x + w && my >= y && my < y + h;
-   }
-
-   // ====================================================================
-   //  Themen-Menue (Steampunk, Nether, Deep Dark, Das End)
-   //  Gezeichnet auf einer festen Flaeche von 560 x 315 und dann skaliert.
-   // ====================================================================
-
-   private static GUITheme guiTheme() {
-      return ModuleManager.get(GUITheme.class);
-   }
-
-   static int textWidth(String value, float scale) {
-      return (int)Math.ceil(MenuTheme.width(value, guiTheme().menuFont()) * scale);
-   }
-
-   static void label(class_332 ctx, String value, float x, float y, float scale, int color) {
-      GUITheme gui = guiTheme();
-      var matrices = ctx.method_51448();
-      matrices.pushMatrix();
-      try {
-         matrices.translate(x, y);
-         matrices.scale(scale, scale);
-         ctx.method_51439(class_310.method_1551().field_1772, MenuTheme.text(value, gui.menuFont()), 0, 0, color, gui.textShadow());
-      } finally {
-         matrices.popMatrix();
-      }
-   }
-
-   /** Schrumpft zu langen Text erst etwas und kuerzt ihn dann. So ragt nie etwas ueber seinen Platz hinaus. */
-   static void fitLabel(class_332 ctx, String value, int x, int centerY, int room, float scale, int color, boolean alignRight) {
-      if (room <= 4 || value.isEmpty()) return;
-      int width = textWidth(value, scale);
-      float used = scale;
-      if (width > room) {
-         used = Math.max(scale * 0.7F, scale * room / width);
-         while (value.length() > 1 && textWidth(value, used) > room) {
-            value = value.endsWith("…") ? value.substring(0, value.length() - 2) + "…" : value.substring(0, value.length() - 1) + "…";
-            if (value.equals("…")) break;
-         }
-         width = textWidth(value, used);
-      }
-      label(ctx, value, alignRight ? x + room - width : x, centerY - 4.0F * used, used, color);
-   }
-
-   static List<String> wrap(String value, int room, float scale) {
-      List<String> lines = new ArrayList<>();
-      String line = "";
-      for (String word : value.split(" ")) {
-         String next = line.isEmpty() ? word : line + " " + word;
-         if (!line.isEmpty() && textWidth(next, scale) > room) {
-            lines.add(line);
-            line = word;
-         } else {
-            line = next;
-         }
-      }
-      if (!line.isEmpty()) lines.add(line);
-      return lines;
-   }
-
-   /** Rechteck, dessen linke und rechte Ecken einzeln rund sein koennen. */
-   private static void sideRect(class_332 ctx, int x, int y, int w, int h, int radius, int color, boolean roundLeft, boolean roundRight) {
-      if (w <= 0 || h <= 0) return;
-      int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
-      ctx.method_25294(x, y + r, x + w, y + h - r, color);
-      for (int row = 0; row < r; row++) {
-         double dy = r - row - 0.5;
-         int inset = (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
-         int x1 = x + (roundLeft ? inset : 0);
-         int x2 = x + w - (roundRight ? inset : 0);
-         ctx.method_25294(x1, y + row, x2, y + row + 1, color);
-         ctx.method_25294(x1, y + h - 1 - row, x2, y + h - row, color);
-      }
-   }
-
-   static void box(class_332 ctx, int x, int y, int w, int h, int radius, int color) {
-      sideRect(ctx, x, y, w, h, radius, color, true, true);
-   }
-
-   static int onAccent(int rgb) {
-      double light = (0.299 * (rgb >> 16 & 255) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255)) / 255.0;
-      return light > 0.5 ? 0xFF140C08 : 0xFFFFFFFF;
-   }
-
-   private static void toggleSwitch(class_332 ctx, MenuTheme theme, int accent, int x, int centerY, boolean on, int radius) {
-      int r = Math.min(5, radius);
-      box(ctx, x, centerY - 5, 19, 11, r, on ? accent : theme.slot);
-      box(ctx, on ? x + 10 : x + 2, centerY - 3, 7, 7, Math.min(3, radius), theme == MenuTheme.END ? 0xFFFFFFFF : theme.ink);
-   }
-
-   static void scrollBar(class_332 ctx, int x, int y, int h, int content, int scroll, int accent) {
-      if (content <= h) return;
-      int thumb = Math.max(14, h * h / content);
-      int top = y + (h - thumb) * scroll / Math.max(1, content - h);
-      box(ctx, x, top, 2, thumb, 1, accent);
-   }
-
-   private static String settingValue(Setting<?> setting) {
-      if (setting instanceof NumberSetting n) return n.display();
-      if (setting instanceof ModeSetting m) return m.get();
-      if (setting instanceof KeySetting k) return keyLabel(k.get());
-      if (setting instanceof EntityTypeSetting e) return e.get().isEmpty() ? "Standard" : e.get().size() + " gewählt";
-      if (setting instanceof StringSetting s) return s.get().isBlank() ? "leer" : s.get();
-      if (setting instanceof MessageListSetting m) return m.get().size() + " Einträge";
-      if (setting instanceof ListSetting l) return l.get().size() + " Einträge";
-      return "";
-   }
-
-   private static int settingHeight(Setting<?> setting, int w, float t) {
-      int line = Math.round(11.0F * t) + 5;
-      if (setting instanceof NumberSetting || setting instanceof ColorSetting) return line + 11;
-      if (setting instanceof BoolSetting) return Math.max(line, 15);
-      return textWidth(setting.getName(), t) + textWidth(settingValue(setting), t) + 18 > w ? line * 2 : line;
-   }
-
-   private void drawThemedSetting(class_332 ctx, MenuTheme theme, int accent, Setting<?> setting, int x, int y, int w, float t,
-         int radius, int mx, int my, boolean click, boolean rightClick) {
-      class_310 mc = class_310.method_1551();
-      int h = settingHeight(setting, w, t);
-      int line = Math.round(11.0F * t) + 5;
-      int mid = y + line / 2;
-      boolean over = inside(mx, my, x, y, w, h);
-      if (over) box(ctx, x - 3, y, w + 6, h, Math.min(4, radius), Theme.withAlpha(accent, 36));
-      if (setting instanceof BoolSetting b) {
-         mid = y + h / 2;
-         fitLabel(ctx, setting.getName(), x, mid, w - 25, t, theme.ink, false);
-         toggleSwitch(ctx, theme, accent, x + w - 19, mid, b.get(), radius);
-         if ((click || rightClick) && over) {
-            b.toggle();
-            Config.save();
-         }
-      } else if (setting instanceof NumberSetting n) {
-         String value = n.display();
-         int valueWidth = Math.min(w / 2, textWidth(value, t));
-         fitLabel(ctx, setting.getName(), x, mid, w - valueWidth - 6, t, theme.ink, false);
-         fitLabel(ctx, value, x + w - valueWidth, mid, valueWidth, t, theme.high, true);
-         int trackY = y + line + 2;
-         double part = n.fraction();
-         int fill = (int)Math.round((w - 6) * part);
-         box(ctx, x, trackY, w, 4, Math.min(2, radius), theme.slot);
-         if (fill > 1) box(ctx, x, trackY, fill + 3, 4, Math.min(2, radius), accent);
-         box(ctx, x + fill, trackY - 2, 6, 8, Math.min(3, radius), theme == MenuTheme.END ? accent : theme.ink);
-         if (click && over && my >= y + line - 3) {
-            this.numberSlider = n;
-            this.numberSliderX = x + 3;
-            this.numberSliderW = w - 6;
-         } else if (click && over && mx >= x + w - valueWidth - 4) {
-            this.editNumber(n);
-         } else if (rightClick && over) {
-            n.set(n.get() - n.step);
-            Config.save();
-         } else if (click && over) {
-            n.set(n.get() + n.step);
-            Config.save();
-         }
-      } else if (setting instanceof ColorSetting c) {
-         fitLabel(ctx, setting.getName(), x, mid, w - 18, t, theme.ink, false);
-         box(ctx, x + w - 12, mid - 5, 12, 10, Math.min(3, radius), 0xFF000000 | c.rgb());
-         int trackY = y + line + 2;
-         for (int i = 0; i < 30; i++) {
-            ctx.method_25294(x + i * w / 30, trackY, x + (i + 1) * w / 30, trackY + 4, 0xFF000000 | java.awt.Color.HSBtoRGB(i / 30.0F, 0.85F, 1.0F));
-         }
-         float[] hsv = java.awt.Color.RGBtoHSB(c.rgb() >> 16 & 255, c.rgb() >> 8 & 255, c.rgb() & 255, null);
-         box(ctx, x + Math.round(hsv[0] * (w - 5)), trackY - 2, 5, 8, Math.min(2, radius), 0xFFFFFFFF);
-         if (click && over && my >= y + line - 3) {
-            this.slider = "espColor";
-            this.sliderX = x;
-            this.sliderW = w;
-            this.colorSlider = c;
-         } else if (click && over) {
-            this.editingColor = c;
-            this.messageDraft = String.format(Locale.ROOT, "%06X", c.rgb());
-            this.searchFocused = false;
-         } else if (rightClick && over) {
-            c.cycle(-1);
-            Config.save();
-         }
-      } else {
-         String value = this.bindingSetting != null && this.bindingSetting == setting ? "Taste drücken" : settingValue(setting);
-         boolean twoLines = h > line;
-         int valueMid = twoLines ? y + line + line / 2 - 2 : mid;
-         int valueWidth = Math.min(w - 8, textWidth(value, t));
-         int pillX = x + w - valueWidth - 8;
-         fitLabel(ctx, setting.getName(), x, mid, twoLines ? w : pillX - x - 4, t, theme.ink, false);
-         box(ctx, pillX, valueMid - line / 2 + 1, valueWidth + 8, line - 2, Math.min(4, radius), 0xFF000000 | accent);
-         fitLabel(ctx, value, pillX + 4, valueMid, valueWidth, t, onAccent(accent), false);
-         if (over && (click || rightClick)) this.clickSetting(mc, setting, click);
-      }
-   }
-
-   private void clickSetting(class_310 mc, Setting<?> setting, boolean leftClick) {
-      if (setting instanceof ModeSetting m) {
-         m.cycle(leftClick ? 1 : -1);
-         Config.save();
-      } else if (!leftClick) {
-         if (setting instanceof MessageListSetting messages && !messages.get().isEmpty()) {
-            messages.removeMessage(messages.get().get(messages.get().size() - 1));
-            Config.save();
-            this.showFeedback("Letzter Eintrag entfernt");
-         } else if (setting instanceof ListSetting list && !list.get().isEmpty()) {
-            List<String> values = new ArrayList<>(list.get());
-            list.remove(values.get(values.size() - 1));
-            Config.save();
-            this.showFeedback("Letzter Eintrag entfernt");
-         }
-      } else if (setting instanceof KeySetting k) {
-         this.bindingSetting = k;
-         this.bindingModule = null;
-         this.searchFocused = false;
-      } else if (setting instanceof EntityTypeSetting entities) {
-         this.editingEntities = entities;
-         this.entitySearchQuery = "";
-         this.entitySearchFocused = false;
-         this.entityScroll = 0;
-         this.searchFocused = false;
-      } else if (setting instanceof StringSetting text) {
-         this.editingString = text;
-         this.messageDraft = text.get();
-         this.searchFocused = false;
-      } else if (setting instanceof MessageListSetting messages) {
-         this.editingMessages = messages;
-         this.messageDraft = "";
-         this.searchFocused = false;
-      } else if (setting instanceof ListSetting list) {
-         if (list.getName().equals("Eigene Block-IDs")) {
-            mc.method_1507(new BlockPickerScreen(this));
-         } else if (list.getName().equals("Freunde")) {
-            mc.method_1507(new FriendScreen(this));
-         } else if (list.getName().equals("Entity-Index öffnen")) {
-            mc.method_1507(new EntityPickerScreen(this));
-         } else {
-            this.editingList = list;
-            this.messageDraft = "";
-            this.searchFocused = false;
-         }
-      }
-   }
-
-   private void drawThemedLayout(class_332 ctx, int realX, int realY, boolean click, boolean release, boolean rightClick, boolean left) {
-      GUITheme gui = guiTheme();
-      MenuTheme theme = gui.menuTheme();
-      int accent = 0xFF000000 | gui.menuAccent();
-      int sw = this.field_22789;
-      int sh = this.field_22790;
-      boolean modal = this.editingColor != null || this.editingString != null || this.editingMessages != null
-         || this.editingList != null || this.editingEntities != null;
-      boolean layoutClick = click && !modal;
-      boolean layoutRight = rightClick && !modal;
-      if (gui.blockBackground()) {
-         theme.drawBackground(ctx, sw, sh);
-      } else {
-         ctx.method_25294(0, 0, sw, sh, 0x66000000);
-      }
-
-      float scale = Math.min(sw / 560.0F, sh / 315.0F) * gui.menuScale();
-      float originX = (sw - 560.0F * scale) / 2.0F;
-      float originY = (sh - 315.0F * scale) / 2.0F;
-      int mx = modal ? -1000 : (int)Math.floor((realX - originX) / scale);
-      int my = modal ? -1000 : (int)Math.floor((realY - originY) / scale);
-      int dragX = (int)Math.floor((realX - originX) / scale);
-      var matrices = ctx.method_51448();
-      matrices.pushMatrix();
-      try {
-         matrices.translate(originX, originY);
-         matrices.scale(scale, scale);
-         this.drawThemedPanel(ctx, gui, theme, accent, mx, my, layoutClick, layoutRight);
-      } finally {
-         matrices.popMatrix();
-      }
-
-      if (this.numberSlider != null) {
-         if (left) {
-            float amount = Math.max(0.0F, Math.min(1.0F, (float)(dragX - this.numberSliderX) / Math.max(1, this.numberSliderW)));
-            this.numberSlider.setFraction(amount);
-         }
-         if (release || !left) {
-            Config.save();
-            this.numberSlider = null;
-         }
-      }
-      this.updateConfigSlider(dragX, left, release);
-      if (this.editingColor != null || this.editingString != null || this.editingMessages != null || this.editingList != null) {
-         this.drawTextEditor(ctx);
-      }
-      if (this.editingEntities != null) {
-         this.drawEntityEditor(ctx, realX, realY, click && modal, rightClick && modal);
-      }
-      if (System.currentTimeMillis() < this.feedbackUntil) {
-         this.drawFeedback(ctx);
-      }
-   }
-
-   private void drawThemedPanel(class_332 ctx, GUITheme gui, MenuTheme theme, int accent, int mx, int my, boolean click, boolean rightClick) {
-      final int px = 28, py = 34, pw = 504, ph = 248;
-      int radius = gui.rounding();
-      int small = Math.min(6, radius);
-      float t = gui.textScale();
-      int icon = Math.round(16.0F * gui.itemScale());
-      int gap = gui.spacing();
-      int alpha = gui.menuAlpha();
-      int outer = radius == 0 ? 0 : radius + 8;
-
-      box(ctx, px - 9, py - 9, pw + 18, ph + 18, outer == 0 ? 0 : outer + 1, theme.line);
-      if (gui.blockFrame()) {
-         theme.drawFrame(ctx, px - 8, py - 8, pw + 16, ph + 16, 8, outer);
-      } else {
-         box(ctx, px - 8, py - 8, pw + 16, ph + 16, outer, 0xFF000000 | theme.side);
-      }
-      int panelColor = alpha << 24 | theme.panel;
-      int sideColor = alpha << 24 | theme.side;
-
-      String[] nav = {"Combat", "Movement", "Visuals", "Player", "World", "Misc", "HUD", "Config"};
-      int nameWidth = 0;
-      for (String tab : nav) nameWidth = Math.max(nameWidth, textWidth(tab, t));
-      int countWidth = textWidth("00", t);
-      int navW = Math.max(16 + icon + 5 + nameWidth + 6 + countWidth + 6, 16 + icon + 5 + textWidth("Nightfall", t * 1.3F) + 6);
-      int detailW = Math.max(118, Math.round(60.0F + 68.0F * t));
-      boolean menuPage = this.activeTab.equals("Config") && this.searchQuery.isBlank();
-
-      sideRect(ctx, px, py, navW, ph, radius, sideColor, true, false);
-      sideRect(ctx, px + navW, py, pw - navW - (menuPage ? 0 : detailW), ph, radius, panelColor, false, menuPage);
-      if (!menuPage) sideRect(ctx, px + pw - detailW, py, detailW, ph, radius, sideColor, false, true);
-
-      // Linke Spalte
-      int headH = Math.max(26, icon + 8);
-      MenuTheme.drawItem(ctx, theme.logo, px + 10, py + 6 + (headH - icon) / 2.0F, icon);
-      fitLabel(ctx, "Nightfall", px + 10 + icon + 5, py + 6 + headH / 2, navW - icon - 19, t * 1.3F, theme.ink, false);
-      int rowH = Math.min((ph - headH - 14) / nav.length, Math.max(24, icon + 5));
-      int rowY = py + headH + 8;
-      for (String tab : nav) {
-         boolean active = tab.equals(this.activeTab) && this.searchQuery.isBlank();
-         boolean over = inside(mx, my, px + 5, rowY, navW - 10, rowH - 2);
-         if (active) {
-            box(ctx, px + 5, rowY, navW - 10, rowH - 2, small, accent);
-         } else if (over) {
-            box(ctx, px + 5, rowY, navW - 10, rowH - 2, small, Theme.withAlpha(accent, 60));
-         }
-         int color = active ? onAccent(accent) : theme.ink;
-         int mid = rowY + (rowH - 2) / 2;
-         MenuTheme.drawItem(ctx, MenuTheme.tabIcon(tab), px + 10, mid - icon / 2.0F, icon);
-         fitLabel(ctx, tab.equals("Config") ? "Menü" : tab, px + 10 + icon + 5, mid, nameWidth, t, color, false);
-         if (!tab.equals("Config")) {
-            int enabled = 0;
-            for (Module module : ModuleManager.all()) {
-               if (module.isEnabled() && tab.equals(tabOf(module))) enabled++;
-            }
-            if (enabled > 0) fitLabel(ctx, String.valueOf(enabled), px + navW - 11 - countWidth, mid, countWidth, t, color, true);
-         }
-         if (click && over) {
-            this.searchQuery = "";
-            this.searchFocused = false;
-            this.selectTab(tab);
-            this.activeTab = tab;
-            this.scroll = 0;
-            this.menuPageScroll = 0;
-            click = false;
-         }
-         rowY += rowH;
-      }
-
-      int cx = px + navW;
-      if (menuPage) {
-         this.mouseOverDetail = false;
-         this.drawMenuPage(ctx, gui, theme, accent, cx + 12, py + 10, pw - navW - 24, ph - 20, t, radius, mx, my, click, rightClick);
-         return;
-      }
-
-      // Suche und Favoriten
-      int cw = pw - navW - detailW;
-      int searchH = Math.max(22, Math.round(9.0F * t) + 10);
-      int favW = searchH;
-      int searchW = cw - 16 - favW - 4;
-      box(ctx, cx + 8, py + 8, searchW, searchH, small, theme.slot);
-      boolean searchOver = inside(mx, my, cx + 8, py + 8, searchW, searchH);
-      boolean favOver = inside(mx, my, cx + 12 + searchW, py + 8, favW, searchH);
-      String shown = this.searchQuery.isEmpty() ? (this.searchFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_ " : "") + "Modul suchen"
-         : this.searchQuery + (this.searchFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
-      fitLabel(ctx, shown, cx + 15, py + 8 + searchH / 2, searchW - 14, t, this.searchQuery.isEmpty() ? theme.dim : theme.ink, false);
-      box(ctx, cx + 12 + searchW, py + 8, favW, searchH, small, this.favoritesOnly ? accent : theme.slot);
-      MenuTheme.drawItem(ctx, "nether_star", cx + 12 + searchW + (favW - 14) / 2.0F, py + 8 + (searchH - 14) / 2.0F, 14);
-      if (click) {
-         this.searchFocused = searchOver;
-         if (favOver) {
-            this.favoritesOnly = !this.favoritesOnly;
-            this.scroll = 0;
-         }
-      }
-
-      // Module
-      List<Module> mods = this.modules(this.activeTab);
-      if (!this.searchQuery.isBlank()) {
-         String q = this.searchQuery.toLowerCase(Locale.ROOT);
-         mods.removeIf(m -> !m.getName().toLowerCase(Locale.ROOT).contains(q) && !m.getDescription().toLowerCase(Locale.ROOT).contains(q));
-      }
-      if (this.favoritesOnly) mods.removeIf(m -> !m.isFavorite());
-      mods.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-      if (!mods.isEmpty() && (this.selectedModule == null || !mods.contains(this.selectedModule))) {
-         this.selectedModule = mods.get(0);
-         this.detailScroll = 0;
-      }
-      int listX = cx + 8;
-      int listY = py + 8 + searchH + 6;
-      int listW = cw - 16;
-      int listH = py + ph - 8 - listY;
-      int slot = icon + 7;
-      int fixed = 5 + slot + 5 + 5 + 19 + 5;
-      int columns = (listW - gap - 4) / 2 >= fixed + Math.round(56.0F * t) ? 2 : 1;
-      int cardW = (listW - 4 - gap * (columns - 1)) / columns;
-      int cardH = Math.max(34, slot + 10);
-      int rows = (mods.size() + columns - 1) / columns;
-      int content = Math.max(0, rows * (cardH + gap) - gap);
-      this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, content - listH)));
-      boolean inList = inside(mx, my, listX, listY, listW, listH);
-      ctx.method_44379(listX, listY, listX + listW, listY + listH);
-      for (int i = 0; i < mods.size(); i++) {
-         Module module = mods.get(i);
-         int x = listX + i % columns * (cardW + gap);
-         int y = listY + i / columns * (cardH + gap) - this.scroll;
-         if (y + cardH < listY || y > listY + listH) continue;
-         boolean on = module.isEnabled();
-         boolean over = inList && inside(mx, my, x, y, cardW, cardH);
-         if (module == this.selectedModule) {
-            box(ctx, x, y, cardW, cardH, small, theme.high);
-            box(ctx, x + 1, y + 1, cardW - 2, cardH - 2, Math.max(0, small - 1), on ? theme.cardOn : theme.card);
-         } else {
-            box(ctx, x, y, cardW, cardH, small, on ? theme.cardOn : theme.card);
-         }
-         if (over) box(ctx, x, y, cardW, cardH, small, Theme.withAlpha(accent, 40));
-         int mid = y + cardH / 2;
-         box(ctx, x + 5, mid - slot / 2, slot, slot, Math.min(4, radius), theme.slot);
-         MenuTheme.drawItem(ctx, MenuTheme.moduleIcon(module), x + 5 + (slot - icon) / 2.0F, mid - slot / 2 + (slot - icon) / 2.0F, icon);
-         if (!on) box(ctx, x + 5, mid - slot / 2, slot, slot, Math.min(4, radius), 0x8C000000 | theme.slot & 0xFFFFFF);
-         fitLabel(ctx, module.getName(), x + 5 + slot + 5, mid, cardW - fixed, t, on ? theme.cardOnText : theme.cardText, false);
-         toggleSwitch(ctx, theme, accent, x + cardW - 24, mid, on, radius);
-         if (over && (rightClick || click && mx >= x + cardW - 28)) {
-            module.toggle();
-            Config.save();
-         } else if (over && click) {
-            this.selectedModule = module;
-            this.detailScroll = 0;
-         }
-      }
-      ctx.method_44380();
-      scrollBar(ctx, listX + listW - 2, listY, listH, content, this.scroll, accent);
-      if (mods.isEmpty()) {
-         fitLabel(ctx, "Nichts gefunden", listX + 4, listY + 14, listW - 8, t, theme.dim, false);
-         return;
-      }
-
-      // Rechte Spalte
-      int dx = px + pw - detailW;
-      this.mouseOverDetail = inside(mx, my, dx, py, detailW, ph);
-      Module module = this.selectedModule;
-      int bodyX = dx + 9;
-      int bodyW = detailW - 18;
-      int bigSlot = 40;
-      box(ctx, bodyX, py + 9, bigSlot, bigSlot, small, theme.slot);
-      MenuTheme.drawItem(ctx, MenuTheme.moduleIcon(module), bodyX + 4, py + 13, 32);
-      List<String> title = wrap(module.getName(), bodyW - bigSlot - 6, t * 1.15F);
-      int titleY = py + 9 + bigSlot / 2 - (title.size() - 1) * Math.round(5.5F * t);
-      for (String part : title) {
-         fitLabel(ctx, part, bodyX + bigSlot + 6, titleY, bodyW - bigSlot - 6, t * 1.15F, theme.ink, false);
-         titleY += Math.round(11.0F * t);
-      }
-      int bodyY = py + 9 + bigSlot + 6;
-      int bodyH = py + ph - 8 - bodyY;
-      boolean inBody = inside(mx, my, bodyX - 3, bodyY, bodyW + 6, bodyH);
-      int sx = inBody ? mx : -1000;
-      int sy = inBody ? my : -1000;
-      ctx.method_44379(bodyX - 4, bodyY, bodyX + bodyW + 6, bodyY + bodyH);
-      int y = bodyY - this.detailScroll;
-      for (String part : wrap(module.getDescription(), bodyW, t * 0.9F)) {
-         label(ctx, part, bodyX, y, t * 0.9F, theme.dim);
-         y += Math.round(10.0F * t);
-      }
-      y += 5;
-      int line = Math.round(11.0F * t) + 6;
-      y = this.drawActionRow(ctx, theme, accent, "Taste", this.bindingModule == module ? "Taste drücken" : (module.getKey() < 0 ? "keine" : keyLabel(module.getKey())),
-         bodyX, y, bodyW, line, t, radius);
-      if (inside(sx, sy, bodyX, y - line, bodyW, line) && click) {
-         this.bindingModule = module;
-         this.bindingSetting = null;
-         this.searchFocused = false;
-      }
-      y = this.drawActionRow(ctx, theme, module.isFavorite() ? accent : theme.slot, "Favorit", module.isFavorite() ? "ja" : "nein", bodyX, y, bodyW, line, t, radius);
-      if (inside(sx, sy, bodyX, y - line, bodyW, line) && click) {
-         module.setFavorite(!module.isFavorite());
-         Config.save();
-      }
-      for (Setting<?> setting : module.getSettings()) {
-         int h = settingHeight(setting, bodyW, t);
-         if (y + h >= bodyY && y <= bodyY + bodyH) {
-            this.drawThemedSetting(ctx, theme, accent, setting, bodyX, y, bodyW, t, radius, sx, sy, click, rightClick);
-         }
-         y += h + 2;
-      }
-      ctx.method_44380();
-      int bodyContent = y + this.detailScroll - bodyY;
-      this.detailScroll = Math.max(0, Math.min(this.detailScroll, Math.max(0, bodyContent - bodyH)));
-      scrollBar(ctx, px + pw - 4, bodyY, bodyH, bodyContent, this.detailScroll, accent);
-   }
-
-   private int drawActionRow(class_332 ctx, MenuTheme theme, int fill, String name, String value, int x, int y, int w, int h, float t, int radius) {
-      int valueWidth = Math.min(w / 2 + 10, textWidth(value, t));
-      int mid = y + h / 2;
-      fitLabel(ctx, name, x, mid, w - valueWidth - 14, t, theme.ink, false);
-      box(ctx, x + w - valueWidth - 8, y + 1, valueWidth + 8, h - 3, Math.min(4, radius), fill);
-      fitLabel(ctx, value, x + w - valueWidth - 4, mid, valueWidth, t, fill == theme.slot ? theme.ink : onAccent(fill), false);
-      return y + h;
-   }
-
-   private void drawMenuPage(class_332 ctx, GUITheme gui, MenuTheme theme, int accent, int x, int y, int w, int h, float t,
-         int radius, int mx, int my, boolean click, boolean rightClick) {
-      int headH = Math.max(20, Math.round(13.0F * t) + 6);
-      String reset = "Zurücksetzen";
-      int resetW = textWidth(reset, t) + 14;
-      fitLabel(ctx, "Menü anpassen", x, y + headH / 2, w - resetW - 8, t * 1.35F, theme.ink, false);
-      boolean overReset = inside(mx, my, x + w - resetW, y, resetW, headH);
-      box(ctx, x + w - resetW, y, resetW, headH, Math.min(6, radius), overReset ? accent : theme.slot);
-      fitLabel(ctx, reset, x + w - resetW + 7, y + headH / 2, resetW - 14, t, overReset ? onAccent(accent) : theme.ink, false);
-      if (click && overReset) {
-         gui.resetMenu();
-         Config.save();
-      }
-      int listY = y + headH + 8;
-      int listH = y + h - listY;
-      boolean inList = inside(mx, my, x - 4, listY, w + 8, listH);
-      int sx = inList ? mx : -1000;
-      int sy = inList ? my : -1000;
-      int columns = t > 1.2F ? 1 : 2;
-      int columnW = (w - 6 - (columns - 1) * 18) / columns;
-      int[] offsets = new int[columns];
-      ctx.method_44379(x - 4, listY, x + w + 2, listY + listH);
-      for (Setting<?> setting : gui.menuSettings()) {
-         int column = columns == 2 && offsets[1] < offsets[0] ? 1 : 0;
-         int rowX = x + column * (columnW + 18);
-         int rowY = listY + offsets[column] - this.menuPageScroll;
-         this.drawThemedSetting(ctx, theme, accent, setting, rowX, rowY, columnW, t, radius, sx, sy, click, rightClick);
-         offsets[column] += settingHeight(setting, columnW, t) + 7;
-      }
-      ctx.method_44380();
-      int content = 0;
-      for (int offset : offsets) content = Math.max(content, offset);
-      this.menuPageScroll = Math.max(0, Math.min(this.menuPageScroll, Math.max(0, content - listH)));
-      scrollBar(ctx, x + w + 4, listY, listH, content, this.menuPageScroll, accent);
-   }
-
-   private static String tabOf(Module module) {
-      return switch (module.getCategory()) {
+   // ---------------------------------------------------------------- Namen
+
+   static String tabOf(Module module) {
+      Category category = module.getCategory();
+      return switch (category) {
          case COMBAT -> "Combat";
          case MOVEMENT -> "Movement";
          case VISUALS -> "Visuals";
@@ -2244,5 +97,737 @@ public final class NightfallGuiScreen extends class_437 {
          case MISC -> "Misc";
          case HUD -> "HUD";
       };
+   }
+
+   private static String tabName(String tab) {
+      return switch (tab) {
+         case "Combat" -> Lang.t("Kampf", "Combat");
+         case "Movement" -> Lang.t("Bewegung", "Movement");
+         case "Visuals" -> Lang.t("Optik", "Visuals");
+         case "Player" -> Lang.t("Spieler", "Player");
+         case "World" -> Lang.t("Welt", "World");
+         case "Misc" -> Lang.t("Sonstiges", "Misc");
+         case "HUD" -> Lang.t("Anzeigen", "Displays");
+         default -> Lang.t("Menü", "Menu");
+      };
+   }
+
+   // ---------------------------------------------------------------- Tastatur
+
+   @Override
+   public boolean method_25404(class_11908 input) {
+      int key = input.comp_4795();
+      if (this.bindingKey != null) {
+         if (key != 256) {
+            boolean remove = key == 259 || key == 261;
+            this.bindingKey.set(remove ? -1 : key);
+            this.say(remove ? Lang.t("Taste entfernt", "Key removed") : Lang.t("Taste: ", "Key: ") + keyName(key));
+            Config.save();
+         }
+         this.bindingKey = null;
+         return true;
+      }
+      if (this.bindingModule != null) {
+         if (key == 259 || key == 261) {
+            this.bindingModule.setKey(-1);
+            this.say(Lang.t("Taste entfernt", "Key removed"));
+         } else if (key != 256) {
+            String problem = ModuleManager.assignKey(this.bindingModule, key);
+            this.say(problem == null ? this.bindingModule.getName() + ": " + keyName(key) : problem);
+         }
+         Config.save();
+         this.bindingModule = null;
+         return true;
+      }
+      if (key == Config.guiKey) {
+         // Die noch gedrueckte Oeffnen-Taste darf das Menue nicht gleich wieder schliessen.
+         boolean letter = this.searching && !this.search.isEmpty() && key < 256;
+         if (this.keyReleased && !letter) this.method_25419();
+         return true;
+      }
+      if (key == 256) {
+         if (this.search.isEmpty()) this.method_25419();
+         else this.find("");
+      } else if (key == 259 && this.searching) {
+         this.find(this.search.isEmpty() || input.method_74240() ? "" : this.search.substring(0, this.search.length() - 1));
+      } else if (key == 257 || key == 335) {
+         this.searching = false;
+      } else if (key == 70 && input.method_74240()) {
+         this.searching = true;
+      }
+      return true;
+   }
+
+   @Override
+   public boolean method_25400(class_11905 typed) {
+      if (!this.searching || this.bindingKey != null || this.bindingModule != null || !this.keyReleased) return true;
+      for (char c : typed.method_74226().toCharArray()) if (printable(c) && this.search.length() < 40) this.find(this.search + c);
+      return true;
+   }
+
+   private void find(String text) {
+      this.search = text;
+      this.scroll = 0;
+   }
+
+   @Override
+   public boolean method_25401(double x, double y, double horizontal, double vertical) {
+      int step = (int)Math.round(vertical * 20.0);
+      if (this.tab.equals(PAGE) && this.search.isEmpty()) this.pageScroll = Math.max(0, this.pageScroll - step);
+      else if (this.overDetail) this.detailScroll = Math.max(0, this.detailScroll - step);
+      else this.scroll = Math.max(0, this.scroll - step);
+      return true;
+   }
+
+   static String keyName(int key) {
+      return key < 0 ? Lang.t("keine", "none") : Keys.name(key);
+   }
+
+   // ---------------------------------------------------------------- Aufbau
+
+   @Override
+   protected void draw() {
+      if (!this.keyReleased) this.keyReleased = GLFW.glfwGetKey(class_310.method_1551().method_22683().method_4490(), Config.guiKey) != 1;
+      final int x = 20, y = 24, w = 520, h = 267;
+      int alpha = this.gui.menuAlpha(), navW = this.navWidth(), detailW = Math.round(108.0F + 62.0F * this.t);
+      boolean page = this.tab.equals(PAGE) && this.search.isEmpty();
+      this.window(x, y, w, h);
+      Ui.fill(this.ctx, this.look.side, x, y, navW, h, this.radius, true, false, alpha);
+      Ui.fill(this.ctx, this.look.window, x + navW, y, w - navW - (page ? 0 : detailW), h, this.radius, false, page, alpha);
+      if (!page) Ui.fill(this.ctx, this.look.side, x + w - detailW, y, detailW, h, this.radius, false, true, alpha);
+      this.drawNav(x, y, navW, h);
+      if (page) {
+         this.overDetail = false;
+         this.drawPage(x + navW + 10, y + 9, w - navW - 20, h - 16);
+      } else {
+         this.drawList(x + navW + 7, y + 7, w - navW - detailW - 14, h - 14);
+         this.overDetail = this.over(x + w - detailW, y, detailW, h);
+         if (this.selected != null) this.drawDetail(this.selected, x + w - detailW + 8, y + 8, detailW - 16, h - 15);
+      }
+      if (!this.held) {
+         if (this.slider != null || this.lightSlider != null) Config.save();
+         this.slider = null;
+         this.lightSlider = null;
+      }
+   }
+
+   private int icon() {
+      return Math.round(16.0F * this.gui.itemScale());
+   }
+
+   private int navWidth() {
+      int name = 0;
+      for (String tab : TABS) name = Math.max(name, Ui.width(tabName(tab), this.t));
+      return Math.max(8 + 5 + this.icon() + 5 + name + 5 + Ui.width("00", this.t) + 11, 10 + this.icon() + 5 + Ui.width("Nightfall", this.t * 1.25F) + 8);
+   }
+
+   private void drawNav(int x, int y, int w, int h) {
+      int icon = this.icon(), headH = Math.max(26, icon + 10);
+      MenuTheme.drawItem(this.ctx, this.look.logo(), x + 10, y + 4 + (headH - icon) / 2.0F, icon);
+      this.text("Nightfall", x + 10 + icon + 5, y + 4 + headH / 2, w - icon - 20, this.t * 1.25F, this.look.side.ink(), 0);
+      int rowH = Math.min((h - headH - 12) / TABS.length, Math.max(26, icon + 8)), at = y + headH + 7;
+      for (String tab : TABS) {
+         boolean active = tab.equals(this.tab) && this.search.isEmpty();
+         if (active) Ui.box(this.ctx, x + 5, at, w - 10, rowH - 2, Math.min(6, this.radius), this.look.accent());
+         else if (this.over(x + 5, at, w - 10, rowH - 2)) Ui.box(this.ctx, x + 5, at, w - 10, rowH - 2, Math.min(6, this.radius), Ui.alpha(this.look.accent(), 70));
+         int color = active ? Ui.onColor(this.look.accent()) : this.look.side.ink(), mid = at + (rowH - 2) / 2, count = Ui.width("00", this.t);
+         MenuTheme.drawItem(this.ctx, this.look.tabIcon(tab), x + 10, mid - icon / 2.0F, icon);
+         this.text(tabName(tab), x + 10 + icon + 5, mid, w - icon - count - 28, this.t, color, 0);
+         int on = 0;
+         for (Module module : ModuleManager.all()) if (module.isEnabled() && !(module instanceof GUITheme) && tab.equals(tabOf(module))) on++;
+         if (on > 0 && !tab.equals(PAGE)) this.text(String.valueOf(on), x + w - 10 - count, mid, count, this.t, color, 2);
+         if (this.hit(x + 5, at, w - 10, rowH - 2)) {
+            this.tab = tab;
+            this.find("");
+            this.searching = false;
+            this.pageScroll = 0;
+         }
+         at += rowH;
+      }
+   }
+
+   // ---------------------------------------------------------------- Liste der Module
+
+   private static String plain(String text) {
+      return text.toLowerCase(Locale.ROOT).replace(" ", "").replace("-", "");
+   }
+
+   /** Je kleiner, desto besser passt es. -1: passt nicht. Auch der fruehere Name zaehlt. */
+   private static int rank(Module module, String query) {
+      String name = plain(module.getName()), former = plain(ModuleNames.former(module.getName()));
+      if (name.startsWith(query)) return 0;
+      if (!former.isEmpty() && former.startsWith(query)) return 1;
+      if (name.contains(query) || former.contains(query)) return 2;
+      return plain(module.getDescription()).contains(query) ? 3 : -1;
+   }
+
+   private List<Module> shown() {
+      List<Module> out = new ArrayList<>();
+      String query = plain(this.search);
+      for (Module module : ModuleManager.all()) {
+         if (this.favorites && !module.isFavorite()) continue;
+         if (query.isEmpty() ? !(module instanceof GUITheme) && tabOf(module).equals(this.tab) : rank(module, query) >= 0) out.add(module);
+      }
+      out.sort((a, b) -> {
+         int by = query.isEmpty() ? 0 : rank(a, query) - rank(b, query);
+         return by != 0 ? by : a.getName().compareToIgnoreCase(b.getName());
+      });
+      return out;
+   }
+
+   private void drawList(int x, int y, int w, int h) {
+      int fieldH = Math.max(20, Math.round(9.0F * this.t) + 10), gap = this.gui.spacing();
+      this.field(this.search, Lang.t("Modul suchen", "Search modules"), this.searching, x, y, w - fieldH - 4, fieldH);
+      Ui.box(this.ctx, x + w - fieldH, y, fieldH, fieldH, Math.min(6, this.radius), this.favorites ? this.look.accent() : this.look.field.solid());
+      MenuTheme.drawItem(this.ctx, "nether_star", x + w - fieldH + (fieldH - 14) / 2.0F, y + (fieldH - 14) / 2.0F, 14);
+      if (this.over(x + w - fieldH, y, fieldH, fieldH)) this.tip(Lang.t("Nur Favoriten zeigen", "Only show favorites"));
+      if (this.hit(x + w - fieldH, y, fieldH, fieldH)) {
+         this.favorites = !this.favorites;
+         this.scroll = 0;
+      } else if (this.hit(x, y, w - fieldH - 4, fieldH)) {
+         this.searching = true;
+      } else if (this.clicked()) {
+         this.searching = false;
+      }
+
+      List<Module> modules = this.shown();
+      boolean marked = this.last != null && this.search.isEmpty() && !this.favorites;
+      if (marked) modules.remove(this.last);
+      if (!modules.isEmpty() && (this.selected == null || !modules.contains(this.selected) && !(marked && this.selected == this.last))) {
+         this.select(marked && tabOf(this.last).equals(this.tab) ? this.last : modules.get(0));
+      }
+      int listY = y + fieldH + 6, listH = y + h - listY, slot = this.icon() + 6, cardH = Math.max(32, slot + 8);
+      int columns = (w - 4 - gap) / 2 >= slot + 36 + Math.round(44.0F * this.t) ? 2 : 1, cardW = (w - 4 - gap * (columns - 1)) / columns;
+      int top = marked ? cardH + gap : 0, rows = (modules.size() + columns - 1) / columns, content = top + Math.max(0, rows * (cardH + gap) - gap);
+      this.scroll = Math.max(0, Math.min(this.scroll, Math.max(0, content - listH)));
+      this.inside(x, listY, w, listH, () -> {
+         if (marked) this.card(this.last, x, listY - this.scroll, w - 4, cardH, true);
+         for (int i = 0; i < modules.size(); i++) {
+            int cx = x + i % columns * (cardW + gap), cy = listY + top + i / columns * (cardH + gap) - this.scroll;
+            if (cy + cardH >= listY && cy <= listY + listH) this.card(modules.get(i), cx, cy, cardW, cardH, false);
+         }
+         if (modules.isEmpty()) {
+            this.paragraph(this.favorites ? Lang.t("Hier sind noch keine Favoriten. Rechts kannst du ein Modul als Favorit markieren.", "No favorites here yet. You can mark a module as a favorite on the right.")
+               : Lang.t("Nichts gefunden", "Nothing found"), x + 4, listY + top + 8, w - 10, this.t, this.look.window.dim());
+         }
+      });
+      Ui.scrollBar(this.ctx, x + w - 2, listY, listH, content, this.scroll, this.look.accent());
+   }
+
+   private void select(Module module) {
+      if (module instanceof GUITheme) {
+         this.tab = PAGE;
+         this.find("");
+         return;
+      }
+      if (this.selected != module) this.detailScroll = 0;
+      this.selected = module;
+   }
+
+   private void card(Module module, int x, int y, int w, int h, boolean marked) {
+      boolean on = module.isEnabled(), chosen = module == this.selected, page = module instanceof GUITheme;
+      MenuTheme.Surface tile = on ? this.look.tileOn : this.look.tile;
+      int r = Math.min(6, this.radius), slot = this.icon() + 6, mid = y + h / 2;
+      if (chosen || marked) {
+         Ui.box(this.ctx, x, y, w, h, r, chosen ? this.look.high(tile) : this.look.accent());
+         Ui.fill(this.ctx, tile, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1));
+      } else {
+         Ui.fill(this.ctx, tile, x, y, w, h, r);
+      }
+      if (this.over(x, y, w, h)) Ui.box(this.ctx, x, y, w, h, r, Ui.alpha(this.look.accent(), 46));
+      Ui.fill(this.ctx, this.look.field, x + 4, mid - slot / 2, slot, slot, Math.min(4, this.radius));
+      MenuTheme.drawItem(this.ctx, this.look.moduleIcon(module), x + 4 + (slot - this.icon()) / 2.0F, mid - slot / 2 + (slot - this.icon()) / 2.0F, this.icon());
+      if (!on) Ui.box(this.ctx, x + 4, mid - slot / 2, slot, slot, Math.min(4, this.radius), Ui.alpha(this.look.field.solid(), 130));
+      int textX = x + slot + 9, room = w - slot - 9 - (page ? 5 : 27);
+      if (marked) {
+         int move = Math.round(5.0F * this.t);
+         this.text(module.getName(), textX, mid - move, room, this.t, tile.ink(), 0);
+         this.text(Lang.t("Zuletzt geöffnet", "Last opened"), textX, mid + move, room, this.t * 0.85F, Ui.mix(tile.ink(), tile.solid(), 0.25F), 0);
+      } else {
+         Ui.block(this.ctx, module.getName(), textX, mid, room, 2, this.t, tile.ink(), 0);
+      }
+      if (!page) Ui.toggle(this.ctx, this.look, x + w - 23, mid, on, this.radius);
+      if (!page && (this.hit(x + w - 27, y, 27, h) || this.hitRight(x, y, w, h))) {
+         module.toggle();
+         Config.save();
+      } else if (this.hit(x, y, w, h)) {
+         this.select(module);
+      }
+   }
+
+   // ---------------------------------------------------------------- Einstellungen eines Moduls
+
+   private void drawDetail(Module module, int x, int y, int w, int h) {
+      this.on = this.look.side;
+      int slot = 36;
+      Ui.fill(this.ctx, this.look.field, x, y, slot, slot, Math.min(6, this.radius));
+      MenuTheme.drawItem(this.ctx, this.look.moduleIcon(module), x + 4, y + 4, 28);
+      String key = "module/" + module.getName();
+      if (this.over(x, y, slot, slot)) this.tip(Lang.t("Anklicken: anderes Bild für dieses Modul. Rechtsklick: normales Bild.", "Click: another picture for this module. Right click: normal picture."));
+      if (this.hit(x, y, slot, slot)) {
+         this.open(PickerScreen.items(this, Lang.t("Bild für ", "Picture for ") + module.getName(), id -> this.gui.icon(key, id)));
+      } else if (this.hitRight(x, y, slot, slot)) {
+         this.gui.icon(key, null);
+      }
+      Ui.block(this.ctx, module.getName(), x + slot + 7, y + 11, w - slot - 7, 2, this.t * 1.15F, this.look.side.ink(), 0);
+      boolean on = module.isEnabled();
+      Ui.toggle(this.ctx, this.look, x + slot + 7, y + 29, on, this.radius);
+      this.text(on ? Lang.t("an", "on") : Lang.t("aus", "off"), x + slot + 31, y + 29, w - slot - 34, this.t, this.look.side.dim(), 0);
+      if (this.hit(x + slot + 4, y + 22, w - slot - 4, 14)) {
+         module.toggle();
+         Config.save();
+      }
+
+      int top = y + slot + 6, room = y + h - top;
+      int[] end = new int[1];
+      this.inside(x - 4, top, w + 8, room, () -> {
+         int at = this.paragraph(module.getDescription(), x, top - this.detailScroll, w, this.t * 0.92F, this.look.side.dim()) + 4;
+         at = this.keyRow(module, x, at, w);
+         at = this.boolRow(Lang.t("Favorit", "Favorite"), module.isFavorite(), x, at, w, () -> module.setFavorite(!module.isFavorite()));
+         this.ctx.method_25294(x, at + 1, x + w, at + 2, Ui.alpha(this.look.side.dim(), 90));
+         at += 5;
+         List<Setting<?>> fine = new ArrayList<>();
+         for (Setting<?> setting : module.getSettings()) {
+            if (setting instanceof MapSetting || !Lang.useful(module, setting)) continue;
+            if (Lang.fine(module, setting)) fine.add(setting);
+            else at = this.row(module, setting, x, at, w);
+         }
+         if (fine.size() == 1) at = this.row(module, fine.get(0), x, at, w);
+         else if (!fine.isEmpty()) {
+            boolean open = OPEN.contains(module.getName());
+            int lineH = Math.round(10.0F * this.t) + 8;
+            if (this.plainButton(open ? Lang.t("Weniger anzeigen", "Show less") : Lang.t("Feineinstellungen", "Fine tuning") + " (" + fine.size() + ")", x, at + 2, w, lineH)) {
+               if (!OPEN.remove(module.getName())) OPEN.add(module.getName());
+            }
+            at += lineH + 6;
+            if (open) for (Setting<?> setting : fine) at = this.row(module, setting, x, at, w);
+         }
+         boolean changed = false;
+         for (Setting<?> setting : module.getSettings()) changed |= resettable(setting) && !setting.isDefault();
+         if (changed) {
+            int lineH = Math.round(10.0F * this.t) + 8;
+            boolean sure = this.sureReset == module && System.currentTimeMillis() < this.sureUntil;
+            if (this.button(sure ? Lang.t("Wirklich zurücksetzen?", "Really reset?") : Lang.t("Auf Standard zurücksetzen", "Reset to default"), x, at + 4, w, lineH,
+               sure ? RED : this.look.tile.solid(), sure ? 0xFFFFFFFF : this.look.tile.ink())) {
+               if (sure) {
+                  for (Setting<?> setting : module.getSettings()) if (resettable(setting)) setting.reset();
+                  this.sureReset = null;
+                  Config.save();
+               } else {
+                  this.sureReset = module;
+                  this.sureUntil = System.currentTimeMillis() + 3500L;
+               }
+            }
+            at += lineH + 8;
+         }
+         end[0] = at;
+      });
+      int content = end[0] + this.detailScroll - top;
+      this.detailScroll = Math.max(0, Math.min(this.detailScroll, Math.max(0, content - room)));
+      Ui.scrollBar(this.ctx, x + w + 4, top, room, content, this.detailScroll, this.look.accent());
+   }
+
+   /** Listen, Texte und Tasten bleiben beim Zuruecksetzen stehen. */
+   private static boolean resettable(Setting<?> setting) {
+      return setting instanceof BoolSetting || setting instanceof NumberSetting || setting instanceof ModeSetting || setting instanceof ColorSetting;
+   }
+
+   private void open(class_437 screen) {
+      class_310.method_1551().method_1507(screen);
+   }
+
+   private int step() {
+      return Math.round(10.0F * this.t);
+   }
+
+   /** Beschriftung ueber beliebig viele Zeilen. Liefert ihre Hoehe. */
+   private int labels(String text, int x, int y, int room, int color, boolean draw) {
+      List<String> lines = Ui.wrap(text, room, this.t);
+      if (draw) for (int i = 0; i < lines.size(); i++) this.text(lines.get(i), x, y + this.step() * i + this.step() / 2 + 1, room, this.t, color, 0);
+      return lines.size() * this.step();
+   }
+
+   private void hover(int x, int y, int w, int h) {
+      if (this.over(x, y, w, h)) Ui.box(this.ctx, x - 3, y, w + 6, h, Math.min(4, this.radius), Ui.alpha(this.look.accent(), 42));
+   }
+
+   private int keyRow(Module module, int x, int y, int w) {
+      String value = this.bindingModule == module ? Lang.t("Taste drücken", "Press a key") : keyName(module.getKey());
+      int h = this.valueRow(Lang.t("Taste zum Ein- und Ausschalten", "Key to turn it on and off"), value, x, y, w, this.bindingModule == module);
+      if (this.over(x, y, w, h)) this.tip(Lang.t("Anklicken und dann eine Taste drücken. Rechtsklick entfernt die Taste.", "Click and then press a key. Right click removes the key."));
+      if (this.hit(x, y, w, h)) {
+         this.bindingModule = module;
+         this.searching = false;
+      } else if (this.hitRight(x, y, w, h)) {
+         module.setKey(-1);
+         Config.save();
+      }
+      return y + h;
+   }
+
+   private int boolRow(String label, boolean on, int x, int y, int w, Runnable toggle) {
+      int text = this.labels(label, x, 0, w - 25, 0, false), h = Math.max(15, text + 5);
+      this.hover(x, y, w, h);
+      this.labels(label, x, y + (h - text) / 2, w - 25, this.on.ink(), true);
+      Ui.toggle(this.ctx, this.look, x + w - 19, y + h / 2, on, this.radius);
+      if (this.hit(x, y, w, h)) {
+         toggle.run();
+         Config.save();
+      }
+      return y + h;
+   }
+
+   /** Beschriftung mit einem Wert im farbigen Feld: in einer Zeile oder, wenn es nicht passt, darunter. */
+   private int valueRow(String label, String value, int x, int y, int w, boolean active) {
+      int valueW = Math.min(w, Ui.width(value, this.t) + 10), line = this.step() + 6;
+      boolean below = Ui.width(label, this.t) + valueW + 6 > w;
+      int text = this.labels(label, x, 0, below ? w : w - valueW - 6, 0, false), h = below ? text + line + 4 : Math.max(line, text) + 2;
+      this.hover(x, y, w, h);
+      this.labels(label, x, y + (below ? 1 : (h - text) / 2), below ? w : w - valueW - 6, this.on.ink(), true);
+      int at = below ? y + text + 3 : y + (h - line) / 2 + 1, fill = active ? GREEN : this.look.accent();
+      Ui.box(this.ctx, x + w - valueW, at, valueW, line - 2, Math.min(4, this.radius), fill);
+      this.text(value, x + w - valueW + 5, at + line / 2 - 1, valueW - 10, this.t, Ui.onColor(fill), 1);
+      return h;
+   }
+
+   private String valueOf(Module module, Setting<?> setting) {
+      if (setting instanceof ModeSetting mode) return Lang.value(module, mode.get());
+      if (setting instanceof KeySetting key) return this.bindingKey == key ? Lang.t("Taste drücken", "Press a key") : keyName(key.get());
+      int count = setting instanceof ListSetting list ? list.get().size() : setting instanceof MessageListSetting list ? list.get().size() : setting instanceof EntityTypeSetting list ? list.get().size() : 0;
+      return count == 0 ? Lang.t("auswählen", "choose") : count == 1 ? Lang.t("1 Eintrag", "1 entry") : count + Lang.t(" Einträge", " entries");
+   }
+
+   private static String numberOf(Module module, NumberSetting number) {
+      String unit = Lang.unit(module, number), text = number.display();
+      return unit.isEmpty() ? text : unit.equals("%") || unit.equals("x") ? text + (unit.equals("x") ? "x" : " %") : text + " " + unit;
+   }
+
+   private int row(Module module, Setting<?> setting, int x, int y, int w) {
+      String label = Lang.label(module, setting);
+      int h;
+      if (setting instanceof BoolSetting bool) {
+         h = this.boolRow(label, bool.get(), x, y, w, bool::toggle) - y;
+      } else if (setting instanceof NumberSetting number) {
+         h = this.numberRow(module, number, label, x, y, w);
+      } else if (setting instanceof ColorSetting color) {
+         h = this.colorRow(module, color, label, x, y, w);
+      } else if (setting instanceof StringSetting text) {
+         h = this.labels(label, x, y + 2, w, this.on.ink(), true) + this.step() + 14;
+         this.field(text.get(), Lang.t("leer", "empty"), false, x, y + h - this.step() - 11, w, this.step() + 8);
+         if (this.hit(x, y, w, h)) this.open(new InputScreen(this, label, Lang.help(module, setting), text.get(), text.maxLength(), value -> {
+            text.set(value);
+            return true;
+         }));
+      } else {
+         h = this.valueRow(label, this.valueOf(module, setting), x, y, w, setting == this.bindingKey);
+         if (this.hit(x, y, w, h)) this.choose(module, setting, label, true);
+         else if (this.hitRight(x, y, w, h)) this.choose(module, setting, label, false);
+      }
+      if (this.over(x, y, w, h)) this.tip(Lang.help(module, setting));
+      return y + h + 2;
+   }
+
+   private int numberRow(Module module, NumberSetting number, String label, int x, int y, int w) {
+      String value = numberOf(module, number);
+      int valueW = Math.min(w / 2 + 10, Ui.width(value, this.t) + 2);
+      int text = this.labels(label, x, 0, w - valueW - 5, 0, false), h = text + 15;
+      this.hover(x, y, w, h);
+      this.labels(label, x, y + 2, w - valueW - 5, this.on.ink(), true);
+      this.text(value, x + w - valueW, y + 2 + this.step() / 2 + 1, valueW, this.t, this.look.high(this.on), 2);
+      int track = y + text + 6, fill = (int)Math.round((w - 7) * number.fraction());
+      Ui.box(this.ctx, x, track, w, 4, Math.min(2, this.radius), this.look.field.solid());
+      if (fill > 1) Ui.box(this.ctx, x, track, fill + 3, 4, Math.min(2, this.radius), this.look.accent());
+      Ui.box(this.ctx, x + fill, track - 2, 7, 8, Math.min(3, this.radius), this.on.ink());
+      if (this.slider == number) number.setFraction((this.mx - this.sliderX) / (double)Math.max(1, this.sliderW));
+      if (this.hit(x - 2, track - 4, w + 4, 12)) {
+         this.slider = number;
+         this.sliderX = x + 3;
+         this.sliderW = w - 7;
+         number.setFraction((this.mx - this.sliderX) / (double)Math.max(1, this.sliderW));
+      } else if (this.hit(x, y, w, h)) {
+         String range = Lang.t("Von ", "From ") + number.text(number.min) + Lang.t(" bis ", " to ") + number.text(number.max);
+         this.open(new InputScreen(this, label, range, number.display(), 12, number::setText));
+      } else if (this.hitRight(x, y, w, h)) {
+         number.reset();
+         Config.save();
+      }
+      return h;
+   }
+
+   private int colorRow(Module module, ColorSetting color, String label, int x, int y, int w) {
+      int text = this.labels(label, x, 0, w - 22, 0, false), h = Math.max(14, text + 5);
+      this.hover(x, y, w, h);
+      this.labels(label, x, y + (h - text) / 2, w - 22, this.on.ink(), true);
+      Ui.box(this.ctx, x + w - 17, y + h / 2 - 5, 17, 10, Math.min(3, this.radius), this.on.ink());
+      Ui.box(this.ctx, x + w - 16, y + h / 2 - 4, 15, 8, Math.min(2, this.radius), 0xFF000000 | color.rgb());
+      if (this.hit(x, y, w, h)) this.open(new ColorScreen(this, label, color));
+      else if (this.hitRight(x, y, w, h)) {
+         color.reset();
+         Config.save();
+      }
+      return h;
+   }
+
+   private void choose(Module module, Setting<?> setting, String label, boolean leftClick) {
+      if (setting instanceof ModeSetting mode) {
+         if (leftClick && mode.modes().length > 3) this.open(new ChoiceScreen(this, label, module, mode));
+         else {
+            mode.cycle(leftClick ? 1 : -1);
+            Config.save();
+         }
+      } else if (setting instanceof KeySetting key) {
+         if (leftClick) {
+            this.bindingKey = key;
+            this.searching = false;
+         } else {
+            key.set(-1);
+            Config.save();
+         }
+      } else if (!leftClick) {
+         return;
+      } else if (setting instanceof EntityTypeSetting types) {
+         this.open(PickerScreen.entities(this, label, types::has, id -> {
+            if (!types.remove(id)) types.add(id);
+         }, () -> types.get().clear()));
+      } else if (setting instanceof MessageListSetting messages) {
+         this.open(new ListScreen(this, label, () -> new ArrayList<>(messages.get()), messages::addMessage, messages::removeMessage));
+      } else if (setting instanceof ListSetting list) {
+         switch (list.getName()) {
+            case "Freunde" -> this.open(new FriendScreen(this));
+            case "Eigene Block-IDs" -> {
+               BlockESP esp = ModuleManager.get(BlockESP.class);
+               this.open(PickerScreen.blocks(this, label, esp::isBlockSelected, esp::toggleBlock, esp::clearBlockSelection));
+            }
+            case "Entity-Index öffnen" -> {
+               EntityEsp esp = ModuleManager.get(EntityEsp.class);
+               this.open(PickerScreen.entities(this, label, esp::isEntitySelected, esp::toggleEntity, esp::clearEntitySelection));
+            }
+            default -> this.open(new ListScreen(this, label, () -> new ArrayList<>(list.get()), list::add, list::remove));
+         }
+      }
+   }
+
+   // ---------------------------------------------------------------- Seite "Menue": Aussehen und Sprache
+
+   private static String partName(MenuTheme.Part part) {
+      return switch (part) {
+         case BACK -> Lang.t("Hintergrund", "Background");
+         case FRAME -> Lang.t("Rand", "Border");
+         case WINDOW -> Lang.t("Fenster in der Mitte", "Window in the middle");
+         case SIDE -> Lang.t("Leisten links und rechts", "Bars left and right");
+         case TILE -> Lang.t("Module, die aus sind", "Modules that are off");
+         case TILE_ON -> Lang.t("Module, die an sind", "Modules that are on");
+         case FIELD -> Lang.t("Felder hinter den Items", "Slots behind the items");
+      };
+   }
+
+   private int headline(String text, int x, int y, int w) {
+      this.text(text, x, y + 6, w, this.t * 1.15F, this.look.window.ink(), 0);
+      return y + Math.round(12.0F * this.t) + 3;
+   }
+
+   private void drawPage(int x, int y, int w, int h) {
+      // Kopf: Sprache und Zuruecksetzen bleiben immer sichtbar.
+      int headH = Math.max(18, Math.round(10.0F * this.t) + 8);
+      ModeSetting language = this.gui.language();
+      String reset = System.currentTimeMillis() < this.sureUntil && this.sureReset == this.gui ? Lang.t("Wirklich?", "Really?") : Lang.t("Zurücksetzen", "Reset");
+      int resetW = this.buttonWidth(Lang.t("Zurücksetzen", "Reset")), langW = Math.max(this.buttonWidth("Deutsch"), this.buttonWidth("English"));
+      this.text(Lang.t("Menü", "Menu"), x, y + headH / 2, w - resetW - langW * 2 - 24, this.t * 1.4F, this.look.window.ink(), 0);
+      int at = x + w - resetW;
+      boolean sure = System.currentTimeMillis() < this.sureUntil && this.sureReset == this.gui;
+      if (this.button(reset, at, y, resetW, headH, sure ? RED : this.look.tile.solid(), sure ? 0xFFFFFFFF : this.look.tile.ink())) {
+         if (sure) {
+            this.gui.resetMenu();
+            this.sureReset = null;
+            Config.save();
+         } else {
+            this.sureReset = this.gui;
+            this.sureUntil = System.currentTimeMillis() + 3500L;
+         }
+      }
+      if (this.over(at, y, resetW, headH)) this.tip(Lang.t("Schrift, Größen und alle eigenen Blöcke und Items dieses Designs auf Anfang.", "Resets the font, sizes and all your own blocks and items of this design."));
+      for (String name : new String[]{"English", "Deutsch"}) {
+         at -= langW + 4;
+         boolean active = language.is(name);
+         if (this.button(name, at, y, langW, headH, active ? this.look.accent() : this.look.tile.solid(), active ? Ui.onColor(this.look.accent()) : this.look.tile.ink())) {
+            language.set(name);
+            this.gui.apply();
+            Config.save();
+         }
+      }
+
+      int top = y + headH + 7, room = y + h - top;
+      int[] end = new int[1];
+      this.inside(x - 3, top, w + 6, room, () -> end[0] = this.pageBody(x, top - this.pageScroll, w - 6));
+      int content = end[0] + this.pageScroll - top;
+      this.pageScroll = Math.max(0, Math.min(this.pageScroll, Math.max(0, content - room)));
+      Ui.scrollBar(this.ctx, x + w + 1, top, room, content, this.pageScroll, this.look.accent());
+   }
+
+   private int pageBody(int x, int y, int w) {
+      this.on = this.look.window;
+      y = this.headline(Lang.t("Design", "Design"), x, y, w);
+      y = this.designs(x, y, w) + 9;
+      y = this.headline(Lang.t("Woraus das Menü gebaut ist", "What the menu is built from"), x, y, w);
+      y = this.paragraph(Lang.t("Klick auf eine Fläche und such dir irgendeinen Block aus. Rechtsklick nimmt wieder den normalen.", "Click a surface and pick any block. Right click brings back the normal one."),
+         x, y, w, this.t * 0.92F, this.look.window.dim()) + 3;
+      int gap = 6, half = (w - gap) / 2, row = Math.max(38, Math.round(22.0F * this.t) + 16), i = 0;
+      for (MenuTheme.Part part : MenuTheme.Part.values()) {
+         this.partRow(part, x + i % 2 * (half + gap), y + i / 2 * (row + 5), half, row);
+         i++;
+      }
+      y += (i + 1) / 2 * (row + 5) + 5;
+      y = this.headline(Lang.t("Items", "Items"), x, y, w);
+      y = this.paragraph(Lang.t("Klick auf ein Item und such dir ein anderes aus. Das Bild eines Moduls änderst du rechts bei seinen Einstellungen.", "Click an item and pick another one. You change the picture of a module on the right next to its settings."),
+         x, y, w, this.t * 0.92F, this.look.window.dim()) + 3;
+      y = this.icons(x, y, w) + 9;
+      y = this.headline(Lang.t("Schrift, Größe und Rand", "Font, size and border"), x, y, w);
+      int[] column = {y, y};
+      int wide = (w - 16) / 2;
+      for (Setting<?> setting : this.gui.pageSettings()) {
+         if (!Lang.useful(this.gui, setting)) continue;
+         int c = column[1] < column[0] ? 1 : 0;
+         column[c] = this.row(this.gui, setting, x + 3 + c * (wide + 12), column[c], wide) + 3;
+      }
+      y = Math.max(column[0], column[1]) + 7;
+      y = this.headline(Lang.t("Tasten", "Keys"), x, y, w);
+      int third = (w - 24) / 3;
+      int a = this.openKey(Lang.t("Menü öffnen", "Open the menu"), this.menuKey, x + 3, y, third), b = this.openKey(Lang.t("Anzeigen verschieben", "Move the displays"), this.hudKey, x + 12 + third, y, third),
+         c = this.openKey(Lang.t("Karte öffnen", "Open the map"), this.mapKey, x + 21 + third * 2, y, third);
+      y = Math.max(a, Math.max(b, c)) + 4;
+      y = this.boolRow(Lang.t("Klick-Geräusch beim Tippen", "Click sound while typing"), Config.keySounds, x + 3, y, wide, () -> Config.keySounds = !Config.keySounds);
+      return y + 6;
+   }
+
+   private final KeySetting menuKey = new Opener("Menü öffnen", 0), hudKey = new Opener("Anzeigen verschieben", 1), mapKey = new Opener("Karte öffnen", 2);
+
+   /** Tasten, die nicht zu einem Modul gehoeren. Die Menue-Taste laesst sich nicht entfernen, sonst kaeme man nie wieder hierher. */
+   private static final class Opener extends KeySetting {
+      private final int which;
+
+      private Opener(String name, int which) {
+         super(name, which == 0 ? Config.guiKey : which == 1 ? Config.hudKey : Config.mapKey);
+         this.which = which;
+      }
+
+      @Override
+      public void set(int key) {
+         if (key < 0 && this.which == 0) return;
+         super.set(key);
+         if (this.which == 0) Config.guiKey = key;
+         else if (this.which == 1) Config.hudKey = key;
+         else Config.mapKey = key;
+      }
+   }
+
+   private int openKey(String label, KeySetting key, int x, int y, int w) {
+      int h = this.valueRow(label, this.bindingKey == key ? Lang.t("Taste drücken", "Press a key") : keyName(key.get()), x, y, w, this.bindingKey == key);
+      if (this.hit(x, y, w, h)) this.bindingKey = key;
+      else if (this.hitRight(x, y, w, h)) key.set(-1);
+      return y + h;
+   }
+
+   private int designs(int x, int y, int w) {
+      String[] names = MenuTheme.names();
+      int gap = 5, cardW = (w - gap * (names.length - 1)) / names.length, labelH = Math.round(20.0F * this.t), cardH = 40 + labelH;
+      if (!this.gui.stamp().equals(this.previewStamp)) this.previews.clear();
+      this.previewStamp = this.gui.stamp();
+      for (int i = 0; i < names.length; i++) {
+         String name = names[i];
+         MenuTheme look = this.previews.computeIfAbsent(name, this.gui::preview);
+         int cx = x + i * (cardW + gap);
+         boolean active = this.gui.design().is(name);
+         Ui.box(this.ctx, cx - 1, y - 1, cardW + 2, cardH + 2, Math.min(5, this.radius), active ? this.look.accent() : this.look.line);
+         // Kleines Bild des Designs: Hintergrund, Rahmen, Fenster und zwei Module.
+         if (look.back.block() != null) look.back.block().tile(this.ctx, cx, y, cardW, 40, cx, y, 16, look.back.tint());
+         else this.ctx.method_25294(cx, y, cx + cardW, y + 40, look.back.color());
+         int wx = cx + 9, ww = cardW - 18;
+         if (look.frame.block() != null) look.frame.block().tile(this.ctx, wx - 3, y + 4, ww + 6, 32, wx, y, 16, look.frame.tint());
+         Ui.fill(this.ctx, look.window, wx, y + 7, ww, 26, 0);
+         Ui.fill(this.ctx, look.side, wx, y + 7, 16, 26, 0);
+         MenuTheme.drawItem(this.ctx, look.logo(), wx + 3, y + 14, 11);
+         Ui.fill(this.ctx, look.tileOn, wx + 19, y + 10, ww - 22, 9, 2);
+         Ui.fill(this.ctx, look.tile, wx + 19, y + 21, ww - 22, 9, 2);
+         int fill = active ? this.look.accent() : this.look.tile.solid();
+         this.ctx.method_25294(cx, y + 40, cx + cardW, y + cardH, this.over(cx, y, cardW, cardH) ? Ui.mix(fill, 0xFFFFFFFF, 0.14F) : fill);
+         Ui.block(this.ctx, Lang.value(this.gui, name), cx + 3, y + 40 + labelH / 2, cardW - 6, 2, this.t * 0.95F, active ? Ui.onColor(fill) : this.look.tile.ink(), 1);
+         if (this.hit(cx, y, cardW, cardH)) {
+            this.gui.design().set(name);
+            this.gui.apply();
+            Config.save();
+         }
+      }
+      return y + cardH;
+   }
+
+   private void partRow(MenuTheme.Part part, int x, int y, int w, int h) {
+      MenuTheme.Choice own = this.look.choice(part);
+      boolean over = this.over(x, y, w, h);
+      Ui.box(this.ctx, x, y, w, h, Math.min(6, this.radius), over ? Ui.mix(this.look.tile.solid(), this.look.accent(), 0.22F) : this.look.tile.solid());
+      int size = h - 8, ink = this.look.tile.ink();
+      MenuTheme.Surface surface = this.look.surface(part);
+      Ui.box(this.ctx, x + 3, y + 3, size + 2, size + 2, 2, this.look.line);
+      this.ctx.method_25294(x + 4, y + 4, x + 4 + size, y + 4 + size, surface.color());
+      if (surface.block() != null) surface.block().tile(this.ctx, x + 4, y + 4, size, size, x + 4, y + 4, Math.max(8, size / 2), surface.tint());
+      int tx = x + size + 11, room = w - size - 16, step = this.step();
+      this.text(partName(part), tx, y + 5 + step / 2, room, this.t, ink, 0);
+      String block = this.look.blockOf(part);
+      this.text(block.isEmpty() ? Lang.t("nur Farbe", "only a color") : BlockTexture.block(block).method_9518().getString(), tx, y + 5 + step + step / 2, room, this.t * 0.9F, Ui.mix(ink, this.look.tile.solid(), 0.3F), 0);
+      if (own == null) {
+         if (over) this.tip(Lang.t("Anklicken: Block aussuchen.", "Click: pick a block."));
+      } else {
+         // Helligkeit und welche Seite des Blocks man sieht.
+         String side = own.top() ? Lang.t("oben", "top") : Lang.t("vorne", "front");
+         int sideW = Ui.width(side, this.t * 0.85F) + 8, sy = y + h - 11, track = room - sideW - 6;
+         if (this.lightSlider == part) this.light(part, own, tx, track);
+         int fill = Math.round((track - 6) * (own.light() - 10) / 90.0F);
+         Ui.box(this.ctx, tx, sy + 2, track, 4, Math.min(2, this.radius), this.look.field.solid());
+         Ui.box(this.ctx, tx, sy + 2, fill + 3, 4, Math.min(2, this.radius), this.look.accent());
+         Ui.box(this.ctx, tx + fill, sy, 6, 8, Math.min(3, this.radius), ink);
+         Ui.box(this.ctx, x + w - sideW - 4, sy - 2, sideW, 11, Math.min(3, this.radius), this.look.field.solid());
+         this.text(side, x + w - sideW - 2, sy + 4, sideW - 4, this.t * 0.85F, this.look.field.ink(), 1);
+         if (this.over(tx - 2, sy - 3, track + 4, 13)) this.tip(Lang.t("Helligkeit: ", "Brightness: ") + own.light() + " %");
+         else if (this.over(x + w - sideW - 4, sy - 3, sideW, 13)) this.tip(Lang.t("Welche Seite vom Block man sieht", "Which side of the block you see"));
+         else if (over) this.tip(Lang.t("Anklicken: anderen Block aussuchen. Rechtsklick: wieder normal.", "Click: pick another block. Right click: back to normal."));
+         if (this.hit(tx - 2, sy - 3, track + 4, 13)) {
+            this.lightSlider = part;
+            this.light(part, own, tx, track);
+            return;
+         }
+         if (this.hit(x + w - sideW - 4, sy - 3, sideW, 13)) {
+            this.gui.choose(part, new MenuTheme.Choice(own.block(), own.light(), !own.top()));
+            Config.save();
+            return;
+         }
+      }
+      if (this.hit(x, y, w, h)) {
+         this.open(PickerScreen.block(this, partName(part), block, id -> this.gui.choose(part, new MenuTheme.Choice(id, own == null ? part.light : own.light(), own != null && own.top()))));
+      } else if (this.hitRight(x, y, w, h)) {
+         this.gui.choose(part, null);
+         Config.save();
+      }
+   }
+
+   private void light(MenuTheme.Part part, MenuTheme.Choice own, int x, int w) {
+      float at = Math.max(0.0F, Math.min(1.0F, (this.mx - x - 3) / (float)Math.max(1, w - 6)));
+      this.gui.choose(part, new MenuTheme.Choice(own.block(), 10 + Math.round(90.0F * at), own.top()));
+   }
+
+   private int icons(int x, int y, int w) {
+      int count = TABS.length + 1, gap = 4, size = (w - gap * (count - 1)) / count, slot = Math.min(size, 30), labelH = Math.round(20.0F * this.t);
+      for (int i = 0; i < count; i++) {
+         String key = i == 0 ? "logo" : "tab/" + TABS[i - 1], name = i == 0 ? Lang.t("Zeichen oben", "Sign at the top") : tabName(TABS[i - 1]);
+         int cx = x + i * (size + gap), sx = cx + (size - slot) / 2;
+         Ui.fill(this.ctx, this.look.field, sx, y, slot, slot, Math.min(6, this.radius));
+         if (this.over(cx, y, size, slot + labelH)) Ui.box(this.ctx, sx, y, slot, slot, Math.min(6, this.radius), Ui.alpha(this.look.accent(), 80));
+         MenuTheme.drawItem(this.ctx, i == 0 ? this.look.logo() : this.look.tabIcon(TABS[i - 1]), sx + (slot - 20) / 2.0F, y + (slot - 20) / 2.0F, 20);
+         Ui.block(this.ctx, name, cx, y + slot + labelH / 2, size, 2, this.t * 0.88F, this.look.window.ink(), 1);
+         if (this.hit(cx, y, size, slot + labelH)) this.open(PickerScreen.items(this, name, id -> this.gui.icon(key, id)));
+         else if (this.hitRight(cx, y, size, slot + labelH)) {
+            this.gui.icon(key, null);
+            Config.save();
+         }
+      }
+      return y + slot + labelH;
    }
 }

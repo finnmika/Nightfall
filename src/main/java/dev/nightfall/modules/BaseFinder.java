@@ -112,7 +112,7 @@ public class BaseFinder extends Module {
    private final Map<Long, Integer> mobClusterMaxByChunk = new HashMap<>();
 
    public BaseFinder() {
-      super("BaseFinder", "Findet auffaellige Basis-Chunks in geladenen Chunks anhand von dichter Lagerung und mehreren unabhaengigen Technik-Signalen.", Category.BASEFINDER);
+      super("Base Finder", "Findet auffaellige Basis-Chunks in geladenen Chunks anhand von dichter Lagerung und mehreren unabhaengigen Technik-Signalen.", Category.BASEFINDER);
    }
 
    private static long key(int cx, int cz) {

@@ -42,7 +42,7 @@ public final class AncientDepri extends Module {
    private int timer;
 
    public AncientDepri() {
-      super("Ancient Depri", "Zeigt ganze Ancient-Debris-Adern mit Anzahl und Entfernung. Zeigt nur, was der Server wirklich an dich schickt.", Category.VISUALS);
+      super("Ancient Debris ESP", "Zeigt ganze Ancient-Debris-Adern mit Anzahl und Entfernung. Zeigt nur, was der Server wirklich an dich schickt.", Category.VISUALS);
    }
 
    private Vein scanVein(class_2338 start) {

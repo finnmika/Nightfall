@@ -1,6 +1,6 @@
 package dev.nightfall.mixin;
 
-import dev.nightfall.gui.CleanUi;
+import dev.nightfall.gui.OutsideBackground;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
 import net.minecraft.class_437;
@@ -30,7 +30,7 @@ abstract class ScreenBackgroundMixin {
    private void nightfall$menuBackground(class_332 context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
       if (nightfall$worldIsOpen()) return;
 
-      CleanUi.background(context, this.field_22789, this.field_22790);
+      OutsideBackground.draw(context, this.field_22789, this.field_22790);
       ci.cancel();
    }
 
@@ -38,7 +38,7 @@ abstract class ScreenBackgroundMixin {
    private void nightfall$titleBackground(class_332 context, float delta, CallbackInfo ci) {
       if (nightfall$worldIsOpen()) return;
 
-      CleanUi.background(context, this.field_22789, this.field_22790);
+      OutsideBackground.draw(context, this.field_22789, this.field_22790);
       ci.cancel();
    }
 }

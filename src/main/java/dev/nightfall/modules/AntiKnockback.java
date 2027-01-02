@@ -26,7 +26,7 @@ public final class AntiKnockback extends Module {
    private boolean grounded;
 
    public AntiKnockback() {
-      super("AntiKnockback", "Du fliegst bei Treffern weniger oder gar nicht weg. Wie viel übrig bleibt, stellst du selbst ein.", Category.COMBAT);
+      super("Anti Knockback", "Du fliegst bei Treffern weniger oder gar nicht weg. Wie viel übrig bleibt, stellst du selbst ein.", Category.COMBAT);
       instance = this;
    }
 

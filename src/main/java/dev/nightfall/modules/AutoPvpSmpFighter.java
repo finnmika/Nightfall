@@ -13,7 +13,7 @@ import net.minecraft.class_332;
  */
 public final class AutoPvpSmpFighter extends HudModule {
    public AutoPvpSmpFighter() {
-      super("AutoPvP SMP Fighter", "Statusanzeige fuer Axt-Gegner und AutoShield.");
+      super("Axe Warning", "Statusanzeige fuer Axt-Gegner und AutoShield.");
    }
 
    @Override

@@ -11,15 +11,15 @@ import java.util.List;
 import net.minecraft.class_2561;
 
 public final class AutoText extends Module {
-   public final MessageListSetting messages = this.add(new MessageListSetting("Nachrichten"));
-   private final NumberSetting interval = this.add(new NumberSetting("Intervall (Sek.)", 30.0, 5.0, 7200.0, 5.0));
-   private final BoolSetting rotate = this.add(new BoolSetting("Nachrichten rotieren", true));
-   private final BoolSetting showInfo = this.add(new BoolSetting("Statusmeldung", true));
+   public final MessageListSetting messages = this.own(new MessageListSetting("Nachrichten"));
+   private final NumberSetting interval = this.own(new NumberSetting("Intervall (Sek.)", 30.0, 5.0, 7200.0, 5.0));
+   private final BoolSetting rotate = this.own(new BoolSetting("Nachrichten rotieren", true));
+   private final BoolSetting showInfo = this.own(new BoolSetting("Statusmeldung", true));
    private int ticks;
    private int nextIndex;
 
    public AutoText() {
-      super("AutoText", "Sendet eigene Chatnachrichten in einem einstellbaren Intervall (mind. 5 Sekunden).", Category.MISC);
+      super("Auto Text", "Sendet eigene Chatnachrichten in einem einstellbaren Intervall (mind. 5 Sekunden).", Category.MISC);
    }
 
    public int intervalSeconds() {
@@ -44,7 +44,7 @@ public final class AutoText extends Module {
       this.ticks = 0;
       this.nextIndex = 0;
       if (this.messages.get().isEmpty()) {
-         NotificationCenter.push("AutoText", "Zuerst /nf autotext add <Nachricht> verwenden");
+         NotificationCenter.push("Auto Text", "Zuerst /nf autotext add <Nachricht> verwenden");
       }
    }
 

@@ -8,7 +8,7 @@ public final class FriendManager extends Module {
    public final ListSetting friends = this.add(new ListSetting("Freunde"));
 
    public FriendManager() {
-      super("FriendManager", "Verwaltet Spieler, die von Combat-Modulen ausgeschlossen werden.", Category.PLAYER);
+      super("Friends", "Verwaltet Spieler, die von Combat-Modulen ausgeschlossen werden.", Category.PLAYER);
    }
 
    public boolean isFriend(String name) {

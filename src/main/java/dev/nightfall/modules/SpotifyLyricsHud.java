@@ -67,7 +67,7 @@ public final class SpotifyLyricsHud extends HudModule {
    private ScheduledExecutorService worker;
 
    public SpotifyLyricsHud() {
-      super("SpotifyLyricsHUD", "Spotify-Player, Fortschrittsbalken und synchronisierte Liedtexte.");
+      super("Spotify Lyrics", "Spotify-Player, Fortschrittsbalken und synchronisierte Liedtexte.");
    }
 
    @Override

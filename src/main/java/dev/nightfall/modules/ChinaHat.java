@@ -14,7 +14,7 @@ public final class ChinaHat extends Module {
    private final NumberSetting rotationSpeed = this.add(new NumberSetting("Drehgeschwindigkeit", 0.15, 0.0, 8.0, 0.01));
 
    public ChinaHat() {
-      super("ChinaHat", "Dekorativer kegelförmiger Hut über deinem Kopf (Third-Person).", Category.VISUALS);
+      super("China Hat", "Dekorativer kegelförmiger Hut über deinem Kopf (Third-Person).", Category.VISUALS);
    }
 
    public int color() { return this.color.rgb(); }

@@ -129,8 +129,8 @@ public class StorageEsp extends EspBase {
    private int ticks;
 
    public StorageEsp() {
-      super("StorageESP", "Zeigt Kisten, Fässer, Shulker und mehr in ihrer echten Form, auch gemerkte aus nicht geladenen Chunks.", 96, 512, 16096779);
-      WorldFx.register("StorageESP", this::renderWorld);
+      super("Storage ESP", "Zeigt Kisten, Fässer, Shulker und mehr in ihrer echten Form, auch gemerkte aus nicht geladenen Chunks.", 96, 512, 16096779);
+      WorldFx.register("Storage ESP", this::renderWorld);
    }
 
    // ------------------------------------------------------------------ Suchen und merken

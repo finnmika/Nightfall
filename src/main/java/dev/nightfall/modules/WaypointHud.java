@@ -13,7 +13,7 @@ public class WaypointHud extends HudModule {
    private final List<Waypoint> tmp = new ArrayList<>();
 
    public WaypointHud() {
-      super("WaypointList", "Naechste Waypoints mit Distanz.");
+      super("Waypoint List", "Naechste Waypoints mit Distanz.");
    }
 
    @Override

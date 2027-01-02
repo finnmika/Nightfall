@@ -11,7 +11,7 @@ public final class LowHealthWarning extends HudModule {
    private boolean wasLow;
 
    public LowHealthWarning() {
-      super("LowHealthWarning", "Pulsierende Warnung bei wenig Leben.");
+      super("Low Health Warning", "Pulsierende Warnung bei wenig Leben.");
       this.setEnabled(true);
    }
 

@@ -57,7 +57,7 @@ public final class Trail extends Module {
    private record Phantom(double x, double y, double z, double yaw, double swing, long time, double seed) {}
 
    public Trail() {
-      super("Trail", "Geometrischer Neon-Trail mit Lichtwand, Scanlines, Glitch und Phantom-Nachbildern.", Category.VISUALS);
+      super("Motion Trail", "Geometrischer Neon-Trail mit Lichtwand, Scanlines, Glitch und Phantom-Nachbildern.", Category.VISUALS);
       instance = this;
       if (!registered) {
          registered = true;

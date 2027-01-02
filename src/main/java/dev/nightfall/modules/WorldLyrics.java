@@ -37,7 +37,7 @@ public final class WorldLyrics extends Module {
    private long lastProgress = -1L;
 
    public WorldLyrics() {
-      super("WorldLyrics", "Lyrics erscheinen an wechselnden Orten, bleiben kurz stehen und verblassen.", Category.VISUALS);
+      super("World Lyrics", "Lyrics erscheinen an wechselnden Orten, bleiben kurz stehen und verblassen.", Category.VISUALS);
    }
 
    @Override

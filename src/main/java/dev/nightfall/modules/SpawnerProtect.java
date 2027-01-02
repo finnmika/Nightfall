@@ -42,7 +42,7 @@ public final class SpawnerProtect extends Module {
    private final Map<class_2338, Integer> skipUntil = new HashMap<>();
 
    public SpawnerProtect() {
-      super("SpawnerProtect", "Erkennt fremde Spieler, baut Spawner mit deiner ausgeruesteten Silk-Touch-Spitzhacke ab und lagert gedroppte Spawner in der Endertruhe.", Category.MISC);
+      super("Spawner Protect", "Erkennt fremde Spieler, baut Spawner mit deiner ausgeruesteten Silk-Touch-Spitzhacke ab und lagert gedroppte Spawner in der Endertruhe.", Category.MISC);
    }
 
    @Override

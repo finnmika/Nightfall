@@ -9,7 +9,7 @@ import net.minecraft.class_332;
 
 public class ScannerHud extends HudModule {
    public ScannerHud() {
-      super("ScannerStatus", "Top-Verdachtschunks des BaseFinders.");
+      super("Scanner Status", "Top-Verdachtschunks des BaseFinders.");
       this.setEnabled(true);
    }
 

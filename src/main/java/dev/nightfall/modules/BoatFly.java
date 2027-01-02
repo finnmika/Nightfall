@@ -21,7 +21,7 @@ public final class BoatFly extends Module {
    private boolean previousNoClip;
 
    public BoatFly() {
-      super("BoatFly", "Boot-Flug mit einstellbarer Geschwindigkeit, Hover und optionalem Noclip.", Category.MOVEMENT);
+      super("Boat Fly", "Boot-Flug mit einstellbarer Geschwindigkeit, Hover und optionalem Noclip.", Category.MOVEMENT);
    }
 
    @Override

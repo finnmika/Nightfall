@@ -50,8 +50,8 @@ public final class ClusterEsp extends Module {
    private int wait;
 
    public ClusterEsp() {
-      super("ClusterESP", "Zeigt komplett ausgewachsene Amethyst-Cluster durch Blöcke und welche Geoden lange geladen waren.", Category.VISUALS);
-      WorldFx.register("ClusterESP", this::renderWorld);
+      super("Cluster ESP", "Zeigt komplett ausgewachsene Amethyst-Cluster durch Blöcke und welche Geoden lange geladen waren.", Category.VISUALS);
+      WorldFx.register("Cluster ESP", this::renderWorld);
    }
 
    private static String id(class_2248 block) {

@@ -57,7 +57,7 @@ public final class SkyVisualRenderer {
    }
 
    public static void register() {
-      WorldFx.registerBackground("SkyVisuals", SkyVisualRenderer::render);
+      WorldFx.registerBackground("Custom Sky", SkyVisualRenderer::render);
    }
 
    public static void invalidate() {
@@ -188,15 +188,15 @@ public final class SkyVisualRenderer {
          Files.createDirectories(folder);
          Path file = folder.resolve(Path.of(name).getFileName());
          if (!Files.isRegularFile(file)) {
-            NotificationCenter.push("SkyVisuals", "Bild fehlt: config/nightfall/sky/" + file.getFileName());
+            NotificationCenter.push("Custom Sky", "Bild fehlt: config/nightfall/sky/" + file.getFileName());
             return null;
          }
          BufferedImage image = ImageIO.read(file.toFile());
-         if (image == null) NotificationCenter.push("SkyVisuals", "Das Bild kann nicht gelesen werden (PNG oder JPG benutzen)");
+         if (image == null) NotificationCenter.push("Custom Sky", "Das Bild kann nicht gelesen werden (PNG oder JPG benutzen)");
          return image;
       } catch (Exception error) {
          Nightfall.LOGGER.warn("Himmelsbild konnte nicht geladen werden", error);
-         NotificationCenter.push("SkyVisuals", "Bild konnte nicht geladen werden");
+         NotificationCenter.push("Custom Sky", "Bild konnte nicht geladen werden");
          return null;
       }
    }

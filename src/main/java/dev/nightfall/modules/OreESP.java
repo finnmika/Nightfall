@@ -38,7 +38,7 @@ public final class OreESP extends Module {
    private int timer;
 
    public OreESP() {
-      super("OreESP", "Umschließt zusammenhängende Erzadern im geladenen Gebiet mit je einer Box; Netherquarz und Nethergold werden ignoriert.", Category.VISUALS);
+      super("Ore ESP", "Umschließt zusammenhängende Erzadern im geladenen Gebiet mit je einer Box; Netherquarz und Nethergold werden ignoriert.", Category.VISUALS);
    }
 
    private String blockId(class_2248 block) {

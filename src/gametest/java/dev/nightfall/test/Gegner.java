@@ -161,7 +161,11 @@ final class Gegner extends class_3222 {
       }
       class_1799 before = this.method_6079();
       super.method_5773();
+      // Wie bei jedem echten Spieler: Der Server rechnet selbst mit und stellt ihn danach wieder dorthin, wo sein Spiel ihn sieht.
+      double sx = this.method_23317(), sy = this.method_23318(), sz = this.method_23321();
+      this.method_24830(this.ground);
       this.method_14226();
+      this.method_5814(sx, sy, sz);
       this.fly();
       // Neues Totem, so schnell wie mit AutoTotem.
       if (this.method_6079().method_7960()) {

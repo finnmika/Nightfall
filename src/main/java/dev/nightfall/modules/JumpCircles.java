@@ -148,11 +148,11 @@ public final class JumpCircles extends Module {
    }
 
    public JumpCircles() {
-      super("JumpCircles", "Hebt die Blöcke unter dir mit farbigem Glow an, dazu Ring, Trümmer und Schockwelle beim Landen (nur du siehst es).", Category.VISUALS);
+      super("Jump Circles", "Hebt die Blöcke unter dir mit farbigem Glow an, dazu Ring, Trümmer und Schockwelle beim Landen (nur du siehst es).", Category.VISUALS);
       instance = this;
       if (!rendererRegistered) {
          rendererRegistered = true;
-         WorldFx.register("JumpCircles", JumpCircles::renderWorld);
+         WorldFx.register("Jump Circles", JumpCircles::renderWorld);
       }
    }
 

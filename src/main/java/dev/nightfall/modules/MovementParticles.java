@@ -22,7 +22,7 @@ public final class MovementParticles extends Module {
    private double fastestFall;
 
    public MovementParticles() {
-      super("MovementParticles", "Eigene leuchtende Partikel beim Laufen, Lossprinten, Springen und Landen.", Category.VISUALS);
+      super("Movement Particles", "Eigene leuchtende Partikel beim Laufen, Lossprinten, Springen und Landen.", Category.VISUALS);
    }
 
    @Override

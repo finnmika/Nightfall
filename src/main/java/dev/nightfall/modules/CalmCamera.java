@@ -34,7 +34,7 @@ public final class CalmCamera extends Module {
    private final Path pitchPath = new Path();
 
    public CalmCamera() {
-      super("Ruhige Kamera", "Dein Bild springt nicht mehr, wenn Module zielen oder Items wechseln. Ändert nur deine Anzeige.", Category.VISUALS);
+      super("Calm Camera", "Dein Bild springt nicht mehr, wenn Module zielen oder Items wechseln. Ändert nur deine Anzeige.", Category.VISUALS);
       if (instance == null) ClientTickEvents.START_CLIENT_TICK.register(client -> {
          if (instance != null) instance.beforeTick();
       });

@@ -79,11 +79,11 @@ public final class ChunkEsp extends Module {
    private int cachedMarkCount = -1;
 
    public ChunkEsp() {
-      super("ChunkESP", "Lässt die Ränder der Chunks leuchten, die der BaseFinder markiert hat, am Boden entlang und mit eigenen Farben, dazu Radar-Marker.", Category.VISUALS);
+      super("Chunk ESP", "Lässt die Ränder der Chunks leuchten, die der BaseFinder markiert hat, am Boden entlang und mit eigenen Farben, dazu Radar-Marker.", Category.VISUALS);
       instance = this;
       if (!registered) {
          registered = true;
-         WorldFx.register("ChunkESP", ChunkEsp::renderWorld);
+         WorldFx.register("Chunk ESP", ChunkEsp::renderWorld);
       }
    }
 

@@ -85,8 +85,8 @@ public final class StaffHudPanel {
 
       rounded(ctx, -1, -1, width + 1, height + 1, Theme.withAlpha(0x000000, 72));
       rounded(ctx, 0, 0, width, height, Theme.HUD_PANEL);
-      ctx.method_25294(0, 0, width, 2, Theme.HUD_EDGE);
-      ctx.method_25294(0, 2, 3, height, Theme.HUD_EDGE);
+      ctx.method_25294(0, 0, width, 2, Theme.ACCENT);
+      ctx.method_25294(0, 2, 3, height, Theme.ACCENT);
 
       ctx.method_25294(3, 2, width - 1, headerHeight, Theme.withAlpha(Theme.ACCENT, 28));
       ctx.method_25294(3, headerHeight, width - 2, headerHeight + 1, Theme.ACCENT);

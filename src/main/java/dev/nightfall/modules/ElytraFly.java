@@ -18,7 +18,7 @@ public final class ElytraFly extends Module {
    private final BoolSetting serverLimit = this.add(new BoolSetting("Server-Grenze einhalten", true));
 
    public ElytraFly() {
-      super("ElytraFly", "Steuert den Gleitflug: WASD, Space hoch, Shift runter.", Category.MOVEMENT);
+      super("Elytra Fly", "Steuert den Gleitflug: WASD, Space hoch, Shift runter.", Category.MOVEMENT);
    }
 
    @Override

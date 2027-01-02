@@ -7,7 +7,7 @@ import net.minecraft.class_332;
 
 public class DebugHud extends HudModule {
    public DebugHud() {
-      super("Debug", "Scanner-, ESP-, Modul-Tick- und Fehlerstatistik.");
+      super("Debug Info", "Scanner-, ESP-, Modul-Tick- und Fehlerstatistik.");
    }
 
    @Override
@@ -44,10 +44,10 @@ public class DebugHud extends HudModule {
          "ESP-Objekte (Frame) " + EspBase.drawn,
          "Modul-Fehler " + ModuleManager.errorCount,
          "Combat-Tick-Profil (Ø/Max µs)",
-         profileLine("AutoShield"),
-         profileLine("ShieldBreaker"),
-         profileLine("AutoPvP"),
-         profileLine("CrystalAura"),
+         profileLine("Auto Shield"),
+         profileLine("Shield Breaker"),
+         profileLine("Auto PvP"),
+         profileLine("Crystal Aura"),
          profileLine("DTap")
       };
       int mw = 0;

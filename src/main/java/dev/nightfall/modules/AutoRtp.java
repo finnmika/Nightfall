@@ -20,15 +20,15 @@ import net.minecraft.class_1713;
  */
 public final class AutoRtp extends Module {
    private final StringSetting command = this.add(new StringSetting("Befehl", "rtp", 64));
-   private final ModeSetting world = this.add(new ModeSetting("Ziel-Welt", "Kein Menü", "Kein Menü", "Oberwelt", "Nether", "End"));
-   private final NumberSetting overworldSlot = this.add(new NumberSetting("Slot Oberwelt", 1.0, 1.0, 54.0, 1.0));
-   private final NumberSetting netherSlot = this.add(new NumberSetting("Slot Nether", 4.0, 1.0, 54.0, 1.0));
-   private final NumberSetting endSlot = this.add(new NumberSetting("Slot End", 9.0, 1.0, 54.0, 1.0));
+   private final ModeSetting world = this.own(new ModeSetting("Ziel-Welt", "Kein Menü", "Kein Menü", "Oberwelt", "Nether", "End"));
+   private final NumberSetting overworldSlot = this.own(new NumberSetting("Slot Oberwelt", 1.0, 1.0, 54.0, 1.0));
+   private final NumberSetting netherSlot = this.own(new NumberSetting("Slot Nether", 4.0, 1.0, 54.0, 1.0));
+   private final NumberSetting endSlot = this.own(new NumberSetting("Slot End", 9.0, 1.0, 54.0, 1.0));
    private final NumberSetting clickDelay = this.add(new NumberSetting("Klick nach (Ticks)", 6.0, 1.0, 60.0, 1.0));
-   private final BoolSetting useTarget = this.add(new BoolSetting("Wunsch-Koordinaten benutzen", false));
-   private final NumberSetting targetX = this.add(new NumberSetting("Wunsch X", 0.0, -3.0E7, 3.0E7, 1.0));
-   private final NumberSetting targetZ = this.add(new NumberSetting("Wunsch Z", 0.0, -3.0E7, 3.0E7, 1.0));
-   private final NumberSetting targetRadius = this.add(new NumberSetting("Fertig im Umkreis von (Blöcke)", 2000.0, 50.0, 1000000.0, 50.0));
+   private final BoolSetting useTarget = this.own(new BoolSetting("Wunsch-Koordinaten benutzen", false));
+   private final NumberSetting targetX = this.own(new NumberSetting("Wunsch X", 0.0, -3.0E7, 3.0E7, 1.0));
+   private final NumberSetting targetZ = this.own(new NumberSetting("Wunsch Z", 0.0, -3.0E7, 3.0E7, 1.0));
+   private final NumberSetting targetRadius = this.own(new NumberSetting("Fertig im Umkreis von (Blöcke)", 2000.0, 50.0, 1000000.0, 50.0));
    private final NumberSetting maxTries = this.add(new NumberSetting("Höchstens Versuche (0 = endlos)", 0.0, 0.0, 1000.0, 1.0));
    private final NumberSetting interval = this.add(new NumberSetting("RTP Intervall (Sek.)", 10.0, 1.0, 3600.0, 1.0));
    private final BoolSetting stopOnPlayer = this.add(new BoolSetting("Stop bei Spieler", true));
@@ -47,7 +47,7 @@ public final class AutoRtp extends Module {
    private Object startWorld;
 
    public AutoRtp() {
-      super("AutoRTP", "Sendet /rtp, klickt Oberwelt, Nether oder End im Menü an und wiederholt, bis du nah an deinen Wunsch-Koordinaten bist.", Category.WORLD);
+      super("Auto RTP", "Sendet /rtp, klickt Oberwelt, Nether oder End im Menü an und wiederholt, bis du nah an deinen Wunsch-Koordinaten bist.", Category.WORLD);
    }
 
    @Override
@@ -69,7 +69,7 @@ public final class AutoRtp extends Module {
    }
 
    private void stop(String message) {
-      NotificationCenter.push("AutoRTP", message);
+      NotificationCenter.push("Auto RTP", message);
       this.setEnabled(false);
    }
 
@@ -104,13 +104,13 @@ public final class AutoRtp extends Module {
             if (this.useTarget.get() && this.inWantedWorld()) {
                double distance = this.distanceToTarget();
                this.best = Math.min(this.best, distance);
-               NotificationCenter.push("AutoRTP", "Versuch " + this.tries + ": noch " + Math.round(distance) + " Blöcke, bester " + Math.round(this.best));
+               NotificationCenter.push("Auto RTP", "Versuch " + this.tries + ": noch " + Math.round(distance) + " Blöcke, bester " + Math.round(this.best));
             }
          } else if (++this.waitTicks >= 1200) {
             // Kein Teleport: vielleicht war der Befehl noch gesperrt. Nach der Pause neu versuchen.
             this.waiting = false;
             this.cooldownTicks = this.interval.getInt() * 20;
-            NotificationCenter.push("AutoRTP", "Kein Teleport nach 60 Sekunden, neuer Versuch");
+            NotificationCenter.push("Auto RTP", "Kein Teleport nach 60 Sekunden, neuer Versuch");
          }
          return;
       }
@@ -131,7 +131,7 @@ public final class AutoRtp extends Module {
       if (this.stopOnSus.get()) {
          BaseFinder finder = ModuleManager.get(BaseFinder.class);
          if (!finder.isEnabled()) {
-            NotificationCenter.push("AutoRTP", "BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden");
+            NotificationCenter.push("Auto RTP", "BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden");
             finder.setEnabled(true);
          }
          int cx = mc.field_1724.method_31477() >> 4, cz = mc.field_1724.method_31479() >> 4;

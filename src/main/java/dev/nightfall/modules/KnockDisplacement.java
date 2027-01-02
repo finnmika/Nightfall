@@ -45,7 +45,7 @@ public final class KnockDisplacement extends Module {
    private boolean lastRight;
 
    public KnockDisplacement() {
-      super("KnockDisplacement", "Dreht dich beim Schlag blitzschnell um den eingestellten Winkel und zurück, damit der Gegner nach links oder rechts wegfliegt.", Category.COMBAT);
+      super("Knockback Direction", "Dreht dich beim Schlag blitzschnell um den eingestellten Winkel und zurück, damit der Gegner nach links oder rechts wegfliegt.", Category.COMBAT);
       instance = this;
       if (!registered) {
          registered = true;

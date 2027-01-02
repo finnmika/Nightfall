@@ -36,7 +36,7 @@ public final class EntityEsp2D extends Module {
    private final double[] projected = new double[2];
 
    public EntityEsp2D() {
-      super("EntityESP 2D", "Abgerundete, geglaettete 2D-Boxen fuer ausgewaehlte Entities.", Category.VISUALS);
+      super("Entity ESP 2D", "Abgerundete, geglaettete 2D-Boxen fuer ausgewaehlte Entities.", Category.VISUALS);
       this.entities.add("minecraft:item_frame");
       this.entities.add("minecraft:glow_item_frame");
       this.entities.add("minecraft:armor_stand");

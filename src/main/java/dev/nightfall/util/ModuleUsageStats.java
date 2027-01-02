@@ -44,7 +44,7 @@ public final class ModuleUsageStats {
          Map<String, UsageRecord> loaded = GSON.fromJson(Files.readString(FILE), DATA_TYPE);
          if (loaded != null) {
             for (Map.Entry<String, UsageRecord> entry : loaded.entrySet()) {
-               String name = entry.getKey();
+               String name = entry.getKey() == null ? null : dev.nightfall.module.ModuleNames.current(entry.getKey());
                UsageRecord record = entry.getValue();
                if (name != null && !name.isBlank() && record != null) {
                   UsageRecord safe = new UsageRecord();

@@ -62,7 +62,7 @@ public class CrystalAura extends Module {
    }
 
    public CrystalAura() {
-      super("CrystalAura", "Platziert und zerstoert End Crystals.", Category.COMBAT);
+      super("Crystal Aura", "Platziert und zerstoert End Crystals.", Category.COMBAT);
    }
 
 

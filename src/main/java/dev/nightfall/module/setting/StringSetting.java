@@ -11,6 +11,10 @@ public class StringSetting extends Setting<String> {
       this.maxLength = Math.max(1, maxLength);
    }
 
+   public int maxLength() {
+      return this.maxLength;
+   }
+
    public void set(String text) {
       if (text != null) {
          String clean = text.replaceAll("[\\r\\n\\t]", " ").trim();

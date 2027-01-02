@@ -19,7 +19,7 @@ public final class ParticleTrail extends Module {
    private double phase;
 
    public ParticleTrail() {
-      super("ParticleTrail", "Eigene leuchtende Partikelspur hinter dir mit Mustern, Formen und Farben (nur du siehst sie).", Category.VISUALS);
+      super("Particle Trail", "Eigene leuchtende Partikelspur hinter dir mit Mustern, Formen und Farben (nur du siehst sie).", Category.VISUALS);
    }
 
    @Override

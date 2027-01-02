@@ -32,7 +32,7 @@ public final class KillEffect extends Module {
    private final List<PendingKill> pendingKills = new ArrayList<>();
 
    public KillEffect() {
-      super("KillEffect", "Spektakuläre Schockwelle, Lichtsäule, Funken und Seelen beim eigenen Kill.", Category.VISUALS);
+      super("Kill Effect", "Spektakuläre Schockwelle, Lichtsäule, Funken und Seelen beim eigenen Kill.", Category.VISUALS);
    }
 
    @Override protected void onEnable() { reset(); }

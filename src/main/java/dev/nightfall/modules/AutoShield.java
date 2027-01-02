@@ -22,7 +22,7 @@ public final class AutoShield extends Module {
    private boolean previousUsePressed;
 
    public AutoShield() {
-      super("AutoShield", "Hält den Schild in der Nebenhand hoch, sobald ein Gegner nah ist. Nur mit Schwert, Axt, Streitkolben oder leerer Hand.", Category.COMBAT);
+      super("Auto Shield", "Hält den Schild in der Nebenhand hoch, sobald ein Gegner nah ist. Nur mit Schwert, Axt, Streitkolben oder leerer Hand.", Category.COMBAT);
    }
 
    /** Compatibility hook for the existing network mixin; blocking is now continuous. */

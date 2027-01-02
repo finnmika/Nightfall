@@ -23,7 +23,7 @@ public final class StaffWatch extends HudModule {
    private final BoolSetting nearbyAlert = this.add(new BoolSetting("Nähe-Alarm", true));
 
    public StaffWatch() {
-      super("StaffWatch", "HugoSMP-Online- und aktuelle-Server-Hinweise für manuell eingetragene Namen.");
+      super("Staff Watch", "HugoSMP-Online- und aktuelle-Server-Hinweise für manuell eingetragene Namen.");
    }
 
    @Override

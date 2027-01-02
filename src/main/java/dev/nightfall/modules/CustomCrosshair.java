@@ -25,7 +25,7 @@ public final class CustomCrosshair extends Module {
    private final List<int[]> shapes = new ArrayList<>();
 
    public CustomCrosshair() {
-      super("CustomCrosshair", "Erweitertes Fadenkreuz mit mehreren Formen, Kontur und dynamischer Zielfarbe.", Category.VISUALS);
+      super("Custom Crosshair", "Erweitertes Fadenkreuz mit mehreren Formen, Kontur und dynamischer Zielfarbe.", Category.VISUALS);
    }
 
    private void rect(class_332 ctx, int x1, int y1, int x2, int y2, int fill) {

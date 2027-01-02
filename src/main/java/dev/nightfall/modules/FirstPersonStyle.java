@@ -22,7 +22,7 @@ public final class FirstPersonStyle extends Module {
    private final NumberSetting scale = this.add(new NumberSetting("3D-Skalierung", 1.0, 0.1, 4.0, 0.01));
 
    public FirstPersonStyle() {
-      super("ViewModel", "Arme und gehaltenes Item frei auf dem Bildschirm positionieren, drehen und skalieren.", Category.VISUALS);
+      super("View Model", "Arme und gehaltenes Item frei auf dem Bildschirm positionieren, drehen und skalieren.", Category.VISUALS);
    }
 
    public boolean shouldHideEmptyHand(class_1799 stack) {

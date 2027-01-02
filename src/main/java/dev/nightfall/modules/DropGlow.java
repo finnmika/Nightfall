@@ -110,7 +110,7 @@ public final class DropGlow extends Module {
    private static final float[] QA = new float[4];
 
    public DropGlow() {
-      super("DropGlow", "Item-Glow für gedroppte Items und Items in der Hand: Hülle, Lichtsäule, Bodenglanz, Kometenring, Funken, Despawn-Warnung (nur lokal).", Category.VISUALS);
+      super("Drop Glow", "Item-Glow für gedroppte Items und Items in der Hand: Hülle, Lichtsäule, Bodenglanz, Kometenring, Funken, Despawn-Warnung (nur lokal).", Category.VISUALS);
       instance = this;
       if (!rendererRegistered) {
          rendererRegistered = true;

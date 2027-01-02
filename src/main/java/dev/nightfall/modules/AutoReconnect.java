@@ -21,7 +21,7 @@ public final class AutoReconnect extends Module {
    private boolean connecting;
 
    public AutoReconnect() {
-      super("AutoReconnect", "Verbindet nach einem unerwarteten Disconnect begrenzt erneut.", Category.MISC);
+      super("Auto Reconnect", "Verbindet nach einem unerwarteten Disconnect begrenzt erneut.", Category.MISC);
    }
 
    @Override
@@ -47,7 +47,7 @@ public final class AutoReconnect extends Module {
 
          if (this.attempts >= this.maxAttempts.getInt()) {
             this.pending = false;
-            NotificationCenter.push("AutoReconnect", "Maximale Anzahl an Verbindungsversuchen erreicht.");
+            NotificationCenter.push("Auto Reconnect", "Maximale Anzahl an Verbindungsversuchen erreicht.");
          } else {
             this.pending = true;
             this.ticksRemaining = this.delaySeconds.getInt() * 20;
@@ -87,11 +87,11 @@ public final class AutoReconnect extends Module {
             this.ticksRemaining--;
          } else if (this.attempts >= this.maxAttempts.getInt()) {
             this.pending = false;
-            NotificationCenter.push("AutoReconnect", "Verbindung nach " + this.attempts + " Versuchen abgebrochen.");
+            NotificationCenter.push("Auto Reconnect", "Verbindung nach " + this.attempts + " Versuchen abgebrochen.");
          } else {
             this.attempts++;
             this.pending = false;
-            NotificationCenter.push("AutoReconnect", "Verbindungsversuch " + this.attempts + "/" + this.maxAttempts.getInt());
+            NotificationCenter.push("Auto Reconnect", "Verbindungsversuch " + this.attempts + "/" + this.maxAttempts.getInt());
             this.connecting = true;
             class_412.method_36877(client.field_1755, client, class_639.method_2950(this.lastServer.field_3761), this.lastServer, false, null);
          }

@@ -28,7 +28,7 @@ public final class AutoAnchor extends Module {
    private class_2338 pendingAnchor;
 
    public AutoAnchor() {
-      super("AutoAnchor", "Setzt einen Anker, laedt ihn mit Glowstone und zuendet ihn erst nach bestaetigter Ladung. Wirkt nur außerhalb des Nethers, dort explodieren Anker nicht.", Category.COMBAT);
+      super("Auto Anchor", "Setzt einen Anker, laedt ihn mit Glowstone und zuendet ihn erst nach bestaetigter Ladung. Wirkt nur außerhalb des Nethers, dort explodieren Anker nicht.", Category.COMBAT);
    }
 
    private void resetSequence() {

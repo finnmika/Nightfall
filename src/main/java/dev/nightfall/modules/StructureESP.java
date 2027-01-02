@@ -38,7 +38,7 @@ public final class StructureESP extends Module {
    private int timer;
 
    public StructureESP() {
-      super("StructureESP", "Markiert weitere Struktur-Hinweise in bereits geladenen Chunks.", Category.VISUALS);
+      super("Structure ESP", "Markiert weitere Struktur-Hinweise in bereits geladenen Chunks.", Category.VISUALS);
    }
 
    private boolean match(class_2248 b) {

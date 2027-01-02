@@ -30,7 +30,7 @@ public final class GhostSkin extends Module {
    private double pending;
 
    public GhostSkin() {
-      super("GhostSkin", "Ersetzt deinen ganzen Skin durch einen leuchtenden Geist mit einstellbarer Farbe. Nur du siehst ihn.", Category.VISUALS);
+      super("Ghost Skin", "Ersetzt deinen ganzen Skin durch einen leuchtenden Geist mit einstellbarer Farbe. Nur du siehst ihn.", Category.VISUALS);
    }
 
    @Override

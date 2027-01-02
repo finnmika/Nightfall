@@ -88,7 +88,7 @@ public final class ObiTrapBot extends Module {
    public int steps;
 
    public ObiTrapBot() {
-      super("ObsidianBox", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Nur wenn du höchstens 1 Block daneben stehst, wirst du mit eingeboxt.", Category.COMBAT);
+      super("Obsidian Box", "Hält den Gegner mit Cobwebs fest und schließt ihn so eng wie möglich in Obsidian ein. Dein Schlag geht dabei nicht durch. Nur wenn du höchstens 1 Block daneben stehst, wirst du mit eingeboxt.", Category.COMBAT);
       AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
          if (this.isEnabled() && world.method_8608() && hand == class_1268.field_5808 && player == mc.field_1724
             && entity instanceof class_1309 living && !(entity instanceof class_1531)
@@ -113,7 +113,7 @@ public final class ObiTrapBot extends Module {
       // Beides gleich am Anfang in die Hotbar, jedes in einen eigenen Platz. Spaeter wird nur noch umgeschaltet.
       if (!this.webs.is("Aus")) InvUtil.ensureHotbar(class_1802.field_8786);
       InvUtil.ensureHotbar(class_1802.field_8281);
-      NotificationCenter.push("ObsidianBox", "Boxe " + living.method_5477().getString() + " ein");
+      NotificationCenter.push("Obsidian Box", "Boxe " + living.method_5477().getString() + " ein");
    }
 
    private void reset() {
@@ -144,7 +144,7 @@ public final class ObiTrapBot extends Module {
 
    private void finish(String message) {
       this.reset();
-      NotificationCenter.push("ObsidianBox", message);
+      NotificationCenter.push("Obsidian Box", message);
       if (!this.stayOn.get() || this.trigger.is("Nächster Gegner")) this.setEnabled(false);
    }
 

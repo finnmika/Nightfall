@@ -20,7 +20,7 @@ public final class AutoTotem extends Module {
    private boolean offhandHadTotem;
 
    public AutoTotem() {
-      super("AutoTotem", "Legt einen Totem mit Server-Bestaetigung in die Offhand.", Category.COMBAT);
+      super("Auto Totem", "Legt einen Totem mit Server-Bestaetigung in die Offhand.", Category.COMBAT);
    }
 
    @Override

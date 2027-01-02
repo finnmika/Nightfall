@@ -13,32 +13,32 @@ import net.minecraft.class_7417;
 import net.minecraft.class_8828;
 
 public final class Privat extends HudModule {
-   private final StringSetting fakeName = this.add(new StringSetting("Name", "", 32));
-   private final ModeSetting rank = this.add(new ModeSetting(
+   private final StringSetting fakeName = this.own(new StringSetting("Name", "", 32));
+   private final ModeSetting rank = this.own(new ModeSetting(
       "Rang", "PREMIUM", "MOD", "MEDIA", "FAMOUS"
    ));
-   private final StringSetting rankPrefix = this.add(new StringSetting("HugoSMP Rang-Prefix", "", 24));
-   private final StringSetting clanTag = this.add(new StringSetting("HugoSMP Clan-Tag", "", 16));
-   private final ModeSetting clanFormat = this.add(new ModeSetting(
+   private final StringSetting rankPrefix = this.own(new StringSetting("HugoSMP Rang-Prefix", "", 24));
+   private final StringSetting clanTag = this.own(new StringSetting("HugoSMP Clan-Tag", "", 16));
+   private final ModeSetting clanFormat = this.own(new ModeSetting(
       "Clan-Format", "[]", "[]", "<>", "()", "Ohne Klammern"
    ));
-   private final ColorSetting rankColor = this.add(new ColorSetting("Rang-Farbe", 0xFFFFFF));
-   private final ColorSetting clanColor = this.add(new ColorSetting("Clan-Farbe", 0x5AE6FF));
-   private final ColorSetting nameColor = this.add(new ColorSetting("Name-Farbe", 0xFFAAAAAA));
-   private final BoolSetting customNameColor = this.add(new BoolSetting("Eigene Namensfarbe verwenden", false));
+   private final ColorSetting rankColor = this.own(new ColorSetting("Rang-Farbe", 0xFFFFFF));
+   private final ColorSetting clanColor = this.own(new ColorSetting("Clan-Farbe", 0x5AE6FF));
+   private final ColorSetting nameColor = this.own(new ColorSetting("Name-Farbe", 0xFFAAAAAA));
+   private final BoolSetting customNameColor = this.own(new BoolSetting("Eigene Namensfarbe verwenden", false));
 
-   private final StringSetting geld = this.add(new StringSetting("Geld", "0M", 24));
-   private final StringSetting gems = this.add(new StringSetting("Gems", "0", 24));
-   private final StringSetting stars = this.add(new StringSetting("Stars", "0", 24));
-   private final StringSetting kills = this.add(new StringSetting("Kills", "0", 24));
-   private final StringSetting tode = this.add(new StringSetting("Tode", "0", 24));
-   private final StringSetting clan = this.add(new StringSetting("Clan", "???", 24));
-   private final StringSetting ping = this.add(new StringSetting("Ping", "0ms", 24));
-   private final StringSetting keyall = this.add(new StringSetting("Keyall", "0m 0s", 24));
-   private final StringSetting spielzeit = this.add(new StringSetting("Spielzeit", "0d 0h", 24));
+   private final StringSetting geld = this.own(new StringSetting("Geld", "0M", 24));
+   private final StringSetting gems = this.own(new StringSetting("Gems", "0", 24));
+   private final StringSetting stars = this.own(new StringSetting("Stars", "0", 24));
+   private final StringSetting kills = this.own(new StringSetting("Kills", "0", 24));
+   private final StringSetting tode = this.own(new StringSetting("Tode", "0", 24));
+   private final StringSetting clan = this.own(new StringSetting("Clan", "???", 24));
+   private final StringSetting ping = this.own(new StringSetting("Ping", "0ms", 24));
+   private final StringSetting keyall = this.own(new StringSetting("Keyall", "0m 0s", 24));
+   private final StringSetting spielzeit = this.own(new StringSetting("Spielzeit", "0d 0h", 24));
 
    public Privat() {
-      super("Privat", "Privat und HugoSMP-Stats als ein lokales Privat-Modul.");
+      super("Privacy Mode", "Privat und HugoSMP-Stats als ein lokales Privat-Modul.");
       this.scalable = true;
    }
 

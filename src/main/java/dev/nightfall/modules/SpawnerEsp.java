@@ -20,7 +20,7 @@ public class SpawnerEsp extends BlockEntityEsp {
    private int filterCacheTimer;
 
    public SpawnerEsp() {
-      super("SpawnerESP", "Markiert Spawner und kann typische Struktur- bzw. Dungeon-Spawner ausblenden.", 128, 512, 15485081);
+      super("Spawner ESP", "Markiert Spawner und kann typische Struktur- bzw. Dungeon-Spawner ausblenden.", 128, 512, 15485081);
    }
 
    @Override

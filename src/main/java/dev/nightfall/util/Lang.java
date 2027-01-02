@@ -7,8 +7,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Alle sichtbaren Texte auf Deutsch und Englisch, aus assets/nightfall/texts.txt.
@@ -21,6 +25,9 @@ public final class Lang {
    private static final Map<String, Entry> SETTINGS = new HashMap<>();
    private static final Map<String, Entry> MODULES = new HashMap<>();
    private static final Map<String, Entry> TEXTS = new HashMap<>();
+   /** Feineinstellungen, und was nur unter einer Bedingung etwas bewirkt. */
+   private static final Set<String> FINE = new HashSet<>();
+   private static final Map<String, String> NEEDS = new HashMap<>();
    private static volatile boolean english;
 
    static {
@@ -47,6 +54,14 @@ public final class Lang {
          for (String line; (line = reader.readLine()) != null; ) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] part = line.split("¦");
+            if (line.startsWith("~")) {
+               for (String key : line.substring(1).split("\\|")) FINE.add(key.trim());
+               continue;
+            }
+            if (line.startsWith("?")) {
+               for (String key : part[0].substring(1).split("\\|")) NEEDS.put(key.trim(), part.length > 1 ? part[1].trim() : "");
+               continue;
+            }
             if (part.length < 3) continue;
             for (int i = 0; i < part.length; i++) part[i] = part[i].trim();
             char kind = part[0].charAt(0);
@@ -95,9 +110,9 @@ public final class Lang {
 
    // ---------------------------------------------------------------- Module und Einstellungen
 
-   public static String describe(Module module) {
-      Entry entry = MODULES.get(module.getName());
-      return entry == null ? module.getDescription() : english ? entry.en : entry.de;
+   public static String describe(String module, String fallback) {
+      Entry entry = MODULES.get(module);
+      return entry == null ? fallback : english ? entry.en : entry.de;
    }
 
    private static Entry find(Module module, String key) {
@@ -128,6 +143,57 @@ public final class Lang {
    public static String help(Module module, Setting<?> setting) {
       Entry entry = find(module, setting.getName());
       return entry == null ? "" : english ? entry.enHelp : entry.deHelp;
+   }
+
+   /** Alle Schreibweisen, unter denen eine Regel fuer diese Einstellung stehen kann: genau, mit Modul, mit beliebiger Vorsilbe oder Endung. */
+   private static List<String> keys(Module module, String name) {
+      List<String> out = new ArrayList<>(List.of(module.getName() + "/" + name, name));
+      for (int dash = name.indexOf('-'); dash > 0; dash = name.indexOf('-', dash + 1)) {
+         out.add(module.getName() + "/" + name.substring(0, dash) + "-*");
+         out.add("*" + name.substring(dash));
+      }
+      return out;
+   }
+
+   /** Gehoert zu den Feineinstellungen, die zugeklappt ganz unten stehen. */
+   public static boolean fine(Module module, Setting<?> setting) {
+      for (String key : keys(module, setting.getName())) if (FINE.contains(key)) return true;
+      return false;
+   }
+
+   /** Bewirkt diese Einstellung gerade etwas? */
+   public static boolean useful(Module module, Setting<?> setting) {
+      for (String key : keys(module, setting.getName())) {
+         String rule = NEEDS.get(key);
+         if (rule == null) continue;
+         for (String condition : rule.split("&")) if (!holds(module, condition.trim())) return false;
+         return true;
+      }
+      return true;
+   }
+
+   private static boolean holds(Module module, String condition) {
+      if (condition.isEmpty()) return true;
+      boolean not = condition.startsWith("!");
+      if (not) condition = condition.substring(1);
+      int equals = condition.indexOf('=');
+      boolean other = equals > 0 && condition.charAt(equals - 1) == '!';
+      String name = equals < 0 ? condition : condition.substring(0, other ? equals - 1 : equals);
+      if (name.startsWith(module.getName() + "/")) name = name.substring(module.getName().length() + 1);
+      // Manche Namen enthalten selbst ein Gleichheitszeichen, dann steht dort gar kein Vergleich.
+      for (Setting<?> setting : module.getSettings()) {
+         if (setting.getName().equals(condition)) return on(setting) != not;
+         if (!setting.getName().equals(name) || equals < 0) continue;
+         boolean found = false;
+         for (String value : condition.substring(equals + 1).split("\\|\\|")) found |= String.valueOf(setting.get()).equals(value.trim());
+         return found != (other || not);
+      }
+      return true;
+   }
+
+   private static boolean on(Setting<?> setting) {
+      Object value = setting.get();
+      return value instanceof Boolean on ? on : value instanceof Number number ? number.doubleValue() >= 0.0 : value instanceof String text ? !text.isBlank() : true;
    }
 
    /** Auswahlwerte wie "Automatisch". */

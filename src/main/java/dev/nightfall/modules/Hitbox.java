@@ -37,11 +37,11 @@ public class Hitbox extends Module {
    private final BoolSetting realBox = this.add(new BoolSetting("Echte Hitbox zusätzlich", false));
 
    public Hitbox() {
-      super("Hitbox", "Zeigt Hitboxen sauber und durch Blöcke hindurch, fest am Gegner, und kann die Ziel-Hitbox vergrößern.", Category.COMBAT);
+      super("Hitboxes", "Zeigt Hitboxen sauber und durch Blöcke hindurch, fest am Gegner, und kann die Ziel-Hitbox vergrößern.", Category.COMBAT);
       instance = this;
       if (!registered) {
          registered = true;
-         WorldFx.register("Hitbox", Hitbox::renderWorld);
+         WorldFx.register("Hitboxes", Hitbox::renderWorld);
       }
    }
 

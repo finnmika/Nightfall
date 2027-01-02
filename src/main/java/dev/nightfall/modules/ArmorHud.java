@@ -11,7 +11,7 @@ public final class ArmorHud extends HudModule {
    private final BoolSetting durabilityText = this.add(new BoolSetting("Haltbarkeit anzeigen", true));
 
    public ArmorHud() {
-      super("ArmorHUD", "Ruestung mit Haltbarkeit und Status anzeigen.");
+      super("Armor HUD", "Ruestung mit Haltbarkeit und Status anzeigen.");
       this.setEnabled(true);
    }
 
@@ -26,7 +26,7 @@ public final class ArmorHud extends HudModule {
          this.w = 144;
          this.h = 38;
          ctx.method_25294(0, 0, this.w, this.h, Theme.HUD_PANEL);
-         ctx.method_25294(0, 0, this.w, 2, Theme.HUD_EDGE);
+         ctx.method_25294(0, 0, this.w, 2, Theme.ACCENT);
 
          for (int i = 0; i < 4; i++) {
             class_1799 stack = switch (i) {

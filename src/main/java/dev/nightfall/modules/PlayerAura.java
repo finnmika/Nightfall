@@ -63,7 +63,7 @@ public final class PlayerAura extends Module {
    private double palRainbowSpeed = 0.6;
 
    public PlayerAura() {
-      super("PlayerAura", "Kräftige Energie-Aura: Flammen, Leuchtsäule, Bodensiegel, Druckwellen, Ringe, Kugeln und Funken.", Category.VISUALS);
+      super("Player Aura", "Kräftige Energie-Aura: Flammen, Leuchtsäule, Bodensiegel, Druckwellen, Ringe, Kugeln und Funken.", Category.VISUALS);
    }
 
    @Override

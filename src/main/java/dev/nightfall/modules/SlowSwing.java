@@ -8,7 +8,7 @@ public final class SlowSwing extends Module {
    private final NumberSetting duration = this.add(new NumberSetting("Swing-Dauer", 1.6, 1.0, 100.0, 0.1));
 
    public SlowSwing() {
-      super("SlowSwing", "Verlangsamt ausschliesslich die lokale Schlag-Animation.", Category.VISUALS);
+      super("Slow Swing", "Verlangsamt ausschliesslich die lokale Schlag-Animation.", Category.VISUALS);
    }
 
    public int adjustDuration(int vanilla) {

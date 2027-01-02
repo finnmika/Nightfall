@@ -15,7 +15,7 @@ public class LongJump extends Module {
    private final BoolSetting serverLimit = this.add(new BoolSetting("Server-Grenze einhalten", true));
 
    public LongJump() {
-      super("LongJump", "Zusaetzlicher Vorwaertsschub beim Absprung.", Category.MOVEMENT);
+      super("Long Jump", "Zusaetzlicher Vorwaertsschub beim Absprung.", Category.MOVEMENT);
    }
 
    @Override

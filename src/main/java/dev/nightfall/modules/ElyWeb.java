@@ -88,7 +88,7 @@ public final class ElyWeb extends Module {
    }
 
    public ElyWeb() {
-      super("ElyWeb", "Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs übereinander genau in seiner Flugbahn, aber nie in dir. Darin wird er gebremst und verliert den Mace-Schaden.", Category.COMBAT);
+      super("Elytra Web", "Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs übereinander genau in seiner Flugbahn, aber nie in dir. Darin wird er gebremst und verliert den Mace-Schaden.", Category.COMBAT);
    }
 
    /** Setzt gerade Cobwebs. */
@@ -371,7 +371,7 @@ public final class ElyWeb extends Module {
       if (next == null || next.getValue() > this.lead.get() + 10.0) return;
       int slot = InvUtil.ensureHotbar(class_1802.field_8786);
       if (slot < 0) {
-         if (!this.warned) NotificationCenter.push("ElyWeb", "Anflug! Aber keine Cobwebs dabei");
+         if (!this.warned) NotificationCenter.push("Elytra Web", "Anflug! Aber keine Cobwebs dabei");
          this.warned = true;
          return;
       }
@@ -415,7 +415,7 @@ public final class ElyWeb extends Module {
    }
 
    private void finish() {
-      NotificationCenter.push("ElyWeb", this.placed.size() == 2 ? "2 Cobwebs übereinander in die Flugbahn gesetzt" : "1 Cobweb gesetzt, für das zweite war kein Platz");
+      NotificationCenter.push("Elytra Web", this.placed.size() == 2 ? "2 Cobwebs übereinander in die Flugbahn gesetzt" : "1 Cobweb gesetzt, für das zweite war kein Platz");
       this.stop();
       this.cooldown = this.pause.getInt();
    }

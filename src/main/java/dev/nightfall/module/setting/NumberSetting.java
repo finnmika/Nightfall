@@ -54,7 +54,14 @@ public class NumberSetting extends Setting<Double> {
    }
 
    public String display() {
-      return this.step >= 1.0 ? String.valueOf(this.getInt()) : String.format("%.2f", this.value);
+      return this.text(this.value);
+   }
+
+   /** Ohne unnoetige Nullen und mit Komma oder Punkt, je nach Sprache. */
+   public String text(double number) {
+      if (this.step >= 1.0) return String.valueOf(Math.round(number));
+      String text = String.format(java.util.Locale.ROOT, "%.3f", number).replaceAll("0+$", "").replaceAll("\\.$", "");
+      return dev.nightfall.util.Lang.english() ? text : text.replace('.', ',');
    }
 
    @Override

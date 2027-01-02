@@ -20,7 +20,7 @@ public final class ModuleList extends HudModule {
    private static final int ROW_HEIGHT = 12;
 
    public ModuleList() {
-      super("ModuleList", "Clean sortierte Liste aktiver Module mit Ein-/Ausblendanimationen.");
+      super("Module List", "Clean sortierte Liste aktiver Module mit Ein-/Ausblendanimationen.");
       this.setEnabled(true);
    }
 

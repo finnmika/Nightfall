@@ -46,10 +46,10 @@ public final class GhostHand extends Module {
    private class_239 original;
 
    public GhostHand() {
-      super("GhostHand", "Öffnet Kisten durch Wände und trifft Spieler durch Wände, innerhalb deiner normalen Reichweite.", Category.PLAYER);
+      super("Ghost Hand", "Öffnet Kisten durch Wände und trifft Spieler durch Wände, innerhalb deiner normalen Reichweite.", Category.PLAYER);
       if (!registered) {
          registered = true;
-         WorldFx.register("GhostHand", this::renderWorld);
+         WorldFx.register("Ghost Hand", this::renderWorld);
       }
    }
 

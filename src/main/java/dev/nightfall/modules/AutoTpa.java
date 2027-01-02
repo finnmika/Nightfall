@@ -43,7 +43,7 @@ public final class AutoTpa extends Module {
    private final List<AutoTpa.Pending> pending = new ArrayList<>();
 
    public AutoTpa() {
-      super("AutoTPA", "Nimmt TPA-Anfragen an; TPAHere ist separat abschaltbar.", Category.MISC);
+      super("Auto TPA", "Nimmt TPA-Anfragen an; TPAHere ist separat abschaltbar.", Category.MISC);
    }
 
    @Override

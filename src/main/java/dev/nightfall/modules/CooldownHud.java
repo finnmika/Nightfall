@@ -13,7 +13,7 @@ public final class CooldownHud extends HudModule {
    private final BoolSetting chorus = this.add(new BoolSetting("Chorusfrucht", false));
 
    public CooldownHud() {
-      super("CooldownHUD", "Zeigt relevante Item-Abklingzeiten.");
+      super("Cooldown HUD", "Zeigt relevante Item-Abklingzeiten.");
       this.setEnabled(true);
    }
 

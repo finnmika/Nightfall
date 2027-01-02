@@ -20,7 +20,7 @@ public final class AntiVanishHints extends HudModule {
    private final BoolSetting showSubtitle = this.add(new BoolSetting("Untertitel anzeigen", true));
 
    public AntiVanishHints() {
-      super("AntiVanishHints", "Modernes HUD mit clientseitigen Präsenzhinweisen; Abwesenheit beweist keinen Vanish.");
+      super("Vanish Detector", "Modernes HUD mit clientseitigen Präsenzhinweisen; Abwesenheit beweist keinen Vanish.");
    }
 
    @Override

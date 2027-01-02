@@ -45,7 +45,7 @@ public final class SkyVisuals extends Module {
    public final ModeSetting quality = this.add(new ModeSetting("Qualität", "Mittel", "Niedrig", "Mittel", "Hoch", "Ultra"));
 
    public SkyVisuals() {
-      super("SkyVisuals", "Eigener Himmel mit Verlauf, Nebeln, Sternen, Aurora, Sternschnuppen und Planeten. Auch eigene Farben und eigene Bilder.", Category.VISUALS);
+      super("Custom Sky", "Eigener Himmel mit Verlauf, Nebeln, Sternen, Aurora, Sternschnuppen und Planeten. Auch eigene Farben und eigene Bilder.", Category.VISUALS);
    }
 
    @Override

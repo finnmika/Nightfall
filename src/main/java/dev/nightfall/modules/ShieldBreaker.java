@@ -29,7 +29,7 @@ public final class ShieldBreaker extends Module {
    private class_1657 target;
 
    public ShieldBreaker() {
-      super("ShieldBreaker", "Nimmt bei blockenden Gegnern wirklich die Axt in die Hand, bricht den Schild und wechselt danach zurück.", Category.COMBAT);
+      super("Shield Breaker", "Nimmt bei blockenden Gegnern wirklich die Axt in die Hand, bricht den Schild und wechselt danach zurück.", Category.COMBAT);
    }
 
    @Override

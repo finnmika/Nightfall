@@ -50,7 +50,7 @@ public final class HugosmpStorageEsp extends Module {
    private int timer;
 
    public HugosmpStorageEsp() {
-      super("HugoSMP Storage ESP",
+      super("Hugo Storage ESP",
          "Erkennt regelmaessige Deepslate- und Stein-Muster mit mindestens neun Bloecken und markiert die gesamte Formation.",
          Category.VISUALS);
    }

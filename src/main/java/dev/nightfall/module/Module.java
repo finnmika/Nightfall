@@ -2,6 +2,7 @@ package dev.nightfall.module;
 
 import dev.nightfall.Nightfall;
 import dev.nightfall.module.setting.Setting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import dev.nightfall.util.ModuleUsageStats;
 import java.util.ArrayList;
@@ -41,8 +42,9 @@ public abstract class Module {
       return this.name;
    }
 
+   /** In der eingestellten Sprache. */
    public String getDescription() {
-      return this.description;
+      return Lang.describe(this.name, this.description);
    }
 
    public Category getCategory() {

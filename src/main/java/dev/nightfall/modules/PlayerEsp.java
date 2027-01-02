@@ -56,9 +56,9 @@ public final class PlayerEsp extends EntityScanEsp {
    public boolean mobsToo;
 
    public PlayerEsp() {
-      super("PlayerESP", "Spieler mit Tracern, Glow-Umrandung und Informationen anzeigen.", 256, 1024, 0xFF0050, 1);
+      super("Player ESP", "Spieler mit Tracern, Glow-Umrandung und Informationen anzeigen.", 256, 1024, 0xFF0050, 1);
       this.tracers.set(true);
-      WorldFx.register("PlayerESP", this::drawBoxes);
+      WorldFx.register("Player ESP", this::drawBoxes);
    }
 
    @Override

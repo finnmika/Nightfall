@@ -13,7 +13,7 @@ public final class AutoClicker extends Module {
    private long nextClickNanos;
 
    public AutoClicker() {
-      super("AutoClicker", "Erzeugt echte Minecraft-Tastendruecke fuer Links- und Rechtsklick mit einstellbarer CPS-Rate.", Category.MISC);
+      super("Auto Clicker", "Erzeugt echte Minecraft-Tastendruecke fuer Links- und Rechtsklick mit einstellbarer CPS-Rate.", Category.MISC);
    }
 
    @Override

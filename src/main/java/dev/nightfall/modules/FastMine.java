@@ -38,7 +38,7 @@ public final class FastMine extends Module {
    }
 
    public FastMine() {
-      super("FastMine", "Baut Blöcke so schnell ab, wie ein normaler Server es annimmt (bis etwa 1,4x), ohne Pause dazwischen und mit dem besten Werkzeug.", Category.WORLD);
+      super("Fast Mine", "Baut Blöcke so schnell ab, wie ein normaler Server es annimmt (bis etwa 1,4x), ohne Pause dazwischen und mit dem besten Werkzeug.", Category.WORLD);
    }
 
    @Override
@@ -122,7 +122,7 @@ public final class FastMine extends Module {
       });
       if (this.rejected >= 3 && !this.refused) {
          this.refused = true;
-         NotificationCenter.push("FastMine", "Der Server lehnt schnelleres Abbauen ab: ab jetzt normales Tempo");
+         NotificationCenter.push("Fast Mine", "Der Server lehnt schnelleres Abbauen ab: ab jetzt normales Tempo");
       }
    }
 

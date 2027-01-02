@@ -9,7 +9,7 @@ import net.minecraft.class_332;
 
 public final class CombatStatusHud extends HudModule {
    public CombatStatusHud() {
-      super("CombatStatus", "Ziel, Distanz, Cooldown und Crit-Status.");
+      super("Combat Status", "Ziel, Distanz, Cooldown und Crit-Status.");
    }
 
    @Override

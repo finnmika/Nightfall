@@ -23,7 +23,7 @@ public final class SeedCracker extends Module {
    private final SeedIntegrity integrity = new SeedIntegrity();
 
    public SeedCracker() {
-      super("SeedCracker", "Sammelt Seed-Daten und steuert die Zuverlaessigkeit und Intensitaet der Seed-Suche.", Category.WORLD);
+      super("Seed Cracker", "Sammelt Seed-Daten und steuert die Zuverlaessigkeit und Intensitaet der Seed-Suche.", Category.WORLD);
    }
 
    @Override

@@ -33,29 +33,29 @@ import net.minecraft.class_9290;
 import net.minecraft.class_9334;
 
 public final class MacroManager extends Module {
-   public final BoolSetting sellEnabled = this.add(new BoolSetting("Sell Macro", false));
-   public final NumberSetting sellInterval = this.add(new NumberSetting("Sell Intervall (Sek.)", 5.0, 5.0, 3600.0, 1.0));
-   public final StringSetting sellItems = this.add(new StringSetting("Sell Items (IDs, Komma)", "", 256));
-   public final StringSetting sellCommand = this.add(new StringSetting("Sell Befehl", "sell", 48));
-   public final BoolSetting orderEnabled = this.add(new BoolSetting("Order Macro", false));
-   public final NumberSetting orderInterval = this.add(new NumberSetting("Order Intervall (Sek.)", 10.0, 10.0, 3600.0, 1.0));
-   public final StringSetting orderItem = this.add(new StringSetting("Order Item-ID", "", 128));
-   public final StringSetting orderCommand = this.add(new StringSetting("Order Befehl", "order", 48));
-   public final BoolSetting spawnerEnabled = this.add(new BoolSetting("Spawner Macro", false));
-   public final NumberSetting spawnerRadius = this.add(new NumberSetting("Spawner Suchradius", 6.0, 3.0, 10.0, 1.0));
-   public final BoolSetting spawnerAutoBreak = this.add(new BoolSetting("Spawner abbauen (Fadenkreuz)", false));
-   public final NumberSetting spawnerBreakDistance = this.add(new NumberSetting("Spawner-Abstand", 2.5, 1.5, 4.0, 0.5));
-   public final BoolSetting spawnerAutoSellDrops = this.add(new BoolSetting("Aufgenommene Drops verkaufen", false));
-   public final BoolSetting ahSniperEnabled = this.add(new BoolSetting("AH Sniper", false));
-   public final BoolSetting ahAutoBuy = this.add(new BoolSetting("AH Auto-Buy", false));
-   public final StringSetting ahItemFilter = this.add(new StringSetting("AH Item-Filter", "", 128));
-   public final StringSetting ahMenuTitle = this.add(new StringSetting("AH Menütitel enthält", "auction", 32));
-   public final NumberSetting ahMaxPrice = this.add(new NumberSetting("AH Maximalpreis", 1000.0, 1.0, 1.0E8, 1.0));
-   public final NumberSetting ahMaxPurchases = this.add(new NumberSetting("AH Käufe pro Aktivierung", 1.0, 1.0, 20.0, 1.0));
-   public final NumberSetting ahMaxTotalSpend = this.add(new NumberSetting("AH Gesamtbudget", 10000.0, 1.0, 1.0E9, 1.0));
-   public final NumberSetting ahCooldownTicks = this.add(new NumberSetting("AH Kaufpause (Ticks)", 40.0, 20.0, 200.0, 5.0));
-   public final BoolSetting macroCreator = this.add(new BoolSetting("Macro Creator aktiv", false));
-   public final StringSetting customMacroName = this.add(new StringSetting("Eigenes Makro", "Neues Makro", 64));
+   public final BoolSetting sellEnabled = this.own(new BoolSetting("Sell Macro", false));
+   public final NumberSetting sellInterval = this.own(new NumberSetting("Sell Intervall (Sek.)", 5.0, 5.0, 3600.0, 1.0));
+   public final StringSetting sellItems = this.own(new StringSetting("Sell Items (IDs, Komma)", "", 256));
+   public final StringSetting sellCommand = this.own(new StringSetting("Sell Befehl", "sell", 48));
+   public final BoolSetting orderEnabled = this.own(new BoolSetting("Order Macro", false));
+   public final NumberSetting orderInterval = this.own(new NumberSetting("Order Intervall (Sek.)", 10.0, 10.0, 3600.0, 1.0));
+   public final StringSetting orderItem = this.own(new StringSetting("Order Item-ID", "", 128));
+   public final StringSetting orderCommand = this.own(new StringSetting("Order Befehl", "order", 48));
+   public final BoolSetting spawnerEnabled = this.own(new BoolSetting("Spawner Macro", false));
+   public final NumberSetting spawnerRadius = this.own(new NumberSetting("Spawner Suchradius", 6.0, 3.0, 10.0, 1.0));
+   public final BoolSetting spawnerAutoBreak = this.own(new BoolSetting("Spawner abbauen (Fadenkreuz)", false));
+   public final NumberSetting spawnerBreakDistance = this.own(new NumberSetting("Spawner-Abstand", 2.5, 1.5, 4.0, 0.5));
+   public final BoolSetting spawnerAutoSellDrops = this.own(new BoolSetting("Aufgenommene Drops verkaufen", false));
+   public final BoolSetting ahSniperEnabled = this.own(new BoolSetting("AH Sniper", false));
+   public final BoolSetting ahAutoBuy = this.own(new BoolSetting("AH Auto-Buy", false));
+   public final StringSetting ahItemFilter = this.own(new StringSetting("AH Item-Filter", "", 128));
+   public final StringSetting ahMenuTitle = this.own(new StringSetting("AH Menütitel enthält", "auction", 32));
+   public final NumberSetting ahMaxPrice = this.own(new NumberSetting("AH Maximalpreis", 1000.0, 1.0, 1.0E8, 1.0));
+   public final NumberSetting ahMaxPurchases = this.own(new NumberSetting("AH Käufe pro Aktivierung", 1.0, 1.0, 20.0, 1.0));
+   public final NumberSetting ahMaxTotalSpend = this.own(new NumberSetting("AH Gesamtbudget", 10000.0, 1.0, 1.0E9, 1.0));
+   public final NumberSetting ahCooldownTicks = this.own(new NumberSetting("AH Kaufpause (Ticks)", 40.0, 20.0, 200.0, 5.0));
+   public final BoolSetting macroCreator = this.own(new BoolSetting("Macro Creator aktiv", false));
+   public final StringSetting customMacroName = this.own(new StringSetting("Eigenes Makro", "Neues Makro", 64));
    public final StringSetting macroSteps = this.add(
       new StringSetting("Schritte (wait:20,chat:/sell)", "wait:20,notify:Makro gestartet,chat:/sell,notify:Fertig", 256)
    );
@@ -92,7 +92,7 @@ public final class MacroManager extends Module {
    private int ahLastNoticeSlot = -1;
 
    public MacroManager() {
-      super("MacroManager", "Führt Sell-/Order-Makros, einen begrenzten AH-Sniper, Spawner-Abbau und eigene Schritt-Makros aus.", Category.MISC);
+      super("Macros", "Führt Sell-/Order-Makros, einen begrenzten AH-Sniper, Spawner-Abbau und eigene Schritt-Makros aus.", Category.MISC);
    }
 
    @Override

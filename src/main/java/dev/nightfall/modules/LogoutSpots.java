@@ -40,7 +40,7 @@ public final class LogoutSpots extends Module {
    private final double[] point = new double[2];
 
    public LogoutSpots() {
-      super("LogoutSpots", "Markiert Logout-Positionen auch bei lokal beobachteten Spielern ohne Tab-Eintrag.", Category.PLAYER);
+      super("Logout Spots", "Markiert Logout-Positionen auch bei lokal beobachteten Spielern ohne Tab-Eintrag.", Category.PLAYER);
    }
 
    @Override

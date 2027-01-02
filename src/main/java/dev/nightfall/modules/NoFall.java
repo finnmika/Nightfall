@@ -8,7 +8,7 @@ public final class NoFall extends Module {
    private final BoolSetting onlyAbove = this.add(new BoolSetting("Nur ab 3 Bloecken", true));
 
    public NoFall() {
-      super("NoFall", "Setzt die lokale Falldistanz vor der Landung zurueck.", Category.MOVEMENT);
+      super("No Fall", "Setzt die lokale Falldistanz vor der Landung zurueck.", Category.MOVEMENT);
    }
 
    @Override

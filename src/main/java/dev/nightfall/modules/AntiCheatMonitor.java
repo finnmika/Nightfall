@@ -17,7 +17,7 @@ public final class AntiCheatMonitor extends Module {
    private long lastSignalAt = 0L;
 
    public AntiCheatMonitor() {
-      super("AntiCheatMonitor", "Erkennt ausdrueckliche Anti-Cheat-Statusmeldungen des Servers.", Category.MISC);
+      super("Anticheat Monitor", "Erkennt ausdrueckliche Anti-Cheat-Statusmeldungen des Servers.", Category.MISC);
    }
 
    public void onServerMessage(String raw) {

@@ -44,7 +44,7 @@ public class MaceAssist extends Module {
    private boolean windKeyDown;
 
    public MaceAssist() {
-      super("MaceAssist", "Mace-Smash: Ziel erkennen, beim Fallen auf das Ziel snappen und automatisch zur Mace wechseln.", Category.COMBAT);
+      super("Mace Assist", "Mace-Smash: Ziel erkennen, beim Fallen auf das Ziel snappen und automatisch zur Mace wechseln.", Category.COMBAT);
    }
 
    @Override

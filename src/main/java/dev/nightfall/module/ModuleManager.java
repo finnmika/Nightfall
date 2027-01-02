@@ -319,10 +319,10 @@ public final class ModuleManager {
    private static int combatProfileIndex(String moduleName) {
       if (moduleName == null) return -1;
       return switch (moduleName) {
-         case "AutoShield" -> 0;
-         case "ShieldBreaker" -> 1;
-         case "AutoPvP" -> 2;
-         case "CrystalAura" -> 3;
+         case "Auto Shield" -> 0;
+         case "Shield Breaker" -> 1;
+         case "Auto PvP" -> 2;
+         case "Crystal Aura" -> 3;
          default -> -1;
       };
    }

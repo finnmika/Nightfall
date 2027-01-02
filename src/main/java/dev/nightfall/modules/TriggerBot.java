@@ -26,7 +26,7 @@ public class TriggerBot extends Module {
    private int wait;
 
    public TriggerBot() {
-      super("TriggerBot", "Greift automatisch an, wenn das Fadenkreuz ein Ziel trifft.", Category.COMBAT);
+      super("Trigger Bot", "Greift automatisch an, wenn das Fadenkreuz ein Ziel trifft.", Category.COMBAT);
    }
 
    @Override

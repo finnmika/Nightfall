@@ -51,7 +51,7 @@ public final class BlockESP extends Module {
    private int timer;
 
    public BlockESP() {
-      super("BlockESP", "Waehlt Blocktypen einzeln aus und markiert sie in einem Kreis um dich herum.", Category.VISUALS);
+      super("Block ESP", "Waehlt Blocktypen einzeln aus und markiert sie in einem Kreis um dich herum.", Category.VISUALS);
    }
 
    private void ensureBlockList() {
