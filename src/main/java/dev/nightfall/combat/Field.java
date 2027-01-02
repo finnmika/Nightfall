@@ -59,6 +59,13 @@ public final class Field {
       return this.at(x, y, z) == BASE;
    }
 
+   /** Liegt hier irgendwo Obsidian oder Bedrock, auf das ein Kristall passt? */
+   public boolean anyBase(int fromY) {
+      for (int y = Math.max(0, fromY - this.y0); y < this.height - 1; y++) for (int i = y * this.size * this.size; i < (y + 1) * this.size * this.size; i++)
+         if (this.cells[i] == BASE && this.cells[i + this.size * this.size] == AIR) return true;
+      return false;
+   }
+
    public static int floor(double v) {
       int i = (int)v;
       return v < i ? i - 1 : i;

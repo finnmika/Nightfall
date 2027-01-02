@@ -234,6 +234,11 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          this.warned = true;
          return false;
       }
+      if (count(class_1802.field_8281) < 1 && me.method_5739(living) < 9.0F && !field(me, living).anyBase((int)Math.floor(me.method_23318()) - 4)) {
+         if (how == Start.KEY || how == Start.HIT && !this.warned) NotificationCenter.push(this.getName(), Lang.t("Du hast kein Obsidian dabei, und hier liegt auch keins", "You have no obsidian with you, and there is none here either"));
+         this.warned = true;
+         return false;
+      }
       this.warned = false;
       this.summary = "nicht gestartet";
       this.brain = new TapBrain(this.rules());

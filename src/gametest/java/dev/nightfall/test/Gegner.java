@@ -118,6 +118,8 @@ final class Gegner extends class_3222 {
    class_3222 enemy;
    /** true: reagiert wie ein Mensch, sieht mich etwas verspaetet und trifft nicht immer. false: schlaegt zu wie ein Automat. */
    boolean mensch;
+   /** Haelt dauernd den Schild hoch, das Totem ist dann in der anderen Hand. */
+   boolean schild;
    int treffer;
    private final java.util.ArrayDeque<class_243> gesehen = new java.util.ArrayDeque<>();
 
@@ -172,9 +174,10 @@ final class Gegner extends class_3222 {
       this.method_5814(sx, sy, sz);
       this.fly();
       // Neues Totem, so schnell wie mit AutoTotem.
-      if (this.method_6079().method_7960()) {
+      if (this.schild && !this.method_6115()) this.method_6019(net.minecraft.class_1268.field_5810);
+      if ((this.schild ? this.method_6047() : this.method_6079()).method_7960()) {
          if (++this.empty >= this.refill) {
-            this.method_5673(class_1304.field_6171, new class_1799(class_1802.field_8288));
+            this.method_5673(this.schild ? class_1304.field_6173 : class_1304.field_6171, new class_1799(class_1802.field_8288));
             this.empty = 0;
          }
       } else {

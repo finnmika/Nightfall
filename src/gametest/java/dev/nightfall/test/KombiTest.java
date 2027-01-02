@@ -70,6 +70,7 @@ public final class KombiTest implements FabricClientGameTest {
             new Fall("Obsidian liegt schon neben ihm", "stone", "netherit p4", "steht", 1, 1, "obi"),
             new Fall("er steht einen Block hoeher", "stone", "netherit p4", "steht", 1, 1, "hoch"),
             new Fall("er steckt im Loch", "obsidian", "netherit p4", "steht", 1, 1, "loch"),
+            new Fall("haelt den Schild hoch", "stone", "netherit p4", "steht", 1, 1, "schild"),
             new Fall("niedrige Decke", "stone", "netherit p4", "gemischt", 1, 1, "decke"),
          };
          this.messung(world, foe[0]);
@@ -198,7 +199,9 @@ public final class KombiTest implements FabricClientGameTest {
          server(world, "effect give " + who + " minecraft:saturation 1 20");
       }
       server(world, "item replace entity Testgegner weapon.mainhand with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
-      server(world, "item replace entity Testgegner weapon.offhand with minecraft:totem_of_undying");
+      boolean shield = f.modus.equals("schild");
+      if (shield) server(world, "item replace entity Testgegner weapon.mainhand with minecraft:totem_of_undying");
+      server(world, "item replace entity Testgegner weapon.offhand with minecraft:" + (shield ? "shield" : "totem_of_undying"));
       String me = "@a[name=!Testgegner]";
       server(world, "item replace entity " + me + " hotbar.0 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
       server(world, "item replace entity " + me + " hotbar.1 with minecraft:netherite_axe[enchantments={\"minecraft:sharpness\":5}]");
@@ -224,6 +227,7 @@ public final class KombiTest implements FabricClientGameTest {
          foe.ping = f.seinPing;
          foe.mensch = f.modus.equals("mensch");
          foe.treffer = 0;
+         foe.schild = f.modus.equals("schild");
          foe.enemy = server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null);
          foe.place(fx, fy, fz);
          foe.method_6033(20.0F);
