@@ -24,7 +24,7 @@ public final class KombiTest implements FabricClientGameTest {
    private ClientGameTestContext game;
    /** So viele Ticks pro Kampf genau mitschreiben. */
    private static final int SPUR = 130;
-   private static final int RUNDEN = 1;
+   private static final int RUNDEN = 2;
    private final java.util.Set<String> faelle = java.util.Set.of();
 
    @Override

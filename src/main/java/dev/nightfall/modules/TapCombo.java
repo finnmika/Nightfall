@@ -65,7 +65,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private final NumberSetting patience = this.add(new NumberSetting("Auf den richtigen Moment warten (Sek.)", 10.0, 1.0, 30.0, 1.0));
    private final NumberSetting goal;
    private final NumberSetting keep = this.add(new NumberSetting("So viele Herzen behalte ich", 3.0, 0.5, 10.0, 0.5));
-   private final NumberSetting most = this.add(new NumberSetting("Höchster Schaden an mir pro Kristall (Herzen)", 3.5, 0.5, 20.0, 0.5));
+   private final NumberSetting most = this.add(new NumberSetting("Höchster Schaden an mir pro Kristall (Herzen)", 2.5, 0.5, 20.0, 0.5));
    private final ModeSetting side = this.add(new ModeSetting("Platz für Obsidian", "Beste Stelle", "Beste Stelle", "Rechts vom Gegner", "Links vom Gegner", "Hinter dem Gegner"));
    private final BoolSetting fresh;
    private final BoolSetting axe;
@@ -129,7 +129,8 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.axe = triple ? this.add(new BoolSetting("In der Luft mit der Axt schlagen", true)) : null;
       if (ALL.isEmpty()) {
          ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-            for (TapCombo combo : ALL) if (combo.target != null && combo.isEnabled()) return true;
+            // Waehrend der Kombi zaehlen eigene Klicks nicht. Nur das Cobweb baut Minecraft selbst ab, mit gehaltener Taste.
+            for (TapCombo combo : ALL) if (combo.target != null && combo.isEnabled()) return !combo.digging;
             if (clicks <= 0) return false;
             class_1297 aimed = client.field_1765 instanceof class_3966 hit ? hit.method_17782() : throughWeb();
             if (aimed == null) aimed = SilentAim.pick();
@@ -369,7 +370,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return;
       }
       if (this.started < 0 && this.ticks > this.patience.get() * 20.0) {
-         this.stop(Lang.t("Kein guter Moment gekommen"));
+         this.stop(this.why(Lang.t("Kein guter Moment gekommen")));
          return;
       }
       if (far >= 9.0) {
@@ -390,7 +391,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       if (this.started < 0 && (this.brain.hits() > 0 || this.brain.ignitions() > 0)) this.started = this.ticks;
       if (!running) {
          boolean weak = this.brain.note().equals("zu wenig Leben");
-         this.stop(weak ? Lang.t("Abgebrochen: Du hast zu wenig Leben für noch einen Kristall", "Stopped: you have too little health for another crystal") : this.brain.pops() + Lang.t(" Totems geknackt"));
+         this.stop(this.brain.note().equals("zu gefaehrlich") ? this.why("") : weak ? Lang.t("Abgebrochen: Du hast zu wenig Leben für noch einen Kristall", "Stopped: you have too little health for another crystal") : this.brain.pops() + Lang.t(" Totems geknackt"));
          return;
       }
       if (this.walk.get()) {
@@ -398,7 +399,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {
-         this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : Lang.t("Abgebrochen, keine gute Stelle mehr"));
+         this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : this.why(Lang.t("Abgebrochen, keine gute Stelle mehr")));
       } else if (count(class_1802.field_8301) == 0 && view.crystals.isEmpty() && this.brain.idle() > 10) {
          this.stop(Lang.t("Keine End-Kristalle mehr"));
       }
@@ -426,6 +427,15 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12981));
          this.resprint = false;
       }
+   }
+
+   /** Lag es daran, dass mich jeder Kristall zu viel gekostet haette, soll man das wissen. */
+   private String why(String otherwise) {
+      double own = this.brain.tooHard() / 2.0;
+      if (own > 50.0) return otherwise;
+      String hearts = String.format(Lang.english() ? Locale.ROOT : Locale.GERMANY, "%.1f", own);
+      return Lang.t("Abgebrochen: Jeder Kristall hätte dich mindestens " + hearts + " Herzen gekostet. Bessere Rüstung hilft, oder du erlaubst in den Einstellungen mehr Schaden an dir.",
+         "Stopped: every crystal would have cost you at least " + hearts + " hearts. Better armor helps, or allow more damage to yourself in the settings.");
    }
 
    /** Start-Taste gedrueckt: Ziel suchen und loslegen. */
@@ -648,21 +658,31 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       return slot >= 0 && InvUtil.press(slot);
    }
 
+   /** Geklickt wird erst im naechsten Tick, und dann stehe ich schon ein Stueck weiter. Gezielt wird deshalb von dort aus. */
+   private static class_243 fromNext(class_243 point) {
+      class_746 me = mc.field_1724;
+      return point.method_1031(me.field_6014 - me.method_23317(), me.method_24828() ? 0.0 : -me.method_18798().field_1351, me.field_5969 - me.method_23321());
+   }
+
+   private static class_243 middle(class_1309 enemy) {
+      return Aim.center(enemy).method_1031(enemy.method_23317() - enemy.field_6014, enemy.method_23318() - enemy.field_6036, enemy.method_23321() - enemy.field_5969);
+   }
+
    @Override
    public void lookEnemy() {
-      Aim.look(Aim.center(this.target));
+      Aim.look(fromNext(middle(this.target)));
       this.lookedCell = null;
    }
 
    @Override
    public void lookCrystal(Crystal crystal) {
-      Aim.look(new class_243(crystal.x(), crystal.y() + 1.0, crystal.z()));
+      Aim.look(fromNext(new class_243(crystal.x(), crystal.y() + 1.0, crystal.z())));
       this.lookedCell = null;
    }
 
    @Override
    public void lookSpawn(Cell cell) {
-      Aim.look(new class_243(cell.cx(), cell.cy() + 1.0, cell.cz()));
+      Aim.look(fromNext(new class_243(cell.cx(), cell.cy() + 1.0, cell.cz())));
       this.lookedCell = null;
    }
 
@@ -693,7 +713,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       // Noch etwas zu weit weg: schon einmal hinschauen.
       if (hit == null) hit = this.hitFor(cell, crystal, this.buildReach.get() + 2.5);
       if (hit == null) return false;
-      Aim.lookAtBlock(hit.method_17784(), ticks);
+      Aim.lookAtBlock(fromNext(hit.method_17784()), ticks);
       this.lookedCell = cell;
       this.lookedHit = hit;
       return true;

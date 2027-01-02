@@ -46,7 +46,7 @@ public final class TapBrain {
       /** So viel Leben muss mir nach jedem eigenen Kristall sicher bleiben. */
       public double keep = 6.0;
       /** Mehr Schaden darf mir ein eigener Kristall nie machen. */
-      public double most = 7.0;
+      public double most = 5.0;
       public double hitReach = 3.0;
       public double buildReach = 4.5;
       public double igniteReach = 3.0;
@@ -193,6 +193,7 @@ public final class TapBrain {
    /** Fuer einen Plan, der weniger wert ist, kommt das aufgeladene Schwert nicht aus der Hand. */
    public static double LEAST = 0.0;
    /** Im Nahkampf zaehlt jeder Tick vor dem Schlag: Wer wartet, wird selbst getroffen. */
+   public static double RATIO = 3.0;
    public static double HURRY = 1.0;
    public static boolean FIRST = true;
    /** Steht der Platz noch ausser Reichweite, kommt im Nahkampf oft ein Schlag dazwischen. */
@@ -205,6 +206,8 @@ public final class TapBrain {
    private int pops;
    private int idle;
    private int weak;
+   private int blocked;
+   private double tooHard = 999.0;
    /** Worauf ich gerade schaue und seit wie vielen Ticks. */
    private Object aim;
    private int aimTicks;
@@ -252,6 +255,11 @@ public final class TapBrain {
 
    public int time() {
       return this.time;
+   }
+
+   /** Kleinster Schaden an mir, an dem zuletzt alles gescheitert ist. 999: Daran lag es nicht. */
+   public double tooHard() {
+      return this.tooHard;
    }
 
    public int idle() {
@@ -556,12 +564,20 @@ public final class TapBrain {
          if (!this.harmless(own)) {
             // Hier trifft es mich zu hart. Gibt es einen Platz, an dem mich der Block unter dem Kristall schuetzt?
             stand = this.cover(cx, cy, cz);
-            if (stand == null || k < Math.ceil(stand.way / 0.2) + 2) continue;
+            if (stand == null || k < Math.ceil(stand.way / 0.2) + 2) {
+               if (own > this.rules.most) this.tooHard = Math.min(this.tooHard, own);
+               continue;
+            }
             Body b2 = this.v.me.copy().at(stand.x, stand.y, stand.z);
             own = this.v.myArmor.damage(this.v.field, b2, cx, cy, cz, 0.0);
-            if (!this.harmless(own)) continue;
+            if (!this.harmless(own)) {
+               if (own > this.rules.most) this.tooHard = Math.min(this.tooHard, own);
+               continue;
+            }
             score -= 0.8;
          }
+         // Ein Kristall, der ihn kaum mehr kostet als mich, ist es nicht wert. Ein Totem dagegen schon.
+         if (damage < need * 1.03 && damage < own * RATIO) continue;
          score -= this.price(own);
          if (found && score <= o.score) continue;
          found = true;
@@ -614,6 +630,7 @@ public final class TapBrain {
    private void collect() {
       View v = this.v;
       this.options.clear();
+      this.tooHard = 999.0;
       this.bestSoFar = Double.NEGATIVE_INFINITY;
       int see = v.ping + 2;
       // Schlaege: so frueh wie moeglich und sobald er auf dem Boden ist. Volle Sprint-Schlaege sucht sich jeder Ablauf selbst.
@@ -682,11 +699,12 @@ public final class TapBrain {
    private static final int WEB_TICKS = 9;
    private Cell digging;
    private int digTicks;
+   private int noDig;
 
    /** Steckt er unten im Cobweb, fliegt er von keinem Schlag hoch. Dann schlage ich es ihm erst weg. */
    private void clearWeb() {
       List<Cell> webs = this.webs(this.free[0]);
-      if (webs.isEmpty()) return;
+      if (webs.isEmpty() || this.time < this.noDig) return;
       Cell best = null;
       double least = this.rules.buildReach - 0.1;
       for (Cell c : webs) {
@@ -710,7 +728,11 @@ public final class TapBrain {
          this.digTicks = 0;
          this.write("COBWEB WEG");
       }
-      this.digTicks++;
+      if (++this.digTicks > WEB_TICKS + 8 + this.v.ping * 2) {
+         // Es geht einfach nicht weg, zum Beispiel in einem geschuetzten Gebiet.
+         this.noDig = this.time + 100;
+         this.digging = null;
+      }
       this.h.dig(o.cell);
       this.aim = null;
    }
@@ -973,6 +995,9 @@ public final class TapBrain {
       this.prepare();
       if (view.shield && view.hasAxe && this.breakShield()) return true;
       Option best = this.choose();
+      // Zwei Sekunden lang haette mich jeder Kristall zu viel gekostet: Das wird so nichts.
+      this.blocked = this.options.isEmpty() && this.tooHard < 100.0 ? this.blocked + 1 : 0;
+      if (this.blocked > 40) return this.end("zu gefaehrlich");
       if (best == null) {
          this.idle++;
          this.current = null;
