@@ -58,6 +58,10 @@ public final class KombiTest implements FabricClientGameTest {
             new Fall("D-Tap", "stone", "netherit p4", "greift an", 1, 1, "dtap"),
             new Fall("wenig Leben", "stone", "netherit p4", "gemischt", 1, 1, "wenig"),
             new Fall("im Cobweb", "stone", "netherit p4", "steht", 1, 1, "web"),
+            new Fall("Obsidian liegt schon neben ihm", "stone", "netherit p4", "steht", 1, 1, "obi"),
+            new Fall("er steht einen Block hoeher", "stone", "netherit p4", "steht", 1, 1, "hoch"),
+            new Fall("er steckt im Loch", "obsidian", "netherit p4", "steht", 1, 1, "loch"),
+            new Fall("niedrige Decke", "stone", "netherit p4", "gemischt", 1, 1, "decke"),
          };
          context.runOnClient(mc -> ModuleManager.get(CalmCamera.class).setEnabled(true));
          int good = 0, all = 0;
@@ -99,15 +103,23 @@ public final class KombiTest implements FabricClientGameTest {
       boolean key = f.modus.equals("taste");
       double x = 8.5 + round * 0.37, z = key ? 15.5 : 4.3 - round * 0.4;
       if (f.modus.equals("web")) { server(world, "fill 8 -60 4 8 -59 4 minecraft:cobweb"); x = 8.5; z = 4.5; }
+      double y = -60.0;
+      switch (f.modus) {
+         case "obi" -> server(world, "setblock 9 -60 5 minecraft:obsidian");
+         case "hoch" -> { server(world, "fill 5 -60 3 12 -60 12 minecraft:stone"); y = -59.0; }
+         case "loch" -> { server(world, "setblock 8 -61 4 minecraft:air"); x = 8.5; z = 4.5; y = -61.0; }
+         case "decke" -> server(world, "fill -12 -57 -14 28 -57 26 minecraft:stone");
+         default -> { }
+      }
       server(world, "tp " + me + " 8.6 -60 1.5 0 10");
       context.waitTicks(12);
       if (f.modus.equals("wenig")) server(world, "damage " + me + " 24 minecraft:generic_kill");
-      double fx = x, fz = z;
+      double fx = x, fy = y, fz = z;
       world.getServer().runOnServer(server -> {
          foe.act = "steht";
          foe.ping = f.seinPing;
          foe.enemy = server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null);
-         foe.place(fx, -60.0, fz);
+         foe.place(fx, fy, fz);
          foe.method_6033(20.0F);
       });
       context.runOnClient(mc -> {

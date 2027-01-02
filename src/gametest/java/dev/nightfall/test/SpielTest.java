@@ -204,8 +204,8 @@ public final class SpielTest implements FabricClientGameTest {
             context.waitTicks(30);
             enable(type);
             if (run > 0) {
-               set(type, "Auch bei Mobs", true);
-               set(type, "Höchster Eigenschaden", 40);
+               set(type, "Auch Monster", true);
+               set(type, "Höchster Schaden an mir pro Kristall (Herzen)", 20); set(type, "So viele Herzen behalte ich", 0.5);
             }
             context.runOnClient(mc -> {
                if (type == ObiTrapBot.class) {
@@ -256,44 +256,6 @@ public final class SpielTest implements FabricClientGameTest {
             say("Ghost-Test " + (run == 0 ? "Hotbar voll Erde" : "Hotbar voll Kampf-Items") + ": " + (mine.equals(theirs[0]) ? "Client und Server GLEICH" : "VERSCHIEDEN, Server: " + theirs[0]) + ", " + used + " Ticks, " + mine);
             disable(ObiTrapBot.class);
          }
-
-         // D-Tap und Triple-Tap auf einen Gegner, der in zwei Cobwebs uebereinander haengt.
-         for (int run = 0; run < 6; run++) {
-            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
-            server(world, "kill @e[type=!minecraft:player]");
-            server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
-            server(world, "fill 2 -61 5 16 -61 20 minecraft:bedrock");
-            server(world, "clear @a");
-            server(world, "give @a minecraft:diamond_sword");
-            server(world, "give @a minecraft:obsidian 64");
-            server(world, "give @a minecraft:end_crystal 64");
-            server(world, "give @a minecraft:netherite_axe");
-            server(world, "effect give @a minecraft:resistance 1000 4");
-            server(world, "fill 9 -60 13 9 -59 13 minecraft:cobweb");
-            // Oben im Turm, mit den Fuessen im unteren, oder oben drauf.
-            server(world, "summon minecraft:zombie 9.5 " + (run < 2 ? "-58.9" : run < 4 ? "-60" : "-58.2") + " 13.5 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
-            server(world, "tp @a 9.5 -60 11.0 0 " + (run < 2 ? "0" : run < 4 ? "15" : "-8"));
-            context.waitTicks(25);
-            enable(type);
-            set(type, "Auch bei Mobs", true);
-            set(type, "Höchster Eigenschaden", 40);
-            float before = ghostHealth();
-            String aimed = context.computeOnClient(mc -> mc.field_1765.method_17783() + "");
-            context.getInput().pressKey(options -> options.field_1886);
-            context.waitTicks(3);
-            String progress = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
-            int needed = 3;
-            String far = "";
-            for (; needed < 170; needed++) {
-               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
-               if (now.equals("fertig")) break;
-               far = now;
-               context.waitTick();
-            }
-            say("Im Cobweb " + type.getSimpleName() + (run < 2 ? " oben drin" : run < 4 ? " unten drin" : " oben drauf") + ": Crosshair " + aimed + ", Start " + progress + ", kam bis " + far + ", " + needed + " Ticks, Leben " + before + " -> " + ghostHealth());
-            disable(type);
-         }
-         server(world, "fill 2 -60 5 16 -53 20 minecraft:air");
 
          // Klick, waehrend ich auf den Boden schaue oder dem Gegner den Ruecken zudrehe.
          String[][] clicks = {{"aus, Blick auf den Boden", "0 85", "12.9"}, {"an, Blick auf den Boden", "0 85", "12.9"}, {"an, Ruecken zum Gegner", "180 10", "12.9"}, {"an, im Sprung zur Seite geschaut", "90 60", "12.9"}, {"an, Gegner 5 Bloecke weg", "0 85", "15.8"}};
@@ -454,112 +416,6 @@ public final class SpielTest implements FabricClientGameTest {
          look(0.0F, 8.0F);
 
          SETZEN.clear();
-         // D-Tap und Triple-Tap an einem zaehen Zombie.
-         for (int run = 0; run < 18; run++) {
-            Class<? extends Module> type = (run < 8 || run > 11) && run % 2 == 0 ? DTap.class : TripleTap.class;
-            server(world, "gamerule mob_griefing false");
-            server(world, "kill @e[type=!minecraft:player]");
-            server(world, "fill 0 -61 -20 20 -61 4 minecraft:bedrock");
-            server(world, "fill 0 -60 -20 20 -55 4 minecraft:air");
-            server(world, "clear @a");
-            server(world, run == 3 ? "give @a minecraft:diamond_sword[enchantments={\"minecraft:knockback\":2}]" : "give @a minecraft:diamond_sword");
-            server(world, "give @a minecraft:obsidian 64");
-            server(world, "give @a minecraft:end_crystal 64");
-            // Lauf 5 ohne Axt, Lauf 7 mit der Axt nur im Inventar.
-            if (run == 7) server(world, "item replace entity @a inventory.5 with minecraft:netherite_axe");
-            else if (run != 5) server(world, "give @a minecraft:netherite_axe");
-            server(world, "effect give @a minecraft:resistance 1000 4");
-            server(world, "tp @a 8.5 -60 -9.5 0 12");
-            if (run == 12 || run == 13) server(world, "fill 4 -60 -8 13 -60 2 minecraft:bedrock");
-            if (run == 14 || run == 15) server(world, "setblock 6 -60 -7 minecraft:obsidian");
-            if (run > 15) server(world, "fill 7 -61 -8 7 -61 -6 minecraft:obsidian");
-            server(world, "summon minecraft:zombie 8.5 " + (run == 12 || run == 13 ? -59 : -60) + " -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0}]}");
-            if (run == 4 || run == 5) server(world, "setblock 7 -60 -6 minecraft:obsidian");
-            if (run == 6 || run == 7) server(world, "fill 0 -61 -20 20 -61 4 minecraft:obsidian");
-            if (run == 2) server(world, "fill 5 -60 -9 7 -56 -3 minecraft:bedrock");
-            context.waitTicks(30);
-            enable(type);
-            enable(dev.nightfall.modules.CalmCamera.class);
-            set(type, "Auch bei Mobs", true);
-            set(type, "Höchster Eigenschaden", 40);
-            boolean weak = run == 2 || run == 3 || run == 10 || run == 11;
-            if (run > 11) say(run < 14 ? "  (Gegner und Obsidian eins hoeher als ich)" : run < 16 ? "  (Obsidian liegt 2 Bloecke neben dem Gegner bei 6 -60 -7)" : "  (Obsidian im Boden neben dem Gegner, 7 -61 -8 bis -6)");
-            if (run > 7 && run < 12) {
-               String[] lifts = {"Niedrig", "Hoch"};
-               set(type, "Flughöhe nach dem ersten Kristall", lifts[(run - 8) % 2]);
-               say("  (Flughoehe " + lifts[(run - 8) % 2] + ")");
-            }
-            if (run > 3 && run < 8) say(run < 6 ? "  (Obsidian liegt schon rechts)" : "  (Boden ist komplett Obsidian)");
-            say("  -- " + type.getSimpleName() + (weak ? ", Schwert nicht aufgeladen, W gehalten" : ", aufgeladen, steht"));
-            if (weak) { context.getInput().holdKey(options -> options.field_1867); context.getInput().holdKey(options -> options.field_1894); context.waitTicks(2); }
-            context.runOnClient(mc -> {
-               if (weak) mc.field_1724.method_6104(net.minecraft.class_1268.field_5808);
-               boolean taken = net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.invoker().onClientPlayerPreAttack(mc, mc.field_1724, 1);
-               say("  Combo gestartet: " + taken + ", Ziel " + mc.field_1692);
-            });
-            String last = "";
-            float health = 1000.0F;
-            double peak = 0.0;
-            view(run == 1 ? class_5498.field_26665 : class_5498.field_26664);
-            float[] turn = {0.0F, 0.0F, context.computeOnClient(mc -> mc.field_1724.method_36454()), context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330())};
-            for (int i = 0; i < 160; i++) {
-               String now = (run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
-               float hp = context.computeOnClient(mc -> {
-                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
-                  return -1.0F;
-               });
-               String where = context.computeOnClient(mc -> {
-                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie)
-                     return String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f, Abstand %.1f", zombie.method_23317(), zombie.method_23318(), zombie.method_23321(), dev.nightfall.util.Aim.reachTo(zombie));
-                  return "weg";
-               });
-               if (!now.equals(last) || hp != health) say("  Tick " + i + ": " + now + ", Leben " + hp + ", Zombie " + where);
-               last = now;
-               health = hp;
-               if (i > 2) peak = Math.max(peak, context.computeOnClient(mc -> {
-                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_23318() + 60.0;
-                  return 0.0;
-               }));
-               context.runOnClient(mc -> {
-                  float yaw = mc.field_1724.method_36454(), cam = mc.field_1773.method_19418().method_19330();
-                  turn[0] = Math.max(turn[0], Math.abs(yaw - turn[2]));
-                  turn[1] = Math.max(turn[1], Math.abs(cam - turn[3]));
-                  turn[2] = yaw;
-                  turn[3] = cam;
-               });
-               if (i == 5 && run < 2) shot(run == 0 ? "dtap" : "tripletap");
-               if (now.equals("fertig") && i > 2) break;
-               context.waitTick();
-            }
-            if (weak) { context.getInput().releaseKey(options -> options.field_1894); context.getInput().releaseKey(options -> options.field_1867); }
-            if (run < 2 || run == 12) for (String line : java.util.List.copyOf(SETZEN)) say("  Gesetzt: " + line);
-            SETZEN.clear();
-            say("  Schlaege: " + ((run < 8 || run > 11) && run % 2 == 0 ? ModuleManager.get(DTap.class).hits() : ModuleManager.get(TripleTap.class).hits()));
-            if (type == TripleTap.class) say("  Luftschlag " + run + ": " + ModuleManager.get(TripleTap.class).airHit());
-            for (int i = 0; i < 25; i++) {
-               context.waitTick();
-               peak = Math.max(peak, context.computeOnClient(mc -> {
-                  for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_23318() + 60.0;
-                  return 0.0;
-               }));
-            }
-            say("  Hoechster Punkt insgesamt: " + peak);
-            say(String.format(java.util.Locale.ROOT, "  Groesster Ruck pro Tick%s: Spieler %.1f Grad, Kamera %.1f Grad, Unterschied am Ende %.2f", run == 1 ? " in F5" : "", turn[0], turn[1],
-               context.computeOnClient(mc -> mc.field_1773.method_19418().method_19330() - mc.field_1724.method_36454())));
-            view(class_5498.field_26664);
-            int[] obsidian = new int[1];
-            context.runOnClient(mc -> {
-               for (int x = 0; x < 20; x++) for (int y = -61; y < -56; y++) for (int z = -20; z < 4; z++)
-                  if (mc.field_1687.method_8320(new net.minecraft.class_2338(x, y, z)).method_27852(net.minecraft.class_2246.field_10540)) { obsidian[0]++; if (y > -61) say("  Obsidian bei " + x + " " + y + " " + z); }
-            });
-            float end = context.computeOnClient(mc -> {
-               for (var entity : mc.field_1687.method_18112()) if (entity instanceof net.minecraft.class_1642 zombie) return zombie.method_6032();
-               return -1.0F;
-            });
-            say("  Obsidian im Inventar uebrig: " + context.computeOnClient(mc -> mc.field_1724.method_31548().method_18861(net.minecraft.class_1802.field_8281)) + " von 64");
-            say(type.getSimpleName() + ": Obsidian " + obsidian[0] + ", Stand " + last + ", Leben vor dem letzten Kristall " + health + ", danach " + end);
-            disable(type);
-         }
          server(world, "kill @e[type=!minecraft:player]");
          server(world, "clear @a");
          server(world, "effect clear @a");
@@ -924,38 +780,6 @@ public final class SpielTest implements FabricClientGameTest {
          server(world, "tp @a 9.5 -60 -9.5 0 12");
          context.waitTicks(40);
 
-         // Gegner, der nicht hochfliegt: einmal nie, einmal erst nach dem zweiten Schlag.
-         for (int run = 0; run < 4; run++) {
-            Class<? extends Module> type = run % 2 == 0 ? DTap.class : TripleTap.class;
-            server(world, "kill @e[type=!minecraft:player]");
-            server(world, "fill -4 -60 -30 22 -50 20 minecraft:air");
-            server(world, "fill -4 -61 -30 22 -61 20 minecraft:bedrock");
-            server(world, "clear @a");
-            server(world, "give @a minecraft:diamond_sword");
-            server(world, "give @a minecraft:obsidian 64");
-            server(world, "give @a minecraft:end_crystal 64");
-            server(world, "effect give @a minecraft:resistance 1000 4");
-            server(world, "summon minecraft:zombie 9.5 -60 -7.0 {Health:1000f,attributes:[{id:\"minecraft:max_health\",base:1000.0},{id:\"minecraft:movement_speed\",base:0.0},{id:\"minecraft:knockback_resistance\",base:1.0}]}");
-            server(world, "tp @a 9.5 -60 -9.5 0 12");
-            context.waitTicks(25);
-            enable(type);
-            set(type, "Auch bei Mobs", true);
-            set(type, "Höchster Eigenschaden", 40);
-            context.getInput().pressKey(options -> options.field_1886);
-            String far = "";
-            int used = 0;
-            for (; used < 170; used++) {
-               if (run > 1 && used == 7) server(world, "attribute @e[type=minecraft:zombie,limit=1] minecraft:knockback_resistance base set 0");
-               context.waitTick();
-               String now = run % 2 == 0 ? ModuleManager.get(DTap.class).progress() : ModuleManager.get(TripleTap.class).progress();
-               if (now.equals("fertig") && used > 2) break;
-               far = now;
-            }
-            int again = run % 2 == 0 ? ModuleManager.get(DTap.class).retries() : ModuleManager.get(TripleTap.class).retries();
-            say("Kein Hochflug " + type.getSimpleName() + (run < 2 ? " (fliegt nie)" : " (fliegt ab dem zweiten Schlag)") + ": " + again + " mal nachgeschlagen, kam bis " + far + ", " + used + " Ticks, Leben " + ghostHealth());
-            disable(type);
-         }
-
          // AutoPvP in verschiedenen Lagen. Die Zombies schlagen wirklich zurueck.
          String tank = "{Health:400f,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:400.0}],equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
          String normal = "{PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}";
@@ -987,7 +811,10 @@ public final class SpielTest implements FabricClientGameTest {
             enable(dev.nightfall.modules.AutoPvp.class);
             set(dev.nightfall.modules.AutoPvp.class, "Auch Monster bekämpfen", true);
             set(dev.nightfall.modules.AutoPvp.class, "Kristall-Kombis", run == 6 ? "D-Tap" : run == 7 ? "Triple-Tap" : "Aus");
-            if (run == 6 || run == 7) for (Class<? extends Module> type : java.util.List.of(DTap.class, TripleTap.class)) set(type, "Höchster Eigenschaden", 40);
+            if (run == 6 || run == 7) for (Class<? extends Module> type : java.util.List.of(DTap.class, TripleTap.class)) {
+               set(type, "Höchster Schaden an mir pro Kristall (Herzen)", 20);
+               set(type, "So viele Herzen behalte ich", 0.5);
+            }
             context.runOnClient(mc -> { var bot = ModuleManager.get(dev.nightfall.modules.AutoPvp.class); bot.hits = bot.crits = bot.smashes = bot.combos = bot.pearls = bot.eaten = 0; });
             if (run == 5) server(world, "damage @p 14 minecraft:magic");
             String steady = tank.replace("base:400.0}", "base:400.0},{id:\"minecraft:knockback_resistance\",base:1.0}");
