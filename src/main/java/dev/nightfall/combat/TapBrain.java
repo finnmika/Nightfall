@@ -289,6 +289,16 @@ public final class TapBrain {
       this.left = this.refill();
       this.twin = null;
       this.missed = 0;
+      // Liegt mein Obsidian jetzt zu weit weg, darf es in der neuen Runde ein anderes sein.
+      if (this.ready != null && this.free != null && Math.hypot(this.free[0].x - this.ready.cx(), this.free[0].z - this.ready.cz()) > FARTHER) this.ready = null;
+   }
+
+   public static double FARTHER = 3.0;
+   public static int ALONE = 30;
+
+   /** Double-Tap kommt pro Schlag mit einem Obsidian aus. Ein weiteres gibt es erst, wenn damit lange nichts geht. */
+   private boolean alone() {
+      return !this.rules.secondBase && (this.twin != null || this.ready != null) && this.stuck < ALONE;
    }
 
    /** Weicht dieser Schritt von der festen Reihenfolge ab? */
@@ -970,7 +980,8 @@ public final class TapBrain {
          int q = Math.max(go, this.soon(Act.BUILD, cell));
          boolean fits = this.fits(this.free, q, cell);
          boolean roomy = fits && this.roomy(this.free, q + 1, cell);
-         if (roomy && (!this.must() || this.skips) && !(v.moving && this.walks(q + 1 + see) > CALM)) {
+         boolean alone = this.alone();
+         if (!alone && roomy && (!this.must() || this.skips) && !(v.moving && this.walks(q + 1 + see) > CALM)) {
             Option o = this.mark(new Option("Obsidian, Kristall, zuenden", Act.BUILD, cell, null, true));
             o.risk = (this.roomy(this.free, q + 2, cell) ? 0.0 : 1.0) + (v.hectic ? REACHING * go : 0.0);
             this.judge(o, this.onto(this.free, -1, false), Math.max(goIgnite, q + 1 + see), cx, cy, cz, 0.0);
@@ -980,9 +991,9 @@ public final class TapBrain {
             int ignite = hit + this.after(hit, cx, cz, this.rules.igniteReach - 0.05, toCrystal);
             this.withHit("Schlag, Obsidian, Kristall, zuenden", Act.HIT, cell, null, true, hit, Math.max(ignite, build + 1 + see), false, 0);
          }
-         if (fits && q < LATE - 1) for (int hit : this.after(q, hits)) this.withHit("Obsidian, Schlag, Kristall, zuenden", Act.BUILD, cell, null, true, hit, Math.max(goIgnite, hit + 1 + see), false, q);
+         if (!alone && fits && q < LATE - 1) for (int hit : this.after(q, hits)) this.withHit("Obsidian, Schlag, Kristall, zuenden", Act.BUILD, cell, null, true, hit, Math.max(goIgnite, hit + 1 + see), false, q);
          // Solange er noch fliegt, ist Zeit, beides schon hinzustellen. Nach dem Schlag muss ich dann nur noch zuenden.
-         if (roomy && q < LATE - 2) for (int hit : this.after(q + 1, hits)) this.withHit("Obsidian, Kristall, Schlag, zuenden", Act.BUILD, cell, null, true, hit, Math.max(Math.max(goIgnite, hit + 1), q + 1 + see), true, q + 1);
+         if (!alone && roomy && q < LATE - 2) for (int hit : this.after(q + 1, hits)) this.withHit("Obsidian, Kristall, Schlag, zuenden", Act.BUILD, cell, null, true, hit, Math.max(Math.max(goIgnite, hit + 1), q + 1 + see), true, q + 1);
       } finally {
          v.field.set(cell.x, cell.y, cell.z, what);
          this.laid = null;
