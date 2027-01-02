@@ -32,7 +32,6 @@ import net.minecraft.class_11905;
 import net.minecraft.class_11908;
 import net.minecraft.class_310;
 import net.minecraft.class_437;
-import org.lwjgl.glfw.GLFW;
 
 /** Das Menue: links die Bereiche, in der Mitte die Module, rechts die Einstellungen. Die letzte Seite ist das Aussehen. */
 public final class NightfallGuiScreen extends ThemedScreen {
@@ -114,14 +113,13 @@ public final class NightfallGuiScreen extends ThemedScreen {
 
    // ---------------------------------------------------------------- Tastatur
 
-   @Override
-   public boolean method_25404(class_11908 input) {
-      int key = input.comp_4795();
+   /** Die gewaehlte Taste oder Maustaste. Esc bricht ab, Entf entfernt sie. */
+   private boolean bind(int key) {
       if (this.bindingKey != null) {
          if (key != 256) {
             boolean remove = key == 259 || key == 261;
             this.bindingKey.set(remove ? -1 : key);
-            this.say(remove ? Lang.t("Taste entfernt", "Key removed") : Lang.t("Taste: ", "Key: ") + keyName(key));
+            this.say(remove ? Lang.t("Taste entfernt", "Key removed") : Lang.t("Taste: ", "Key: ") + keyName(this.bindingKey.get()));
             Config.save();
          }
          this.bindingKey = null;
@@ -139,6 +137,27 @@ public final class NightfallGuiScreen extends ThemedScreen {
          this.bindingModule = null;
          return true;
       }
+      return true;
+   }
+
+   @Override
+   public boolean method_25402(net.minecraft.class_11909 click, boolean doubled) {
+      if (this.bindingKey != null || this.bindingModule != null) {
+         // Der Linksklick bedient das Menue, alle anderen Maustasten lassen sich belegen.
+         if (click.method_74245() > 0) return this.bind(Keys.MOUSE + click.method_74245());
+         this.bindingKey = null;
+         this.bindingModule = null;
+      } else if (Config.guiKey >= Keys.MOUSE && click.method_74245() == Config.guiKey - Keys.MOUSE) {
+         if (this.keyReleased) this.method_25419();
+         return true;
+      }
+      return super.method_25402(click, doubled);
+   }
+
+   @Override
+   public boolean method_25404(class_11908 input) {
+      int key = input.comp_4795();
+      if (this.bindingKey != null || this.bindingModule != null) return this.bind(key);
       if (key == Config.guiKey) {
          // Die noch gedrueckte Oeffnen-Taste darf das Menue nicht gleich wieder schliessen.
          boolean letter = this.searching && !this.search.isEmpty() && key < 256;
@@ -187,7 +206,7 @@ public final class NightfallGuiScreen extends ThemedScreen {
 
    @Override
    protected void draw() {
-      if (!this.keyReleased) this.keyReleased = GLFW.glfwGetKey(class_310.method_1551().method_22683().method_4490(), Config.guiKey) != 1;
+      if (!this.keyReleased) this.keyReleased = !Keys.down(class_310.method_1551().method_22683().method_4490(), Config.guiKey);
       final int x = 20, y = 24, w = 520, h = 267;
       int alpha = this.gui.menuAlpha(), navW = this.navWidth(), detailW = Math.round(108.0F + 62.0F * this.t);
       boolean page = this.tab.equals(PAGE) && this.search.isEmpty();
@@ -452,9 +471,9 @@ public final class NightfallGuiScreen extends ThemedScreen {
    }
 
    private int keyRow(Module module, int x, int y, int w) {
-      String value = this.bindingModule == module ? Lang.t("Taste drücken", "Press a key") : keyName(module.getKey());
+      String value = this.bindingModule == module ? Lang.t("Taste oder Maustaste", "Key or mouse button") : keyName(module.getKey());
       int h = this.valueRow(Lang.t("Taste zum Ein- und Ausschalten", "Key to turn it on and off"), value, x, y, w, this.bindingModule == module);
-      if (this.over(x, y, w, h)) this.tip(Lang.t("Anklicken und dann eine Taste drücken. Rechtsklick entfernt die Taste.", "Click and then press a key. Right click removes the key."));
+      if (this.over(x, y, w, h)) this.tip(Lang.t("Anklicken und dann eine Taste oder Maustaste drücken. Rechtsklick entfernt die Taste.", "Click and then press a key or mouse button. Right click removes the key."));
       if (this.hit(x, y, w, h)) {
          this.bindingModule = module;
          this.searching = false;
@@ -492,7 +511,7 @@ public final class NightfallGuiScreen extends ThemedScreen {
 
    private String valueOf(Module module, Setting<?> setting) {
       if (setting instanceof ModeSetting mode) return Lang.value(module, mode.get());
-      if (setting instanceof KeySetting key) return this.bindingKey == key ? Lang.t("Taste drücken", "Press a key") : keyName(key.get());
+      if (setting instanceof KeySetting key) return this.bindingKey == key ? Lang.t("Taste oder Maustaste", "Key or mouse button") : keyName(key.get());
       int count = setting instanceof ListSetting list ? list.get().size() : setting instanceof MessageListSetting list ? list.get().size() : setting instanceof EntityTypeSetting list ? list.get().size() : 0;
       return count == 0 ? Lang.t("auswählen", "choose") : count == 1 ? Lang.t("1 Eintrag", "1 entry") : count + Lang.t(" Einträge", " entries");
    }
@@ -726,7 +745,8 @@ public final class NightfallGuiScreen extends ThemedScreen {
 
       @Override
       public void set(int key) {
-         if (key < 0 && this.which == 0) return;
+         // Ohne Menue-Taste kaeme man nie wieder hierher, und der Rechtsklick wird im Menue gebraucht.
+         if (this.which == 0 && (key < 0 || key == Keys.MOUSE + 1)) return;
          super.set(key);
          if (this.which == 0) Config.guiKey = key;
          else if (this.which == 1) Config.hudKey = key;
@@ -735,7 +755,7 @@ public final class NightfallGuiScreen extends ThemedScreen {
    }
 
    private int openKey(String label, KeySetting key, int x, int y, int w) {
-      int h = this.valueRow(label, this.bindingKey == key ? Lang.t("Taste drücken", "Press a key") : keyName(key.get()), x, y, w, this.bindingKey == key);
+      int h = this.valueRow(label, this.bindingKey == key ? Lang.t("Taste oder Maustaste", "Key or mouse button") : keyName(key.get()), x, y, w, this.bindingKey == key);
       if (this.hit(x, y, w, h)) this.bindingKey = key;
       else if (this.hitRight(x, y, w, h)) key.set(-1);
       return y + h;

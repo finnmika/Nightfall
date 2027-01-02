@@ -135,11 +135,34 @@ public class BaseFinder extends Module {
 
    /** Ohne Hugo-Modus gibt es keine Fake-Basen, dann wird alles gezeigt. */
    public boolean isFakeChunk(int cx, int cz) {
-      return this.hugo.get() && (WaypointManager.isFakeBaseChunk(Storage.dim(), cx, cz) || this.fakes.isFake(cx, cz));
+      return this.hugo.get() && this.remembers() && (WaypointManager.isFakeBaseChunk(Storage.dim(), cx, cz) || this.fakes.isFake(cx, cz));
    }
 
    public boolean isSuppressedChunk(int cx, int cz) {
       return this.isFakeChunk(cx, cz);
+   }
+
+   /** Die gemerkten Fake-Basen gelten auch, wenn der Base Finder aus ist. */
+   private boolean remembers() {
+      if (mc.field_1687 == null) return false;
+      // Ist er an, laedt er beim Wechsel der Welt selbst, zusammen mit seinen Funden.
+      if (this.isEnabled()) return true;
+      String here = Storage.server() + "_" + Storage.dim();
+      if (!here.equals(this.ctxKey)) {
+         this.saveFakePatterns();
+         this.ctxKey = here;
+         this.fakes.load(this.fakesFile());
+      }
+      return true;
+   }
+
+   /** Sucht im Hugo-Modus auch dann nach Fake-Basen, wenn nur das Storage ESP an ist. */
+   public void watchFakes() {
+      if (this.isEnabled() || !this.hugo.get() || mc.field_1724 == null || !this.remembers()) return;
+      this.tick++;
+      this.fakes.configure(this.fakeCopies.getInt(), this.fakeSimilarity.get() / 100.0);
+      this.fakes.tick(mc.field_1687, mc.field_1724.method_31477() >> 4, mc.field_1724.method_31479() >> 4, this.range.getInt(), this.tick);
+      if (this.tick % 600L == 0L) this.saveFakePatterns();
    }
 
    public FakeBaseDetector fakes() {

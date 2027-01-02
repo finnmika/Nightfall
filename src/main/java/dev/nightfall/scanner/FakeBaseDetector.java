@@ -44,6 +44,8 @@ public final class FakeBaseDetector {
       int[] parts;
       List<Copy> copies = new ArrayList<>();
       long seen;
+      /** Einmal als Fake erkannt: Das bleibt so, und jede weitere Kopie ist sofort ausgeblendet. */
+      boolean fake;
       transient Map<Integer, Integer> kinds;
    }
 
@@ -88,7 +90,7 @@ public final class FakeBaseDetector {
    }
 
    public int fakeLayouts() {
-      return (int)this.layouts.stream().filter(layout -> layout.copies.size() >= this.copiesNeeded).count();
+      return (int)this.layouts.stream().filter(layout -> this.fake(layout)).count();
    }
 
    /** Wie oft der zuletzt neu erkannte Bau steht, sonst 0. Setzt sich beim Lesen zurueck. */
@@ -242,14 +244,16 @@ public final class FakeBaseDetector {
          if (layout.kinds == null) layout.kinds = count(layout.parts);
          if (same(layout.parts, layout.kinds, build.parts(), kinds, this.similarity)) {
             match = layout;
-            if (layout.copies.size() >= this.copiesNeeded) break;
+            if (this.fake(layout)) break;
          }
       }
       // Steht hier inzwischen etwas anderes, zaehlt die Stelle nicht mehr fuer den alten Plan.
       for (Layout layout : this.layouts) {
-         if (layout != match && layout.copies.removeIf(copy -> near(copy, build))) this.dirty = true;
+         // Eine gemerkte Fake-Basis, aus der nur etwas fehlt, bleibt eine. Erst ein viel groesserer Bau ist etwas Neues.
+         if (layout == match || this.fake(layout) && build.parts().length <= layout.parts.length * 1.5) continue;
+         if (layout.copies.removeIf(copy -> near(copy, build))) this.dirty = true;
       }
-      this.layouts.removeIf(layout -> layout.copies.isEmpty());
+      this.layouts.removeIf(layout -> layout.copies.isEmpty() && !this.fake(layout));
       Copy copy = new Copy();
       copy.x = build.x();
       copy.y = build.y();
@@ -261,17 +265,23 @@ public final class FakeBaseDetector {
          match.kinds = kinds;
          this.layouts.add(match);
       }
-      int before = match.copies.size();
-      boolean known = match.copies.removeIf(other -> near(other, build));
+      match.copies.removeIf(other -> near(other, build));
       match.copies.add(copy);
       match.seen = System.currentTimeMillis();
-      if (!known && before + 1 == this.copiesNeeded) this.newlyFound = match.copies.size();
+      if (!match.fake && match.copies.size() >= this.copiesNeeded) {
+         match.fake = true;
+         this.newlyFound = match.copies.size();
+      }
       this.dirty = true;
       if (this.layouts.size() > MAX_LAYOUTS) {
          // Einzelstuecke zuerst vergessen, erkannte Fakes behalten.
-         this.layouts.stream().min(Comparator.<Layout>comparingInt(l -> Math.min(l.copies.size(), this.copiesNeeded)).thenComparingLong(l -> l.seen))
+         this.layouts.stream().min(Comparator.<Layout>comparingInt(l -> this.fake(l) ? Integer.MAX_VALUE : l.copies.size()).thenComparingLong(l -> l.seen))
             .ifPresent(this.layouts::remove);
       }
+   }
+
+   private boolean fake(Layout layout) {
+      return layout.fake || layout.copies.size() >= this.copiesNeeded;
    }
 
    private static boolean near(Copy copy, Build build) {
@@ -313,7 +323,8 @@ public final class FakeBaseDetector {
       Set<Long> now = new HashSet<>();
       List<Copy> fakes = new ArrayList<>();
       for (Layout layout : this.layouts) {
-         if (layout.copies.size() < this.copiesNeeded) continue;
+         if (!this.fake(layout)) continue;
+         if (!layout.fake) this.dirty = layout.fake = true;
          for (Copy copy : layout.copies) {
             fakes.add(copy);
             for (long chunk : copy.chunks) now.add(chunk);
@@ -345,7 +356,7 @@ public final class FakeBaseDetector {
             for (Layout layout : read) {
                if (layout == null || layout.parts == null || layout.parts.length < 16 || layout.parts.length % 4 != 0 || layout.copies == null) continue;
                layout.copies.removeIf(copy -> copy == null || copy.chunks == null);
-               if (!layout.copies.isEmpty()) this.layouts.add(layout);
+               if (!layout.copies.isEmpty() || layout.fake) this.layouts.add(layout);
             }
          }
          this.rebuild();

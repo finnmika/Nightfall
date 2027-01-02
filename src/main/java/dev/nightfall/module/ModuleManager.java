@@ -89,6 +89,7 @@ import dev.nightfall.modules.Watermark;
 import dev.nightfall.modules.WaypointHud;
 import dev.nightfall.modules.Waypoints;
 import dev.nightfall.modules.WorldLyrics;
+import dev.nightfall.util.Keys;
 import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import java.util.ArrayList;
@@ -99,12 +100,11 @@ import java.util.Map;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import org.lwjgl.glfw.GLFW;
 
 public final class ModuleManager {
    private static final List<Module> MODULES = new ArrayList<>();
    private static final Map<Class<?>, Module> MODULE_LOOKUP = new HashMap<>();
-   private static final boolean[] KEY_DOWN = new boolean[349];
+   private static final boolean[] KEY_DOWN = new boolean[Keys.COUNT];
    private static final long[] COMBAT_TICK_AVG_NANOS = new long[5];
    private static final long[] COMBAT_TICK_LAST_NANOS = new long[5];
    private static final long[] COMBAT_TICK_MAX_NANOS = new long[5];
@@ -272,8 +272,8 @@ public final class ModuleManager {
             if (FreecamController.isActive() && !(m instanceof FreecamController)) continue;
             if (isSafeModeActive() && !(m instanceof SafeMode)) continue;
             int k = m.getKey();
-            if (k >= 0 && k <= 348) {
-               boolean d = GLFW.glfwGetKey(h, k) == 1;
+            if (k >= 0 && k < Keys.COUNT) {
+               boolean d = Keys.down(h, k);
                if (d && !KEY_DOWN[k] && mc.field_1755 == null && mc.field_1724 != null) m.toggle();
                KEY_DOWN[k] = d;
             }

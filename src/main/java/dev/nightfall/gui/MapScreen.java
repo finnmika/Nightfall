@@ -44,7 +44,7 @@ public class MapScreen extends class_437 {
       long h = mc.method_22683().method_4490();
       this.prevL = GLFW.glfwGetMouseButton(h, 0) == 1;
       this.prevR = GLFW.glfwGetMouseButton(h, 1) == 1;
-      this.prevM = GLFW.glfwGetKey(h, Config.mapKey) == 1;
+      this.prevM = dev.nightfall.util.Keys.down(h, Config.mapKey);
       this.prevC = GLFW.glfwGetKey(h, 67) == 1;
       this.prev1 = this.prev2 = this.prev3 = true;
       this.prev1 = GLFW.glfwGetKey(h, 49) == 1;
@@ -79,7 +79,7 @@ public class MapScreen extends class_437 {
       long h = mc.method_22683().method_4490();
       boolean l = GLFW.glfwGetMouseButton(h, 0) == 1;
       boolean r = GLFW.glfwGetMouseButton(h, 1) == 1;
-      boolean mk = GLFW.glfwGetKey(h, Config.mapKey) == 1;
+      boolean mk = dev.nightfall.util.Keys.down(h, Config.mapKey);
       boolean ck = GLFW.glfwGetKey(h, 67) == 1;
       boolean k1 = GLFW.glfwGetKey(h, 49) == 1;
       boolean k2 = GLFW.glfwGetKey(h, 50) == 1;

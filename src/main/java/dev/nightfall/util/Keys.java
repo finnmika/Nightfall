@@ -1,15 +1,19 @@
 package dev.nightfall.util;
 
 import java.util.Locale;
-import java.util.function.IntConsumer;
 import org.lwjgl.glfw.GLFW;
 
 public final class Keys {
+   /** Maustasten stehen als MOUSE + Nummer in den Einstellungen. */
+   public static final int MOUSE = 400;
+   public static final int COUNT = MOUSE + 8;
+
    private Keys() {
    }
 
    public static boolean down(long h, int key) {
-      return key >= 0 && GLFW.glfwGetKey(h, key) == 1;
+      if (key >= MOUSE) return key < COUNT && GLFW.glfwGetMouseButton(h, key - MOUSE) == 1;
+      return key >= 0 && key <= 348 && GLFW.glfwGetKey(h, key) == 1;
    }
 
    public static String name(int k) {
@@ -31,6 +35,10 @@ public final class Keys {
             case 344 -> "RSHIFT";
             case 345 -> "RCTRL";
             case 346 -> "RALT";
+            case MOUSE -> Lang.t("Linksklick", "Left click");
+            case MOUSE + 1 -> Lang.t("Rechtsklick", "Right click");
+            case MOUSE + 2 -> Lang.t("Mausrad-Klick", "Middle click");
+            case MOUSE + 3, MOUSE + 4, MOUSE + 5, MOUSE + 6, MOUSE + 7 -> Lang.t("Maustaste ", "Mouse ") + (k - MOUSE + 1);
             default -> {
                String n = GLFW.glfwGetKeyName(k, 0);
                yield n != null ? n.toUpperCase(Locale.ROOT) : "K" + k;
@@ -39,24 +47,23 @@ public final class Keys {
       }
    }
 
-   public static final class Poller {
-      private final boolean[] prev = new boolean[349];
+   /** Wartet auf die naechste Taste oder Maustaste, die neu gedrueckt wird. Der Linksklick zaehlt nicht. */
+   public static final class Catcher {
+      private final boolean[] before = new boolean[COUNT];
 
-      public void sync(long h) {
-         for (int k = 32; k <= 348; k++) {
-            this.prev[k] = GLFW.glfwGetKey(h, k) == 1;
-         }
+      public Catcher(long h) {
+         for (int k = 32; k < COUNT; k++) this.before[k] = down(h, k);
       }
 
-      public void poll(long h, IntConsumer onPress) {
-         for (int k = 32; k <= 348; k++) {
-            boolean d = GLFW.glfwGetKey(h, k) == 1;
-            if (d && !this.prev[k]) {
-               onPress.accept(k);
-            }
-
-            this.prev[k] = d;
+      /** -1: noch nichts. */
+      public int next(long h) {
+         int found = -1;
+         for (int k = 32; k < COUNT; k++) {
+            boolean now = k != MOUSE && down(h, k);
+            if (now && !this.before[k]) found = k;
+            this.before[k] = now;
          }
+         return found;
       }
    }
 }

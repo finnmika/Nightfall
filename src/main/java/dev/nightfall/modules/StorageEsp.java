@@ -147,6 +147,8 @@ public class StorageEsp extends EspBase {
          this.load();
          this.ticks = 0;
       }
+      BaseFinder finder = ModuleManager.get(BaseFinder.class);
+      if (finder != null) finder.watchFakes();
       if (this.ticks++ % 5 == 0) {
          this.scan();
          this.collect();

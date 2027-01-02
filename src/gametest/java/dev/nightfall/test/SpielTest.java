@@ -686,6 +686,18 @@ public final class SpielTest implements FabricClientGameTest {
             say("Hugo-Modus " + (round == 1 ? "AUS" : "AN") + " (Kopie, gedreht, beschaedigt, echte): " + seen);
          }
          disable(BaseFinder.class);
+         // Neu verbunden und Base Finder aus: Die gemerkten Fakes bleiben weg, ohne Hugo-Modus ist alles da.
+         for (int round = 0; round < 2; round++) {
+            set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", round == 0);
+            say("Hugo gemerkt, Hugo " + (round == 0 ? "AN" : "AUS") + ": " + context.computeOnClient(mc -> {
+               BaseFinder finder = ModuleManager.get(BaseFinder.class);
+               finder.onWorldLeave();
+               StringBuilder line = new StringBuilder();
+               for (int[] w : where) line.append(finder.isFakeChunk(w[0] >> 4, w[1] >> 4) ? "FAKE " : "sichtbar ");
+               return line.toString();
+            }));
+         }
+         set(BaseFinder.class, "Hugo-Modus (Fake-Basen ausblenden)", true);
 
          // Verbundene Boxen, Spieler-Boxen und Lichtwerte.
          server(world, "kill @e[type=!minecraft:player]");

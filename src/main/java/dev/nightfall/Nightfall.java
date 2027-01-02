@@ -122,9 +122,9 @@ public class Nightfall implements ClientModInitializer {
       if (mc.method_22683() != null) {
          long h = mc.method_22683().method_4490();
          boolean freecam = FreecamController.isActive();
-         boolean g = !freecam && GLFW.glfwGetKey(h, Config.guiKey) == 1;
-         boolean hu = !freecam && GLFW.glfwGetKey(h, Config.hudKey) == 1;
-         boolean m = !freecam && GLFW.glfwGetKey(h, Config.mapKey) == 1;
+         boolean g = !freecam && dev.nightfall.util.Keys.down(h, Config.guiKey);
+         boolean hu = !freecam && dev.nightfall.util.Keys.down(h, Config.hudKey);
+         boolean m = !freecam && dev.nightfall.util.Keys.down(h, Config.mapKey);
          if (mc.field_1755 == null && mc.field_1724 != null) {
             if (g && !this.prevGui) {
                open(mc, new NightfallGuiScreen());

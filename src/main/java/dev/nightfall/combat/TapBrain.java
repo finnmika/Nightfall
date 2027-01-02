@@ -1218,6 +1218,8 @@ public final class TapBrain {
       }
       // Hat der Server mein Obsidian doch nicht gesetzt, darf ich noch einmal.
       if (this.ready != null && this.time > this.readySince + view.ping + 3 && !view.field.base(this.ready.x, this.ready.y, this.ready.z)) {
+         // Hier laesst er es gerade nicht zu, zum Beispiel in einem geschuetzten Gebiet.
+         this.bad.put(this.ready, this.time + 40);
          this.ready = null;
          this.placed--;
       }

@@ -34,8 +34,11 @@ public class HudEditorScreen extends class_437 {
       this.prevM = GLFW.glfwGetMouseButton(h, 2) == 1;
       this.prevR2 = GLFW.glfwGetKey(h, 82) == 1;
       this.prevG = GLFW.glfwGetKey(h, 71) == 1;
-      this.prevKey = GLFW.glfwGetKey(h, Config.hudKey) == 1;
+      this.prevKey = dev.nightfall.util.Keys.down(h, Config.hudKey);
    }
+
+   private dev.nightfall.util.Keys.Catcher catcher;
+   private boolean prevK;
 
    public boolean method_25421() {
       return false;
@@ -68,7 +71,7 @@ public class HudEditorScreen extends class_437 {
       boolean md = GLFW.glfwGetMouseButton(h, 2) == 1;
       boolean rk = GLFW.glfwGetKey(h, 82) == 1;
       boolean gk = GLFW.glfwGetKey(h, 71) == 1;
-      boolean hk = GLFW.glfwGetKey(h, Config.hudKey) == 1;
+      boolean hk = dev.nightfall.util.Keys.down(h, Config.hudKey);
       boolean clickL = l && !this.prevL;
       boolean clickR = r && !this.prevR;
       boolean clickM = md && !this.prevM;
@@ -81,6 +84,20 @@ public class HudEditorScreen extends class_437 {
       this.prevR2 = rk;
       this.prevG = gk;
       this.prevKey = hk;
+      // K und dann irgendeine Taste oder Maustaste: Damit geht dieser Bildschirm ab jetzt auf.
+      boolean keyK = GLFW.glfwGetKey(h, 75) == 1;
+      if (this.catcher != null) {
+         int key = this.catcher.next(h);
+         if (key >= 0) {
+            Config.hudKey = key;
+            this.catcher = null;
+            Config.save();
+         }
+         keyH = keyG = keyR = clickR = clickM = false;
+      } else if (keyK && !this.prevK) {
+         this.catcher = new dev.nightfall.util.Keys.Catcher(h);
+      }
+      this.prevK = keyK;
       if (keyH) {
          this.method_25419();
       } else {
@@ -182,8 +199,9 @@ public class HudEditorScreen extends class_437 {
             }
          }
 
-         String help = Lang.t("Ziehen: verschieben  |  Mausrad: Größe  |  Rechtsklick: an oder aus  |  Mittelklick: festhalten  |  R: an den alten Platz  |  G: Raster ist "
-            + (Config.snapGrid ? "an" : "aus"), "Drag: move  |  Wheel: size  |  Right click: on or off  |  Middle click: lock  |  R: back to the old place  |  G: grid is " + (Config.snapGrid ? "on" : "off"));
+         String open = dev.nightfall.util.Keys.name(Config.hudKey);
+         String help = this.catcher != null ? Lang.t("Drücke jetzt die Taste oder Maustaste, mit der dieser Bildschirm aufgehen soll", "Now press the key or mouse button that should open this screen") : Lang.t("Ziehen: verschieben  |  Mausrad: Größe  |  Rechtsklick: an oder aus  |  Mittelklick: festhalten  |  R: an den alten Platz  |  G: Raster ist "
+            + (Config.snapGrid ? "an" : "aus") + "  |  K: Taste zum Öffnen ändern (jetzt " + open + ")", "Drag: move  |  Wheel: size  |  Right click: on or off  |  Middle click: lock  |  R: back to the old place  |  G: grid is " + (Config.snapGrid ? "on" : "off") + "  |  K: change the key that opens this (now " + open + ")");
          List<String> lines = Draw.wrap(mc.field_1772, help, this.field_22789 - 60);
          int helpW = 22, helpH = 8 + lines.size() * 11;
          for (String line : lines) helpW = Math.max(helpW, mc.field_1772.method_1727(line) + 22);

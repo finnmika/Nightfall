@@ -103,7 +103,7 @@ Nur sichtbare ¦ Nur wen ich wirklich sehe ¦ Only those I can really see
 Kisten ¦ = ¦ Chests
 Spawner ¦ = ¦ Spawners
 Max Distanz ¦ Anzeigen bis {Blöcke} ¦ Show up to {blocks}
-Hugo-Modus (Fake-Basen ausblenden) ¦ Hugo-Modus: Fake-Basen ausblenden ¦ Hugo mode: hide fake bases ¦ HugoSMP streut künstliche Basen. An: Die werden erkannt und ausgeblendet. Aus: Alles wird gezeigt. ¦ HugoSMP spreads generated bases. On: they are detected and hidden. Off: everything is shown.
+Hugo-Modus (Fake-Basen ausblenden) ¦ Hugo-Modus: Fake-Basen ausblenden ¦ Hugo mode: hide fake bases ¦ HugoSMP streut künstliche Basen. An: Die werden erkannt, gemerkt und auch bei Chunk ESP und Storage ESP ausgeblendet. Aus: Alles wird gezeigt. ¦ HugoSMP spreads generated bases. On: they are detected, remembered and also hidden in Chunk ESP and Storage ESP. Off: everything is shown.
 
 # --- Ancient Debris ESP
 Rahmen um ¦ = ¦ Outline around
@@ -1096,8 +1096,8 @@ Synthsonne ¦ Streifen-Sonne ¦ Striped sun
 ?Blacklist ¦ Filter=Blacklist
 ?Spieler-Aktivität suchen (nur ohne Hugo-Modus) ¦ !Hugo-Modus (Fake-Basen ausblenden)
 ?Aktivität ab Score ¦ Spieler-Aktivität suchen (nur ohne Hugo-Modus) & !Hugo-Modus (Fake-Basen ausblenden)
-?Fake ab so vielen gleichen Basen | Gleich ab Ähnlichkeit (%) | Im Hugo-Modus: Fakes in eigener Farbe ¦ Hugo-Modus (Fake-Basen ausblenden)
-?Fake-Basen-Farbe ¦ Im Hugo-Modus: Fakes in eigener Farbe & Hugo-Modus (Fake-Basen ausblenden)
+?Fake ab so vielen gleichen Basen | Gleich ab Ähnlichkeit (%) ¦ Hugo-Modus (Fake-Basen ausblenden)
+?Fake-Basen-Farbe ¦ Im Hugo-Modus: Fakes in eigener Farbe
 ?Ränder-Höhe | Glow-Höhe (Blöcke) | Ecksäulen-Höhe (Blöcke) | Chunk-Fläche füllen | Glow auf dem Boden (Blöcke) | Glow-Bewegung | Nachbar-Chunks verbinden | Grenz-Glow-Deckkraft | Grenz-Glow-Stärke | Durch Wände sichtbar ¦ Chunk-Ränder leuchten
 ?Marker-Design | Marker-Groesse | Marker-Mittelpunkt | Radar-Markierungen | Chunk ESP/Linienstärke | Chunk ESP/Flächen-Deckkraft ¦ Alte Kreis-Marker anzeigen
 ?Label-Abstand | Label-Deckkraft ¦ Label-Design!=Aus

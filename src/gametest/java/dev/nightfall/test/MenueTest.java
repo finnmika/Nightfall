@@ -54,8 +54,38 @@ public final class MenueTest implements FabricClientGameTest {
          this.sizes();
          context.runOnClient(mc -> Ui.probe = null);
          for (Map.Entry<String, Float> e : this.small.entrySet()) say(String.format(Locale.ROOT, "STARK VERKLEINERT %.2f: %s", e.getValue(), e.getKey()));
+         this.mouseKeys();
          say("Fehlerzaehler am Ende: " + ModuleManager.errorCount);
       }
+   }
+
+   /** Maustasten fuer Module, fuer Einstellungen und fuer das H-Menue. */
+   private void mouseKeys() {
+      this.game.runOnClient(mc -> {
+         int hud = Config.hudKey;
+         NightfallGuiScreen screen = new NightfallGuiScreen();
+         mc.method_1507(screen);
+         Module module = ModuleManager.get(TripleTap.class);
+         int before = module.getKey();
+         try {
+            var binding = NightfallGuiScreen.class.getDeclaredField("bindingModule");
+            binding.setAccessible(true);
+            binding.set(screen, module);
+            screen.method_25402(new class_11909(1.0, 1.0, new class_11910(3, 0)), false);
+            var key = NightfallGuiScreen.class.getDeclaredField("bindingKey");
+            key.setAccessible(true);
+            var opener = NightfallGuiScreen.class.getDeclaredField("hudKey");
+            opener.setAccessible(true);
+            key.set(screen, opener.get(screen));
+            screen.method_25402(new class_11909(1.0, 1.0, new class_11910(4, 0)), false);
+            say("MAUSTASTEN: Modul " + module.getKey() + " = " + dev.nightfall.util.Keys.name(module.getKey()) + ", H-Menue " + Config.hudKey + " = " + dev.nightfall.util.Keys.name(Config.hudKey));
+         } catch (ReflectiveOperationException error) {
+            say("FEHLER Maustasten: " + error);
+         }
+         module.setKey(before);
+         Config.hudKey = hud;
+         mc.method_1507(null);
+      });
    }
 
    // ---------------------------------------------------------------- Alte Config
