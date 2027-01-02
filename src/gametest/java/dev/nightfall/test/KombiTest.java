@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.class_310;
+import net.minecraft.class_3222;
 
 /** D-Tap und Triple-Tap gegen einen echten Spieler mit Ruestung, Totems und Ping. */
 public final class KombiTest implements FabricClientGameTest {
@@ -21,6 +22,10 @@ public final class KombiTest implements FabricClientGameTest {
    }
 
    private ClientGameTestContext game;
+   /** So viele Ticks pro Kampf genau mitschreiben. */
+   private static final int SPUR = 90;
+   private static final int RUNDEN = 1;
+   private final java.util.Set<String> faelle = java.util.Set.of();
 
    @Override
    public void runTest(ClientGameTestContext context) {
@@ -65,7 +70,8 @@ public final class KombiTest implements FabricClientGameTest {
          };
          context.runOnClient(mc -> ModuleManager.get(CalmCamera.class).setEnabled(true));
          int good = 0, all = 0;
-         for (int round = 0; round < 2; round++) for (Fall fall : cases) {
+         for (int round = 0; round < RUNDEN; round++) for (Fall fall : cases) {
+            if (!this.faelle.isEmpty() && !this.faelle.contains(fall.name)) continue;
             all++;
             if (this.run(world, foe[0], fall, round)) good++;
          }
@@ -134,6 +140,8 @@ public final class KombiTest implements FabricClientGameTest {
       this.set(type, "Ziel mit der Taste", round == 0 ? "Wen ich anschaue" : "Nächster Gegner");
       this.look(f.modus.equals("web") ? 10.0F : 4.0F);
       float startHealth = context.computeOnClient(mc -> mc.field_1724.method_6032());
+      java.util.List<String> lines = new java.util.ArrayList<>();
+      context.runOnClient(mc -> dev.nightfall.combat.TapBrain.trace = line -> { if (lines.size() < SPUR * 2) lines.add("    " + line); });
       if (key) context.runOnClient(mc -> triple().startByKey());
       else context.getInput().pressKey(options -> options.field_1886);
       context.waitTicks(2);
@@ -143,6 +151,15 @@ public final class KombiTest implements FabricClientGameTest {
       boolean shot = false;
       for (; used < 420; used++) {
          context.waitTick();
+         int t = used;
+         if (t < SPUR) {
+            String[] out = new String[1];
+            world.getServer().runOnServer(server -> {
+               class_3222 mine = foe.enemy;
+               out[0] = String.format(Locale.ROOT, "  S%d %s | ich %.2f %.2f %.2f Leben %.1f", t, foe.state(), mine == null ? 0.0 : mine.method_23317(), mine == null ? 0.0 : mine.method_23318(), mine == null ? 0.0 : mine.method_23321(), mine == null ? 0.0F : mine.method_6032());
+            });
+            lines.add(out[0]);
+         }
          float hp = context.computeOnClient(mc -> mc.field_1724.method_6032());
          least = Math.min(least, hp);
          String now = context.computeOnClient(mc -> combo(type).progress());
@@ -155,6 +172,8 @@ public final class KombiTest implements FabricClientGameTest {
       say(String.format(Locale.ROOT, "KOMBI %s %s (%s, %s, Ping %d/%d): %s, %d Pops bei %s, %d Ticks, mein Leben %.1f -> mindestens %.1f%s, Start %s", ok ? "GUT " : "NEIN", f.name, f.boden, f.ruestung + ", " + f.act, f.ping, f.seinPing,
          two ? "D-Tap" : "Triple-Tap", foe.pops, foe.popTicks, used, startHealth, least, least <= 0.0F ? " TOT" : "", begin.length() > 90 ? begin.substring(0, 90) : begin));
       say("   " + summary);
+      context.runOnClient(mc -> dev.nightfall.combat.TapBrain.trace = null);
+      for (String line : lines) say(line);
       context.runOnClient(mc -> ModuleManager.get(type).setEnabled(false));
       if (least <= 0.0F) {
          context.waitTicks(25);

@@ -239,7 +239,12 @@ public final class TapBrain {
       this.write("POP " + this.pops);
    }
 
+   /** Nur fuer den Spieltest: bekommt jeden Tick eine Zeile. */
+   public static java.util.function.Consumer<String> trace;
+   private String done = "";
+
    private void write(String what) {
+      this.done += what + " ";
       if (this.log.length() < 6000) this.log.append(this.time).append(' ').append(what).append("; ");
    }
 
@@ -670,6 +675,11 @@ public final class TapBrain {
       this.v = view;
       this.prepare();
       Option best = this.choose();
+      if (trace != null) {
+         this.current = best;
+         trace.accept("START? " + this.current() + String.format(Locale.ROOT, ", weit %.2f, Ladung %.2f/%d, Sprint %d, Pause %d, %d Ablaeufe", reachTo(view.me, this.free[0]), view.charge, view.chargeTicks, view.sprintIn, view.immune, this.options.size()));
+         this.current = null;
+      }
       return best != null && best.ignite <= 18;
    }
 
@@ -695,6 +705,18 @@ public final class TapBrain {
 
    /** true, solange die Kombi laeuft. */
    public boolean tick(View view, Hands hands) {
+      this.done = "";
+      boolean running = this.think(view, hands);
+      if (trace != null && this.free != null) {
+         Body me = view.me, e = this.free[0];
+         trace.accept(String.format(Locale.ROOT, "%d ICH %.2f %.2f %.2f v %.2f %.2f%s%s ER %.2f %.2f %.2f v %.2f %.2f %.2f%s weit %.2f | Leben %.1f Pause %d Ladung %.2f/%d Sprint %d | schaut %s %d%s | %s => %s", this.time,
+            me.x, me.y, me.z, me.vx, me.vz, me.ground ? "" : " luft", view.hectic ? " hektisch" : "", e.x, e.y, e.z, e.vx, e.vy, e.vz, e.ground ? "" : " luft", reachTo(me, e),
+            view.enemyHealth, view.immune, view.charge, view.chargeTicks, view.sprintIn, this.aim, this.aimTicks, this.awaited == null ? "" : " wartet " + this.awaitedTicks, this.current(), this.done));
+      }
+      return running;
+   }
+
+   private boolean think(View view, Hands hands) {
       this.v = view;
       this.h = hands;
       this.time++;

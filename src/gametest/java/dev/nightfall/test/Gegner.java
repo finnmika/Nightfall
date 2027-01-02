@@ -130,6 +130,11 @@ final class Gegner extends class_3222 {
       return player;
    }
 
+   String state() {
+      return String.format(java.util.Locale.ROOT, "ER %.2f %.2f %.2f v %.2f %.2f %.2f%s Leben %.1f+%.1f", this.method_23317(), this.method_23318(), this.method_23321(), this.vx, this.vy, this.vz, this.ground ? "" : " luft",
+         this.method_6032(), this.method_6067());
+   }
+
    private void later(class_243 v, boolean absolute) {
       this.pushes.add(new Stoss(this.age + this.ping, v, absolute));
    }

@@ -31,6 +31,12 @@ public abstract class Module {
       return s;
    }
 
+   /** Wie add, aber fuer eigene Angaben wie Koordinaten, die das einmalige Zuruecksetzen ueberstehen. */
+   protected <S extends Setting<?>> S own(S s) {
+      s.markOwn();
+      return this.add(s);
+   }
+
    public String getName() {
       return this.name;
    }

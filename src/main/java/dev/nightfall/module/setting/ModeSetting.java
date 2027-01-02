@@ -35,6 +35,15 @@ public class ModeSetting extends Setting<String> {
       }
    }
 
+   @Override
+   public void reset() {
+      this.set(this.getDefault());
+   }
+
+   public String[] modes() {
+      return this.modes.clone();
+   }
+
    public boolean is(String m) {
       return this.value.equals(m);
    }

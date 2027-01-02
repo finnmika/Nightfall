@@ -217,6 +217,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return false;
       }
       this.warned = false;
+      this.summary = "nicht gestartet";
       this.brain = new TapBrain(this.rules());
       this.target = living;
       this.previousSlot = InvUtil.selected();
