@@ -20,7 +20,7 @@ public final class Keys {
       } else {
          return switch (k) {
             case 32 -> "SPACE";
-            case 258 -> "TAB";
+            case 258 -> Lang.t("TAB");
             case 262 -> "RIGHT";
             case 263 -> "LEFT";
             case 264 -> "DOWN";

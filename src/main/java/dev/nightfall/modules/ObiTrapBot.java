@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Aim;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.MoveKeys;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public final class ObiTrapBot extends Module {
       // Beides gleich am Anfang in die Hotbar, jedes in einen eigenen Platz. Spaeter wird nur noch umgeschaltet.
       if (!this.webs.is("Aus")) InvUtil.ensureHotbar(class_1802.field_8786);
       InvUtil.ensureHotbar(class_1802.field_8281);
-      NotificationCenter.push("Obsidian Box", "Boxe " + living.method_5477().getString() + " ein");
+      NotificationCenter.push("Obsidian Box", Lang.t("Boxe ") + living.method_5477().getString() + Lang.t(" ein"));
    }
 
    private void reset() {
@@ -169,12 +170,12 @@ public final class ObiTrapBot extends Module {
          if (this.target == null) return;
       }
       if (!this.target.method_5805() || this.target.method_31481()) {
-         this.finish("Ziel ist weg");
+         this.finish(Lang.t("Ziel ist weg"));
          return;
       }
       this.ticks++;
       if (this.ticks - this.lastProgress > this.timeout.getInt() * 20) {
-         this.finish(this.blocker() != null ? "Abgebrochen: " + this.blocker() + " steht im Weg" : "Abgebrochen: Box ließ sich nicht schließen");
+         this.finish(this.blocker() != null ? Lang.t("Abgebrochen: ") + this.blocker() + Lang.t(" steht im Weg") : Lang.t("Abgebrochen: Box ließ sich nicht schließen"));
          return;
       }
       if (this.wait > 0) {
@@ -195,14 +196,14 @@ public final class ObiTrapBot extends Module {
          // Kurz warten: Lehnt der Server einen Block ab, taucht die Luecke wieder auf.
          if (++this.closedTicks < 5) return;
          if (this.webs.is("Danach") && this.placeWeb()) return;
-         this.finish("Box ist zu");
+         this.finish(Lang.t("Box ist zu"));
          return;
       }
       this.closedTicks = 0;
 
       int slot = InvUtil.ensureHotbar(class_1802.field_8281);
       if (slot < 0) {
-         this.finish("Kein Obsidian im Inventar");
+         this.finish(Lang.t("Kein Obsidian im Inventar"));
          return;
       }
       if (this.previousSlot < 0) this.previousSlot = InvUtil.selected();

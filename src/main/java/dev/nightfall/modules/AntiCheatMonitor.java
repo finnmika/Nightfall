@@ -3,6 +3,7 @@ package dev.nightfall.modules;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.util.Lang;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import net.minecraft.class_332;
@@ -13,7 +14,7 @@ public final class AntiCheatMonitor extends Module {
    private final BoolSetting showOverlay = this.add(new BoolSetting("Status anzeigen", true));
    private final BoolSetting showLastSignal = this.add(new BoolSetting("Letzte Meldung anzeigen", true));
    private AntiCheatMonitor.Status status = AntiCheatMonitor.Status.UNKNOWN;
-   private String lastSignal = "Keine eindeutige Servermeldung erkannt";
+   private String lastSignal = "";
    private long lastSignalAt = 0L;
 
    public AntiCheatMonitor() {
@@ -33,7 +34,7 @@ public final class AntiCheatMonitor extends Module {
             this.status = AntiCheatMonitor.Status.INACTIVE;
          }
 
-         this.lastSignal = raw.length() > 100 ? raw.substring(0, 100) + "..." : raw;
+         this.lastSignal = raw;
          this.lastSignalAt = System.currentTimeMillis();
       }
    }
@@ -41,7 +42,7 @@ public final class AntiCheatMonitor extends Module {
    @Override
    public void onWorldLeave() {
       this.status = AntiCheatMonitor.Status.UNKNOWN;
-      this.lastSignal = "Keine eindeutige Servermeldung erkannt";
+      this.lastSignal = "";
       this.lastSignalAt = 0L;
    }
 
@@ -49,9 +50,9 @@ public final class AntiCheatMonitor extends Module {
    public void renderHud(class_332 ctx) {
       if (this.showOverlay.get()) {
          String label = switch (this.status) {
-            case UNKNOWN -> "Anti-Cheat: UNKNOWN";
-            case ACTIVE -> "Anti-Cheat: ACTIVE (Servermeldung)";
-            case INACTIVE -> "Anti-Cheat: INACTIVE (Servermeldung)";
+            case UNKNOWN -> Lang.t("Anti-Cheat: UNKNOWN");
+            case ACTIVE -> Lang.t("Anti-Cheat: ACTIVE (Servermeldung)");
+            case INACTIVE -> Lang.t("Anti-Cheat: INACTIVE (Servermeldung)");
          };
 
          int color = switch (this.status) {
@@ -64,7 +65,7 @@ public final class AntiCheatMonitor extends Module {
          ctx.method_51433(mc.field_1772, label, x, y, color, true);
          if (this.showLastSignal.get() && this.lastSignalAt > 0L) {
             long seconds = Math.max(0L, (System.currentTimeMillis() - this.lastSignalAt) / 1000L);
-            ctx.method_51433(mc.field_1772, "Letztes Signal vor " + seconds + " s", x, y + 11, -1512718, true);
+            ctx.method_51433(mc.field_1772, Lang.t("Letzte Meldung vor " + seconds + " Sekunden", "Last message " + seconds + " seconds ago"), x, y + 11, -1512718, true);
          }
       }
    }

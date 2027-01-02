@@ -1,5 +1,6 @@
 package dev.nightfall.seed;
 
+import dev.nightfall.util.Lang;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -29,7 +30,7 @@ public final class SeedIntegrity {
                   return true;
                } else {
                   rejectedIncoming++;
-                  lastRejectedReason = "Unplausibler Abstand bei " + feature.getClass().getSimpleName() + " an Chunk " + x + ", " + z;
+                  lastRejectedReason = Lang.t("Unplausibler Abstand bei ") + feature.getClass().getSimpleName() + Lang.t(" an Chunk ") + x + ", " + z;
                   return false;
                }
             } else {
@@ -101,7 +102,7 @@ public final class SeedIntegrity {
       try {
          Object cracker = SeedCracker.get();
          if (cracker == null) {
-            return empty(SeedIntegrity.Level.INSUFFICIENT, "SeedCrackerX nicht bereit");
+            return empty(SeedIntegrity.Level.INSUFFICIENT, Lang.t("SeedCrackerX nicht bereit"));
          } else {
             Object storage = cracker.getClass().getMethod("getDataStorage").invoke(cracker);
             Object scheduled = readField(storage, "baseSeedData");
@@ -129,7 +130,7 @@ public final class SeedIntegrity {
 
                      if (!matches) {
                         return new SeedIntegrity.Report(
-                           SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, "Struktur-/Dekorationsdaten widersprechen dem Seed"
+                           SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, Lang.t("Struktur-/Dekorationsdaten widersprechen dem Seed")
                         );
                      }
 
@@ -162,7 +163,7 @@ public final class SeedIntegrity {
                      biomes++;
                      if (!(Boolean)testx.invoke(biomeData, biomeSource)) {
                         return new SeedIntegrity.Report(
-                           SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, "Biome-Daten widersprechen dem Seed"
+                           SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, Lang.t("Biome-Daten widersprechen dem Seed")
                         );
                      }
 
@@ -177,7 +178,7 @@ public final class SeedIntegrity {
                Method testx = findMethod(pillarData.getClass(), "test", 1);
                if (!(Boolean)testx.invoke(pillarData, (int)worldSeed)) {
                   return new SeedIntegrity.Report(
-                     SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, "End-Säulendaten widersprechen dem Seed"
+                     SeedIntegrity.Level.REJECTED, structures, decorators, biomes, pillars, verified, Lang.t("End-Säulendaten widersprechen dem Seed")
                   );
                }
 
@@ -186,23 +187,23 @@ public final class SeedIntegrity {
 
             int sources = (structures > 0 ? 1 : 0) + (decorators > 0 ? 1 : 0) + (biomes > 0 ? 1 : 0) + (pillars > 0 ? 1 : 0);
             if (verified == 0) {
-               return empty(SeedIntegrity.Level.INSUFFICIENT, "Keine gespeicherten Hinweise zum Gegenprüfen");
+               return empty(SeedIntegrity.Level.INSUFFICIENT, Lang.t("Keine gespeicherten Hinweise zum Gegenprüfen"));
             } else if (sources >= 3) {
                return new SeedIntegrity.Report(
-                  SeedIntegrity.Level.HIGH, structures, decorators, biomes, pillars, verified, "Mehrere unabhängige Datenquellen stimmen überein"
+                  SeedIntegrity.Level.HIGH, structures, decorators, biomes, pillars, verified, Lang.t("Mehrere unabhängige Datenquellen stimmen überein")
                );
             } else {
                return sources == 2
                   ? new SeedIntegrity.Report(
-                     SeedIntegrity.Level.MEDIUM, structures, decorators, biomes, pillars, verified, "Zwei unabhängige Datenquellen stimmen überein"
+                     SeedIntegrity.Level.MEDIUM, structures, decorators, biomes, pillars, verified, Lang.t("Zwei unabhängige Datenquellen stimmen überein")
                   )
                   : new SeedIntegrity.Report(
-                     SeedIntegrity.Level.LOW, structures, decorators, biomes, pillars, verified, "Nur eine unabhängige Datenquelle verfügbar"
+                     SeedIntegrity.Level.LOW, structures, decorators, biomes, pillars, verified, Lang.t("Nur eine unabhängige Datenquelle verfügbar")
                   );
             }
          }
       } catch (Throwable var24) {
-         return empty(SeedIntegrity.Level.LOW, "Prüfung unvollständig: " + var24.getClass().getSimpleName());
+         return empty(SeedIntegrity.Level.LOW, Lang.t("Prüfung unvollständig: ") + var24.getClass().getSimpleName());
       }
    }
 
@@ -292,7 +293,7 @@ public final class SeedIntegrity {
       }
 
       public String label() {
-         return this.label;
+         return Lang.t(this.label);
       }
    }
 
@@ -306,7 +307,7 @@ public final class SeedIntegrity {
       }
 
       public String summary() {
-         return this.level.label() + " · " + this.independentSources() + "/4 Quellen";
+         return this.level.label() + " · " + this.independentSources() + Lang.t("/4 Quellen");
       }
    }
 }

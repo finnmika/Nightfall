@@ -3,6 +3,7 @@ package dev.nightfall.render;
 import dev.nightfall.Nightfall;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.modules.SkyVisuals;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import dev.nightfall.util.Storage;
 import dev.nightfall.util.Theme;
@@ -188,15 +189,15 @@ public final class SkyVisualRenderer {
          Files.createDirectories(folder);
          Path file = folder.resolve(Path.of(name).getFileName());
          if (!Files.isRegularFile(file)) {
-            NotificationCenter.push("Custom Sky", "Bild fehlt: config/nightfall/sky/" + file.getFileName());
+            NotificationCenter.push("Custom Sky", Lang.t("Bild fehlt: config/nightfall/sky/") + file.getFileName());
             return null;
          }
          BufferedImage image = ImageIO.read(file.toFile());
-         if (image == null) NotificationCenter.push("Custom Sky", "Das Bild kann nicht gelesen werden (PNG oder JPG benutzen)");
+         if (image == null) NotificationCenter.push("Custom Sky", Lang.t("Das Bild kann nicht gelesen werden (PNG oder JPG benutzen)"));
          return image;
       } catch (Exception error) {
          Nightfall.LOGGER.warn("Himmelsbild konnte nicht geladen werden", error);
-         NotificationCenter.push("Custom Sky", "Bild konnte nicht geladen werden");
+         NotificationCenter.push("Custom Sky", Lang.t("Bild konnte nicht geladen werden"));
          return null;
       }
    }

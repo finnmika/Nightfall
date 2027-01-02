@@ -7,6 +7,8 @@ import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.seed.SeedIntegrity;
 import dev.nightfall.seed.SeedSearchEngine;
+import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import java.util.Locale;
 import kaptainwutax.seedcrackerX.cracker.storage.DataStorage;
@@ -82,14 +84,14 @@ public final class SeedCracker extends Module {
          SeedIntegrity.Report integrity = module.integrity.verify(seed);
          lastIntegrity = integrity;
          if (!integrity.accepted()) {
-            NotificationCenter.push("SEED VERWORFEN", integrity.reason(), 12000L, -34953);
+            NotificationCenter.push(Lang.t("SEED VERWORFEN"), integrity.reason(), 12000L, -34953);
          } else {
             foundSeed = seed;
             foundAt = System.currentTimeMillis();
             hasResult = true;
             SeedCrackerProgress.complete();
             NotificationCenter.push(
-               "SEED " + integrity.level().label(),
+               Lang.t("SEED ") + integrity.level().label(),
                Long.toString(seed) + " · " + integrity.summary(),
                12000L,
                integrity.level() == SeedIntegrity.Level.HIGH ? -10099035 : -15253
@@ -109,7 +111,7 @@ public final class SeedCracker extends Module {
       try {
          kaptainwutax.seedcrackerX.SeedCracker instance = kaptainwutax.seedcrackerX.SeedCracker.get();
          if (instance == null) {
-            return new SeedCracker.ProgressView(0.0F, "Warte auf SeedCrackerX ...", false);
+            return new SeedCracker.ProgressView(0.0F, Lang.t("Warte auf SeedCrackerX ..."), false);
          } else {
             DataStorage data = instance.getDataStorage();
             double wanted = Math.max(1.0, data.getWantedBits());
@@ -117,19 +119,19 @@ public final class SeedCracker extends Module {
             boolean running = data.getTimeMachine().isRunning;
             float search = SeedCrackerProgress.getSearchProgress();
             if (running && search > 0.0F) {
-               return new SeedCracker.ProgressView(Math.min(1.0F, search / 100.0F), "Seed-Suche · " + Math.round(search) + "%", false);
+               return new SeedCracker.ProgressView(Math.min(1.0F, search / 100.0F), Lang.t("Seed-Suche · ") + Math.round(search) + "%", false);
             } else {
                return running
-                  ? new SeedCracker.ProgressView(0.0F, "Seed-Suche laeuft ...", true)
+                  ? new SeedCracker.ProgressView(0.0F, Lang.t("Seed-Suche laeuft ..."), true)
                   : new SeedCracker.ProgressView(
                      (float)(bits / wanted),
-                     "Daten · " + String.format(Locale.ROOT, "%.1f / %.0f Bits", bits, wanted) + " · " + SeedIntegrity.rejectedIncomingCount() + " verworfen",
+                     Lang.t("Daten · ") + String.format(Locale.ROOT, Lang.t("%.1f / %.0f Bits"), bits, wanted) + " · " + SeedIntegrity.rejectedIncomingCount() + Lang.t(" verworfen"),
                      false
                   );
             }
          }
       } catch (Throwable var9) {
-         return new SeedCracker.ProgressView(0.0F, "Seed-Daten werden gelesen ...", true);
+         return new SeedCracker.ProgressView(0.0F, Lang.t("Seed-Daten werden gelesen ..."), true);
       }
    }
 
@@ -142,14 +144,9 @@ public final class SeedCracker extends Module {
       int w = Math.min(250, sw - 16);
       ctx.method_25294(x, y, x + w, y + 39, -921693669);
       ctx.method_25294(x, y, x + 3, y + 39, -10099035);
-      ctx.method_51433(mc.field_1772, "SEEDCRACKER", x + 10, y + 6, -10099035, true);
+      ctx.method_51433(mc.field_1772, Lang.t("SEEDCRACKER"), x + 10, y + 6, -10099035, true);
       String label = view.label();
-
-      while (mc.field_1772.method_1727(label) > w - 20 && label.length() > 8) {
-         label = label.substring(0, label.length() - 2) + "…";
-      }
-
-      ctx.method_51433(mc.field_1772, label, x + 10, y + 18, -986377, false);
+      Draw.fit(ctx, mc.field_1772, label, x + 10, y + 18, w - 20, -986377, false);
       int bx = x + 10;
       int by = y + 31;
       int bw = w - 20;
@@ -185,8 +182,8 @@ public final class SeedCracker extends Module {
             int white = alpha << 24 | 16777215;
             ctx.method_25294(px, py, px + pw, py + ph, panel);
             ctx.method_25294(px, py, px + pw, py + 3, accent);
-            String integrityLabel = lastIntegrity == null ? "UNGEPRUEFT" : lastIntegrity.level().label();
-            ctx.method_27534(mc.field_1772, class_2561.method_43470("SEED GEFUNDEN · " + integrityLabel), sw / 2, py + 13, accent);
+            String integrityLabel = lastIntegrity == null ? Lang.t("UNGEPRUEFT") : lastIntegrity.level().label();
+            ctx.method_27534(mc.field_1772, class_2561.method_43470(Lang.t("SEED GEFUNDEN · ") + integrityLabel), sw / 2, py + 13, accent);
             ctx.method_27534(mc.field_1772, class_2561.method_43470(Long.toString(foundSeed)), sw / 2, py + 34, white);
          }
       }

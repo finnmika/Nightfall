@@ -2,6 +2,7 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
@@ -26,7 +27,7 @@ public final class CooldownHud extends HudModule {
    protected void draw(class_332 ctx) {
       if (mc.field_1724 != null) {
          class_1799[] items = new class_1799[]{class_1802.field_8634.method_7854(), class_1802.field_49098.method_7854(), class_1802.field_8233.method_7854()};
-         String[] names = new String[]{"Pearl", "Wind", "Chorus"};
+         String[] names = new String[]{Lang.t("Pearl"), "Wind", Lang.t("Chorus")};
          boolean[] enabled = new boolean[]{this.pearls.get(), this.windCharges.get(), this.chorus.get()};
          int count = 0;
 
@@ -46,7 +47,7 @@ public final class CooldownHud extends HudModule {
             if (enabled[i]) {
                float cooldown = mc.field_1724.method_7357().method_7905(items[i], 0.0F);
                int y = 4 + line * 16;
-               String status = cooldown > 0.001F ? Math.round(cooldown * 100.0F) + "%" : "Ready";
+               String status = cooldown > 0.001F ? Math.round(cooldown * 100.0F) + "%" : Lang.t("Ready");
                ctx.method_51427(items[i], 5, y - 2);
                ctx.method_51433(mc.field_1772, names[i], 25, y, Theme.TEXT, false);
                int right = this.w - 6;

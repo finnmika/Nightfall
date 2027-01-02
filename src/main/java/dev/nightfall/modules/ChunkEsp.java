@@ -10,6 +10,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.scanner.ChunkFavorites;
 import dev.nightfall.scanner.ChunkResult;
 import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.Storage;
 import dev.nightfall.util.Theme;
@@ -372,7 +373,7 @@ public final class ChunkEsp extends Module {
 
       }
 
-      String status = region.status == ChunkResult.Status.GONE ? "GONE" : "SUS";
+      String status = region.status == ChunkResult.Status.GONE ? Lang.t("GONE") : Lang.t("SUS");
       String label = (region.favorite && this.showFavorites.get() ? "★ " : "")
          + (this.showStatus.get() ? status : "")
          + (this.showCount.get() && region.count > 1 ? (this.showStatus.get() ? "  " : "") + region.count + "x" : "")

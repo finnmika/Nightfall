@@ -545,8 +545,7 @@ public final class NightfallGuiScreen extends ThemedScreen {
          this.sliderW = w - 7;
          number.setFraction((this.mx - this.sliderX) / (double)Math.max(1, this.sliderW));
       } else if (this.hit(x, y, w, h)) {
-         String range = Lang.t("Von ", "From ") + number.text(number.min) + Lang.t(" bis ", " to ") + number.text(number.max);
-         this.open(new InputScreen(this, label, range, number.display(), 12, number::setText));
+         this.type(number, label);
       } else if (this.hitRight(x, y, w, h)) {
          number.reset();
          Config.save();
@@ -566,6 +565,21 @@ public final class NightfallGuiScreen extends ThemedScreen {
          Config.save();
       }
       return h;
+   }
+
+   /** Zeigt ein Modul und oeffnet gleich das Fenster zu einer seiner Einstellungen. */
+   public void edit(Module module, Setting<?> setting) {
+      this.tab = tabOf(module);
+      this.select(module);
+      String label = Lang.label(module, setting);
+      if (setting instanceof ColorSetting color) this.open(new ColorScreen(this, label, color));
+      else if (setting instanceof NumberSetting number) this.type(number, label);
+      else this.choose(module, setting, label, true);
+   }
+
+   private void type(NumberSetting number, String label) {
+      String range = Lang.t("Von ", "From ") + number.text(number.min) + Lang.t(" bis ", " to ") + number.text(number.max);
+      this.open(new InputScreen(this, label, range, number.display(), 12, number::setText));
    }
 
    private void choose(Module module, Setting<?> setting, String label, boolean leftClick) {

@@ -7,6 +7,8 @@ import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
+import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -80,8 +82,8 @@ public final class SpotifyLyricsHud extends HudModule {
       this.stopWorker();
       this.loginAttempted = false;
       if (this.clientId.get().isBlank()) {
-         this.status = "Client ID in den Einstellungen eintragen";
-         this.notifyPlayer("SpotifyLyricsHUD: Client ID fehlt. Spotify Developer Dashboard und Redirect-URI 127.0.0.1:8888/callback einrichten.");
+         this.status = Lang.t("Client ID in den Einstellungen eintragen");
+         this.notifyPlayer(Lang.t("SpotifyLyricsHUD: Client ID fehlt. Spotify Developer Dashboard und Redirect-URI 127.0.0.1:8888/callback einrichten."));
       } else {
          this.startWorker();
          this.beginLogin();
@@ -96,7 +98,7 @@ public final class SpotifyLyricsHud extends HudModule {
       this.track = null;
       this.lyrics = List.of();
       this.lyricTrackKey = "";
-      this.status = "Spotify getrennt";
+      this.status = Lang.t("Spotify getrennt");
    }
 
    @Override
@@ -138,7 +140,7 @@ public final class SpotifyLyricsHud extends HudModule {
       if (!this.loginInProgress) {
          this.loginAttempted = true;
          this.loginInProgress = true;
-         this.status = "Spotify-Anmeldung wird geoeffnet";
+         this.status = Lang.t("Spotify-Anmeldung wird geoeffnet");
 
          try {
             byte[] random = new byte[32];
@@ -157,7 +159,7 @@ public final class SpotifyLyricsHud extends HudModule {
                   String returnedState = params.getOrDefault("state", "");
                   String code = params.get("code");
                   if (this.oauthState.equals(returnedState) && code != null) {
-                     byte[] body = "Spotify verbunden! Du kannst zu Minecraft zurueckkehren.".getBytes(StandardCharsets.UTF_8);
+                     byte[] body = Lang.t("Spotify verbunden! Du kannst zu Minecraft zurueckkehren.").getBytes(StandardCharsets.UTF_8);
                      exchange.sendResponseHeaders(200, body.length);
                      exchange.getResponseBody().write(body);
                      exchange.close();
@@ -166,13 +168,13 @@ public final class SpotifyLyricsHud extends HudModule {
                      return;
                   }
 
-                  byte[] body = "Spotify-Verbindung fehlgeschlagen. Du kannst dieses Fenster schliessen.".getBytes(StandardCharsets.UTF_8);
+                  byte[] body = Lang.t("Spotify-Verbindung fehlgeschlagen. Du kannst dieses Fenster schliessen.").getBytes(StandardCharsets.UTF_8);
                   exchange.sendResponseHeaders(400, body.length);
                   exchange.getResponseBody().write(body);
-                  this.status = "Spotify-Anmeldung fehlgeschlagen (ungueltige Rueckgabe)";
+                  this.status = Lang.t("Spotify-Anmeldung fehlgeschlagen (ungueltige Rueckgabe)");
                   this.loginInProgress = false;
                } catch (Throwable var10) {
-                  this.status = "Spotify-Anmeldung fehlgeschlagen";
+                  this.status = Lang.t("Spotify-Anmeldung fehlgeschlagen");
                   this.loginInProgress = false;
                } finally {
                   if (!responseClosed) {
@@ -200,10 +202,10 @@ public final class SpotifyLyricsHud extends HudModule {
                + enc(this.oauthState);
             openBrowser(url);
          } catch (Exception var4) {
-            this.status = "Login fehlgeschlagen: Port 8888/Browser pruefen";
+            this.status = Lang.t("Login fehlgeschlagen: Port 8888/Browser pruefen");
             this.loginInProgress = false;
             this.closeCallbackServer();
-            this.notifyPlayer("Spotify Login fehlgeschlagen. Ist Port 8888 frei und die Redirect-URI korrekt?");
+            this.notifyPlayer(Lang.t("Spotify Login fehlgeschlagen. Ist Port 8888 frei und die Redirect-URI korrekt?"));
          }
       }
    }
@@ -262,20 +264,20 @@ public final class SpotifyLyricsHud extends HudModule {
          HttpResponse<String> response = HTTP.send(req, BodyHandlers.ofString());
          JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
          if (response.statusCode() < 200 || response.statusCode() >= 300 || !json.has("access_token")) {
-            this.status = "Token abgelehnt - Client ID/Redirect pruefen";
+            this.status = Lang.t("Token abgelehnt - Client ID/Redirect pruefen");
             this.loginInProgress = false;
-            this.notifyPlayer("Spotify konnte nicht verbunden werden. Client ID und Redirect-URI kontrollieren.");
+            this.notifyPlayer(Lang.t("Spotify konnte nicht verbunden werden. Client ID und Redirect-URI kontrollieren."));
             return;
          }
 
          this.accessToken = json.get("access_token").getAsString();
          this.refreshToken = json.has("refresh_token") ? json.get("refresh_token").getAsString() : null;
-         this.status = "Spotify verbunden";
+         this.status = Lang.t("Spotify verbunden");
          this.loginInProgress = false;
-         this.notifyPlayer("Spotify verbunden! Spiele einen Song ab.");
+         this.notifyPlayer(Lang.t("Spotify verbunden! Spiele einen Song ab."));
          this.pollSafely();
       } catch (Exception var6) {
-         this.status = "Spotify-Verbindung fehlgeschlagen";
+         this.status = Lang.t("Spotify-Verbindung fehlgeschlagen");
          this.loginInProgress = false;
       }
    }
@@ -297,30 +299,30 @@ public final class SpotifyLyricsHud extends HudModule {
             if (this.refreshLogin()) return;
             this.accessToken = null;
             this.refreshToken = null;
-            this.status = "Spotify-Login abgelaufen · Modul aus/an";
+            this.status = Lang.t("Spotify-Login abgelaufen · Modul aus/an");
             return;
          }
 
          if (response.statusCode() == 204 || response.body().isBlank()) {
             this.track = null;
-            this.status = "Spotify verbunden · nichts wird abgespielt";
+            this.status = Lang.t("Spotify verbunden · nichts wird abgespielt");
             return;
          }
 
          if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            this.status = "Spotify API: HTTP " + response.statusCode();
+            this.status = Lang.t("Spotify API: HTTP ") + response.statusCode();
             return;
          }
 
          JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
          if (!root.has("item") || root.get("item").isJsonNull()) {
             this.track = null;
-            this.status = "Spotify verbunden · kein Titel";
+            this.status = Lang.t("Spotify verbunden · kein Titel");
             return;
          }
 
          JsonObject item = root.getAsJsonObject("item");
-         String title = str(item, "name", "Unbekannter Titel");
+         String title = str(item, "name", Lang.t("Unbekannter Titel"));
          String album = item.has("album") ? str(item.getAsJsonObject("album"), "name", "") : "";
          StringBuilder artist = new StringBuilder();
          if (item.has("artists") && item.get("artists").isJsonArray()) {
@@ -341,12 +343,12 @@ public final class SpotifyLyricsHud extends HudModule {
          this.track = next;
          this.positionAtReceipt = progress;
          this.trackReceivedAt = System.currentTimeMillis();
-         this.status = playing ? "NOW PLAYING" : "PAUSED";
+         this.status = playing ? Lang.t("NOW PLAYING") : Lang.t("PAUSED");
          if (this.showLyrics.get() && !key.equals(this.lyricTrackKey) && !this.lyricsLoading) {
             this.fetchLyrics(next, key);
          }
       } catch (Exception var15) {
-         this.status = "Spotify-Verbindung pruefen";
+         this.status = Lang.t("Spotify-Verbindung pruefen");
       }
    }
 
@@ -468,15 +470,12 @@ public final class SpotifyLyricsHud extends HudModule {
          ctx.method_25294(0, 2, 3, this.h, -15301315);
          ctx.method_25294(8, 7, 31, 29, -15258846);
          ctx.method_51433(mc.field_1772, "♫", 14, 12, -14756000, true);
-         ctx.method_51433(mc.field_1772, "NIGHTFALL  /  SPOTIFY", 37, 9, -14756000, true);
-         String state = hasTrack ? (current.playing() ? "● LIVE" : "Ⅱ PAUSED") : this.status;
-         String stateText = trim(state, 22);
-         ctx.method_51433(
-            mc.field_1772, stateText, this.w - 9 - mc.field_1772.method_1727(stateText), 10, hasTrack && current.playing() ? -7602240 : Theme.TEXT_DIM, false
-         );
+         ctx.method_51433(mc.field_1772, Lang.t("NIGHTFALL  /  SPOTIFY"), 37, 9, -14756000, true);
+         String state = hasTrack ? (current.playing() ? Lang.t("● LIVE") : Lang.t("Ⅱ PAUSED")) : "";
+         ctx.method_51433(mc.field_1772, state, this.w - 9 - mc.field_1772.method_1727(state), 10, hasTrack && current.playing() ? -7602240 : Theme.TEXT_DIM, false);
          if (hasTrack) {
-            ctx.method_51433(mc.field_1772, trim(current.title(), 34), 10, 32, Theme.TEXT, true);
-            ctx.method_51433(mc.field_1772, trim(current.artist(), 38), 10, 45, -4932664, false);
+            Draw.fit(ctx, mc.field_1772, current.title(), 10, 32, this.w - 20, Theme.TEXT, true);
+            Draw.fit(ctx, mc.field_1772, current.artist(), 10, 45, this.w - 20, -4932664, false);
             long duration = Math.max(1L, current.durationMs());
             int barX = 10;
             int barY = 62;
@@ -491,8 +490,8 @@ public final class SpotifyLyricsHud extends HudModule {
             String times = fmt(progress) + "  /  " + fmt(duration);
             ctx.method_51433(mc.field_1772, times, 10, 69, -7169110, false);
          } else {
-            ctx.method_51433(mc.field_1772, trim(this.status, 34), 10, 34, Theme.TEXT, false);
-            ctx.method_51433(mc.field_1772, "Setze deine Spotify Client ID in den Einstellungen", 10, 49, -7169110, false);
+            Draw.fit(ctx, mc.field_1772, Lang.t(this.status), 10, 34, this.w - 20, Theme.TEXT, false);
+            Draw.fit(ctx, mc.field_1772, Lang.t("Setze deine Spotify Client ID in den Einstellungen"), 10, 49, this.w - 20, -7169110, false);
          }
 
          int contentY = 82;
@@ -522,20 +521,20 @@ public final class SpotifyLyricsHud extends HudModule {
             ctx.method_25294(8, lyricY, 10, lyricY + lyricHeight, -14756000);
             if (hasTrack && !lines.isEmpty()) {
                String prev = lyricIndex > 0 ? lines.get(lyricIndex - 1).text() : "";
-               String line = lyricIndex >= 0 ? lines.get(lyricIndex).text() : "♪  …  ♪";
+               String line = lyricIndex >= 0 ? lines.get(lyricIndex).text() : "♪   ♪   ♪";
                String next = lyricIndex + 1 < lines.size() ? lines.get(lyricIndex + 1).text() : "";
                if (!prev.isBlank()) {
-                  ctx.method_51433(mc.field_1772, trim(prev, 38), 14, lyricY + 3, -8418920, false);
+                  Draw.fit(ctx, mc.field_1772, prev, 14, lyricY + 3, this.w - 28, -8418920, false);
                }
 
                int pulseColor = -14756000;
-               ctx.method_51433(mc.field_1772, trim(line, 38), 14, lyricY + (this.showNextLine.get() ? 15 : 9), pulseColor, true);
+               Draw.fit(ctx, mc.field_1772, line, 14, lyricY + (this.showNextLine.get() ? 15 : 9), this.w - 28, pulseColor, true);
                if (this.showNextLine.get() && !next.isBlank()) {
-                  ctx.method_51433(mc.field_1772, trim(next, 38), 14, lyricY + 29, -6642767, false);
+                  Draw.fit(ctx, mc.field_1772, next, 14, lyricY + 29, this.w - 28, -6642767, false);
                }
             } else {
-               String msg = this.lyricsLoading ? "Liedtext wird geladen..." : "Keine synchronisierten Lyrics gefunden";
-               ctx.method_51433(mc.field_1772, trim(msg, 36), 14, lyricY + 10, -7169110, false);
+               String msg = this.lyricsLoading ? Lang.t("Liedtext wird geladen...") : Lang.t("Keine synchronisierten Lyrics gefunden");
+               Draw.fit(ctx, mc.field_1772, msg, 14, lyricY + 10, this.w - 28, -7169110, false);
             }
          }
       }
@@ -631,10 +630,6 @@ public final class SpotifyLyricsHud extends HudModule {
    private static String fmt(long ms) {
       long s = Math.max(0L, ms / 1000L);
       return String.format("%d:%02d", s / 60L, s % 60L);
-   }
-
-   private static String trim(String s, int max) {
-      return s == null ? "" : (s.length() <= max ? s : s.substring(0, Math.max(1, max - 1)) + "…");
    }
 
    private record LyricLine(long timeMs, String text) {

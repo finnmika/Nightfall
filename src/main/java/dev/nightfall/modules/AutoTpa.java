@@ -7,6 +7,7 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ListSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -145,7 +146,7 @@ public final class AutoTpa extends Module {
                mc.field_1724.field_3944.method_45730(named ? "tpaccept " + item.name : "tpaccept");
                if (this.info.get()) {
                   mc.field_1724
-                     .method_7353(class_2561.method_43470("[Nightfall] TPA" + (item.here ? "Here" : "") + " von " + item.name + " angenommen"), false);
+                     .method_7353(class_2561.method_43470(Lang.t("[Nightfall] TPA") + (item.here ? "Here" : "") + Lang.t(" von ") + item.name + Lang.t(" angenommen")), false);
                }
             }
          }

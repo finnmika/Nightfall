@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_332;
 
@@ -17,7 +18,7 @@ public class Watermark extends HudModule {
 
    @Override
    protected void draw(class_332 ctx) {
-      String playerName = mc.field_1724 != null ? mc.field_1724.method_7334().name() : "Nicht verbunden";
+      String playerName = mc.field_1724 != null ? mc.field_1724.method_7334().name() : Lang.t("Nicht verbunden");
       this.w = mc.field_1772.method_1727(playerName) + 10;
       this.h = 12;
       ctx.method_25294(0, 0, this.w, this.h, Theme.HUD_PANEL);

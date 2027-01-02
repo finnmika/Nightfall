@@ -2,6 +2,7 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_332;
 
@@ -29,8 +30,8 @@ public class DebugHud extends HudModule {
       long average = ModuleManager.combatTickAverageMicros(moduleName);
       long max = ModuleManager.combatTickMaxMicros(moduleName);
       return average == 0L && max == 0L
-         ? moduleName + ": noch keine Messung"
-         : moduleName + ": Ø " + average + " / max " + max + " µs";
+         ? moduleName + Lang.t(": noch keine Messung")
+         : moduleName + ": Ø " + average + Lang.t(" / max ") + max + " µs";
    }
 
    @Override
@@ -38,12 +39,12 @@ public class DebugHud extends HudModule {
       BaseFinder bf = ModuleManager.get(BaseFinder.class);
       String[] lines = new String[]{
          "FPS " + mc.method_47599(),
-         "Scanner: " + (bf.isEnabled() ? "an" : "aus") + "  " + String.format("%.2f ms/Tick", bf.lastScanMs()),
-         "Chunks/Tick " + bf.lastScanned() + "  Queue " + bf.queueSize(),
-         "Ergebnisse " + bf.resultCount() + "  Markiert " + bf.marks().size(),
-         "ESP-Objekte (Frame) " + EspBase.drawn,
-         "Modul-Fehler " + ModuleManager.errorCount,
-         "Combat-Tick-Profil (Ø/Max µs)",
+         Lang.t("Scanner: ") + (bf.isEnabled() ? Lang.t("an", "on") : Lang.t("aus", "off")) + "  " + String.format(Lang.t("%.2f ms/Tick"), bf.lastScanMs()),
+         Lang.t("Chunks/Tick ") + bf.lastScanned() + Lang.t("  Queue ") + bf.queueSize(),
+         Lang.t("Ergebnisse ") + bf.resultCount() + Lang.t("  Markiert ") + bf.marks().size(),
+         Lang.t("ESP-Objekte (Frame) ") + EspBase.drawn,
+         Lang.t("Modul-Fehler ") + ModuleManager.errorCount,
+         Lang.t("Combat-Tick-Profil (Ø/Max µs)"),
          profileLine("Auto Shield"),
          profileLine("Shield Breaker"),
          profileLine("Auto PvP"),

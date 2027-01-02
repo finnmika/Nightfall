@@ -5,6 +5,7 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.Draw;
@@ -127,9 +128,9 @@ public final class PlayerEsp extends EntityScanEsp {
       double x = (b.field_1323 + b.field_1320) * 0.5, z = (b.field_1321 + b.field_1324) * 0.5;
       if (!Projection.project(x, b.field_1325 + 0.65, z, this.point)) return;
       float health = who.method_6032(), absorb = who.method_6067(), most = Math.max(1.0F, who.method_6063());
-      String name = who.method_5477().getString(), life = String.format(java.util.Locale.ROOT, "%.0f", health) + (absorb > 0.0F ? "+" + Math.round(absorb) : "") + " HP";
+      String name = who.method_5477().getString(), life = String.format(java.util.Locale.ROOT, "%.0f", health) + (absorb > 0.0F ? "+" + Math.round(absorb) : "") + Lang.t(" HP");
       StringBuilder more = new StringBuilder();
-      if (who.method_6096() > 0) more.append(who.method_6096()).append(" Rüstung  ");
+      if (who.method_6096() > 0) more.append(who.method_6096()).append(Lang.t(" Rüstung  "));
       if (mc.method_1562() != null) {
          net.minecraft.class_640 entry = mc.method_1562().method_2871(who.method_5667());
          if (entry != null) more.append(entry.method_2959()).append(" ms  ");

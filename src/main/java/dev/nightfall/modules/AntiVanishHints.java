@@ -5,6 +5,7 @@ import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -61,16 +62,16 @@ public final class AntiVanishHints extends HudModule {
       List<StaffHudPanel.Row> rows = new ArrayList<>();
       String empty = null;
       if (!hasWorld && !preview) {
-         empty = "Keine Welt geladen";
+         empty = Lang.t("Keine Welt geladen");
       } else if (names.isEmpty()) {
          if (preview) {
-            rows.add(new StaffHudPanel.Row("Beispiel_Admin", "WELT · TAB", 0xFF4ADE80));
-            rows.add(new StaffHudPanel.Row("ModMaus", "TAB/NETZ", 0xFFFBBF24));
+            rows.add(new StaffHudPanel.Row(Lang.t("Beispiel_Admin"), Lang.t("WELT · TAB"), 0xFF4ADE80));
+            rows.add(new StaffHudPanel.Row(Lang.t("ModMaus"), Lang.t("TAB/NETZ"), 0xFFFBBF24));
          } else {
-            empty = "Keine Namen eingetragen";
+            empty = Lang.t("Keine Namen eingetragen");
          }
       } else if (hints.isEmpty()) {
-         empty = "Keine sichtbaren Hinweise";
+         empty = Lang.t("Keine sichtbaren Hinweise");
       } else {
          int limit = this.maxRows.getInt();
          for (String name : hints) {
@@ -78,22 +79,22 @@ public final class AntiVanishHints extends HudModule {
             rows.add(StaffHudPanel.fromPresence(name));
          }
          if (hints.size() > limit) {
-            rows.add(new StaffHudPanel.Row("+" + (hints.size() - limit) + " weitere", "MEHR", COLOR_UNKNOWN));
+            rows.add(new StaffHudPanel.Row("+" + (hints.size() - limit) + Lang.t(" weitere"), Lang.t("MEHR"), COLOR_UNKNOWN));
          }
       }
 
-      String badge = preview && names.isEmpty() ? "VORSCHAU" : hints.size() + " Hinweise";
-      String subtitle = this.showSubtitle.get() ? "Nur clientseitig sichtbare Datenquellen" : null;
+      String badge = preview && names.isEmpty() ? Lang.t("VORSCHAU") : hints.size() + Lang.t(" Hinweise");
+      String subtitle = this.showSubtitle.get() ? Lang.t("Nur clientseitig sichtbare Datenquellen") : null;
       int[] size = StaffHudPanel.render(
          ctx,
-         "ANTIVANISH · HINWEISE",
+         Lang.t("ANTIVANISH · HINWEISE"),
          badge,
          hints.isEmpty() ? COLOR_UNKNOWN : 0xFFFBBF24,
          subtitle,
          rows,
          empty,
-         "TAB/NETZ ist kein Unterservernachweis",
-         "Abwesenheit ist kein Vanish-Beweis",
+         Lang.t("TAB/NETZ ist kein Unterservernachweis"),
+         Lang.t("Abwesenheit ist kein Vanish-Beweis"),
          this.compactMode.get(),
          this.showLegend.get(),
          this.scale()

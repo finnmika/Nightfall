@@ -9,6 +9,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.BlockScanner;
 import dev.nightfall.util.Draw;
 import dev.nightfall.util.Esp2DRenderer;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -116,7 +117,7 @@ public final class AncientDepri extends Module {
          if (this.tracer.get()) EspBase.drawHeightAwareTracer(ctx, x, y, z, line, 1, false, Projection.height() / 2.0F);
          if (this.label.get() && Projection.project(x, vein.bounds.field_1325 + 0.35, z, this.point)) {
             double dx = x - Projection.eyeX(), dy = y - Projection.eyeY(), dz = z - Projection.eyeZ();
-            Draw.centeredText(ctx, mc.field_1772, vein.blocks.size() + "x Debris · " + Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + " m",
+            Draw.centeredText(ctx, mc.field_1772, vein.blocks.size() + Lang.t("x Debris · ") + Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + " m",
                (float)this.point[0], (float)this.point[1] - 8.0F, line);
          }
       }

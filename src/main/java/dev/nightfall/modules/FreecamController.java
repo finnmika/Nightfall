@@ -3,6 +3,7 @@ package dev.nightfall.modules;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import net.minecraft.class_1299;
 import net.minecraft.class_1531;
 import net.minecraft.class_243;
@@ -279,8 +280,8 @@ public final class FreecamController extends Module {
    public void renderHud(class_332 context) {
       if (!isEnabled() || !hud.get() || !active || mc.field_1724 == null) return;
 
-      String title = "FREECAM";
-      String info = String.format("X %.1f   Y %.1f   Z %.1f   |   Tempo %.2f", camX, camY, camZ, speed.get());
+      String title = Lang.t("FREECAM");
+      String info = String.format(Lang.t("X %.1f   Y %.1f   Z %.1f   |   Tempo %.2f"), camX, camY, camZ, speed.get());
 
       int width = Math.max(mc.field_1772.method_1727(title), mc.field_1772.method_1727(info)) + 24;
       int center = context.method_51421() / 2;

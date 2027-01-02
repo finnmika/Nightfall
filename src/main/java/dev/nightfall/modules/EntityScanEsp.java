@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.class_12249;
@@ -115,8 +116,8 @@ public abstract class EntityScanEsp extends EspBase {
             String entityName = this.nameOf(entity);
             if (entity instanceof class_1684 pearl) {
                class_1297 owner = pearl.method_24921();
-               String ownerName = owner == null ? "Unbekannt" : this.nameOf(owner);
-               entityName = "Ender Pearl · " + ownerName;
+               String ownerName = owner == null ? Lang.t("Unbekannt") : this.nameOf(owner);
+               entityName = Lang.t("Ender Pearl · ") + ownerName;
             }
             String entityLabel = this.label(entityName, Math.sqrt(target.distanceSquared()));
             this.drawTarget(ctx, target.box(), entityLabel, this.colorForEntity(entity));

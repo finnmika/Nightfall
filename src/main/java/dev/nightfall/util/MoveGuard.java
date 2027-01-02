@@ -46,6 +46,6 @@ public final class MoveGuard {
          module.setEnabled(false);
          names.append(names.isEmpty() ? "" : ", ").append(module.getName());
       }
-      if (!names.isEmpty()) NotificationCenter.push("Bewegung", "Der Server setzt dich zurück, ausgeschaltet: " + names);
+      if (!names.isEmpty()) NotificationCenter.push(Lang.t("Bewegung"), Lang.t("Der Server setzt dich zurück, ausgeschaltet: ") + names);
    }
 }

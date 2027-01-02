@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -53,7 +54,7 @@ public final class TextHuds {
             class_4184 camera = mc.field_1773.method_19418();
             float yaw = camera != null && camera.method_19332() ? camera.method_19330() : mc.field_1724.method_36454();
             int i = Math.floorMod(Math.round(yaw / 45.0F), DIRECTIONS.length);
-            return DIRECTIONS[i] + String.format("  %.0f", (yaw % 360.0F + 360.0F) % 360.0F);
+            return Lang.t(DIRECTIONS[i]) + String.format("  %.0f", (yaw % 360.0F + 360.0F) % 360.0F);
          }
       }
    }
@@ -104,9 +105,9 @@ public final class TextHuds {
       String text() {
          if (mc.field_1724 != null && mc.method_1562() != null) {
             class_640 e = mc.method_1562().method_2871(mc.field_1724.method_5667());
-            return e == null ? "Ping -" : e.method_2959() + " ms";
+            return e == null ? Lang.t("Ping -") : e.method_2959() + " ms";
          } else {
-            return "Ping -";
+            return Lang.t("Ping -");
          }
       }
    }

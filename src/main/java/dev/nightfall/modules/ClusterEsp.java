@@ -10,6 +10,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.BlockScanner;
 import dev.nightfall.util.Draw;
 import dev.nightfall.util.EspShape;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.WorldFx;
 import java.util.ArrayDeque;
@@ -127,7 +128,7 @@ public final class ClusterEsp extends Module {
       double x = (b.field_1323 + b.field_1320) * 0.5, z = (b.field_1321 + b.field_1324) * 0.5;
       if (!Projection.project(x, b.field_1325 + 0.6, z, this.point)) return;
       double distance = Math.sqrt(Math.pow(x - Projection.eyeX(), 2) + Math.pow(b.field_1325 - Projection.eyeY(), 2) + Math.pow(z - Projection.eyeZ(), 2));
-      String count = geode.grown() + " von " + geode.all() + " ausgewachsen", note = geode.longLoaded() ? "war lange geladen" : "", far = Math.round(distance) + " m";
+      String count = geode.grown() + Lang.t(" von ") + geode.all() + Lang.t(" ausgewachsen"), note = geode.longLoaded() ? Lang.t("war lange geladen") : "", far = Math.round(distance) + " m";
       int width = 18 + mc.field_1772.method_1727(count) + 6 + (note.isEmpty() ? 0 : mc.field_1772.method_1727(note) + 6) + mc.field_1772.method_1727(far) + 4;
       int accent = (geode.longLoaded() ? this.loadedColor.rgb() : this.color.rgb()) & 0xFFFFFF;
       float scale = (float)Math.max(0.6, Math.min(1.0, 1.1 - distance / 150.0));
@@ -173,7 +174,7 @@ public final class ClusterEsp extends Module {
    /** Fuer den Spieltest. */
    public String info() {
       StringBuilder text = new StringBuilder();
-      for (Geode g : this.geodes) text.append(g.grown()).append(" von ").append(g.all()).append(g.longLoaded() ? " lange geladen; " : "; ");
-      return this.geodes.size() + " Geoden: " + text;
+      for (Geode g : this.geodes) text.append(g.grown()).append(Lang.t(" von ")).append(g.all()).append(g.longLoaded() ? Lang.t(" lange geladen; ") : "; ");
+      return this.geodes.size() + Lang.t(" Geoden: ") + text;
    }
 }

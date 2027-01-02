@@ -16,6 +16,7 @@ import dev.nightfall.util.Aim;
 import dev.nightfall.util.CombatUtil;
 import dev.nightfall.util.InvUtil;
 import dev.nightfall.util.Keys;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import dev.nightfall.util.PathFinder;
 import dev.nightfall.util.Theme;
@@ -212,7 +213,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       if (me == null || mc.field_1687 == null || mc.field_1755 != null || anyRunning() || !this.allowed(living, how == Start.BOT)) return false;
       int crystals = count(class_1802.field_8301);
       if (crystals < 1) {
-         if (how == Start.KEY || how == Start.HIT && !this.warned) NotificationCenter.push(this.getName(), "Du hast keine End-Kristalle dabei");
+         if (how == Start.KEY || how == Start.HIT && !this.warned) NotificationCenter.push(this.getName(), Lang.t("Du hast keine End-Kristalle dabei"));
          this.warned = true;
          return false;
       }
@@ -266,7 +267,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private void stop(String message) {
       if (this.target != null && mc.field_1724 != null) {
          if (this.previousSlot >= 0) InvUtil.press(this.previousSlot);
-         this.summary = (message == null ? "abgebrochen" : message) + ", " + this.brain.pops() + " Pops, " + this.ticks + " Ticks: " + this.brain.log();
+         this.summary = (message == null ? "abgebrochen" : message) + ", " + this.brain.pops() + Lang.t(" Pops, ") + this.ticks + Lang.t(" Ticks: ") + this.brain.log();
          if (message != null) NotificationCenter.push(this.getName(), message);
       }
       this.walker.release();
@@ -328,16 +329,16 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          return;
       }
       if (!this.target.method_5805() || this.target.method_31481()) {
-         this.stop(this.brain.pops() > 0 ? "Gegner besiegt, " + this.brain.pops() + " Totems geknackt" : "Gegner besiegt");
+         this.stop(this.brain.pops() > 0 ? Lang.t("Gegner besiegt, ") + this.brain.pops() + Lang.t(" Totems geknackt") : Lang.t("Gegner besiegt"));
          return;
       }
       double far = me.method_5739(this.target);
       if (far > Math.max(14.0, this.range.get() * 1.3)) {
-         this.stop("Gegner ist zu weit weg");
+         this.stop(Lang.t("Gegner ist zu weit weg"));
          return;
       }
       if (this.started < 0 && this.ticks > this.patience.get() * 20.0) {
-         this.stop("Kein guter Moment gekommen");
+         this.stop(Lang.t("Kein guter Moment gekommen"));
          return;
       }
       if (far >= 9.0) {
@@ -354,7 +355,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.lastPlan = plan;
       if (this.started < 0 && (this.brain.hits() > 0 || this.brain.ignitions() > 0)) this.started = this.ticks;
       if (!running) {
-         this.stop(this.brain.pops() + " Totems geknackt");
+         this.stop(this.brain.pops() + Lang.t(" Totems geknackt"));
          return;
       }
       if (this.walk.get()) {
@@ -362,9 +363,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {
-         this.stop(this.brain.pops() > 0 ? this.brain.pops() + " Totems geknackt, dann war er außer Reichweite" : "Abgebrochen, keine gute Stelle mehr");
+         this.stop(this.brain.pops() > 0 ? this.brain.pops() + Lang.t(" Totems geknackt, dann war er außer Reichweite") : Lang.t("Abgebrochen, keine gute Stelle mehr"));
       } else if (count(class_1802.field_8301) == 0 && view.crystals.isEmpty() && this.brain.idle() > 10) {
-         this.stop("Keine End-Kristalle mehr");
+         this.stop(Lang.t("Keine End-Kristalle mehr"));
       }
    }
 
@@ -372,12 +373,12 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    public void startByKey() {
       // Noch einmal druecken bricht ab.
       if (this.target != null) {
-         this.stop("Abgebrochen");
+         this.stop(Lang.t("Abgebrochen"));
          return;
       }
       if (anyRunning()) return;
       class_1309 found = this.choose();
-      if (found == null) NotificationCenter.push(this.getName(), this.pick.is("Nächster Gegner") ? "Niemand in der Nähe" : "Schau den Gegner an");
+      if (found == null) NotificationCenter.push(this.getName(), this.pick.is("Nächster Gegner") ? Lang.t("Niemand in der Nähe") : Lang.t("Schau den Gegner an"));
       else this.start(found, Start.KEY);
    }
 
@@ -638,7 +639,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    public boolean strike(boolean sprint) {
       class_746 me = mc.field_1724;
       boolean ground = this.target.method_24828(), running = me.method_5624();
-      String held = InvUtil.hotbarStack(InvUtil.selected()).method_7909() + ", Aufladung " + Math.round(me.method_7261(0.5F) * 100.0F) + " %";
+      String held = InvUtil.hotbarStack(InvUtil.selected()).method_7909() + Lang.t(", Aufladung ") + Math.round(me.method_7261(0.5F) * 100.0F) + " %";
       if (!sprint && running) {
          // Ohne Sprint fliegt er genauso hoch, aber nicht so weit weg.
          me.field_3944.method_52787(new class_2848(me, class_2848.class_2849.field_12985));
@@ -702,15 +703,15 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
 
    private String phase() {
       double far = mc.field_1724.method_5739(this.target);
-      if (far >= 9.0) return String.format(Locale.ROOT, "läuft hin, noch %.0f Blöcke", far);
+      if (far >= 9.0) return String.format(Locale.ROOT, Lang.t("läuft hin, noch %.0f Blöcke"), far);
       String plan = this.lastPlan;
-      if (plan.equals("-")) return far > 4.5 ? "läuft hin" : "wartet auf den richtigen Moment";
+      if (plan.equals("-")) return far > 4.5 ? Lang.t("läuft hin") : Lang.t("wartet auf den richtigen Moment");
       String first = plan.substring(0, Math.max(0, plan.indexOf(' ') < 0 ? plan.length() : plan.indexOf(' '))).replace(",", "");
       return switch (first) {
-         case "Schlag" -> this.target.method_24828() ? "schlägt ihn hoch" : "trifft ihn in der Luft";
-         case "Obsidian" -> "setzt Obsidian";
-         case "Kristall" -> "setzt den Kristall";
-         default -> "zündet gleich";
+         case "Schlag" -> this.target.method_24828() ? Lang.t("schlägt ihn hoch") : Lang.t("trifft ihn in der Luft");
+         case "Obsidian" -> Lang.t("setzt Obsidian");
+         case "Kristall" -> Lang.t("setzt den Kristall");
+         default -> Lang.t("zündet gleich");
       };
    }
 

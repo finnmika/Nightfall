@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
 import dev.nightfall.scanner.ChunkResult;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import dev.nightfall.util.Storage;
 import java.util.Locale;
@@ -91,7 +92,7 @@ public final class AutoRtp extends Module {
    public void onTick() {
       if (mc.field_1724 == null || mc.field_1687 == null || mc.field_1724.field_3944 == null) return;
       if (this.donutOnly.get() && !Storage.server().toLowerCase(Locale.ROOT).contains("donutsmp")) {
-         this.stop("Nicht auf DonutSMP, gestoppt");
+         this.stop(Lang.t("Nicht auf DonutSMP, gestoppt"));
          return;
       }
 
@@ -104,26 +105,26 @@ public final class AutoRtp extends Module {
             if (this.useTarget.get() && this.inWantedWorld()) {
                double distance = this.distanceToTarget();
                this.best = Math.min(this.best, distance);
-               NotificationCenter.push("Auto RTP", "Versuch " + this.tries + ": noch " + Math.round(distance) + " Blöcke, bester " + Math.round(this.best));
+               NotificationCenter.push("Auto RTP", Lang.t("Versuch ") + this.tries + Lang.t(": noch ") + Math.round(distance) + Lang.t(" Blöcke, bester ") + Math.round(this.best));
             }
          } else if (++this.waitTicks >= 1200) {
             // Kein Teleport: vielleicht war der Befehl noch gesperrt. Nach der Pause neu versuchen.
             this.waiting = false;
             this.cooldownTicks = this.interval.getInt() * 20;
-            NotificationCenter.push("Auto RTP", "Kein Teleport nach 60 Sekunden, neuer Versuch");
+            NotificationCenter.push("Auto RTP", Lang.t("Kein Teleport nach 60 Sekunden, neuer Versuch"));
          }
          return;
       }
 
       if (this.useTarget.get() && this.inWantedWorld() && this.distanceToTarget() <= this.targetRadius.get()) {
-         this.stop("Angekommen: " + Math.round(this.distanceToTarget()) + " Blöcke vom Ziel");
+         this.stop(Lang.t("Angekommen: ") + Math.round(this.distanceToTarget()) + Lang.t(" Blöcke vom Ziel"));
          return;
       }
       if (this.stopOnPlayer.get()) {
          double limit = this.playerRadius.get() * this.playerRadius.get();
          for (class_1657 player : mc.field_1687.method_18456()) {
             if (player != mc.field_1724 && player.method_5858(mc.field_1724) <= limit) {
-               this.stop("Spieler in der Nähe: " + player.method_5477().getString());
+               this.stop(Lang.t("Spieler in der Nähe: ") + player.method_5477().getString());
                return;
             }
          }
@@ -131,13 +132,13 @@ public final class AutoRtp extends Module {
       if (this.stopOnSus.get()) {
          BaseFinder finder = ModuleManager.get(BaseFinder.class);
          if (!finder.isEnabled()) {
-            NotificationCenter.push("Auto RTP", "BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden");
+            NotificationCenter.push("Auto RTP", Lang.t("BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden"));
             finder.setEnabled(true);
          }
          int cx = mc.field_1724.method_31477() >> 4, cz = mc.field_1724.method_31479() >> 4;
          for (ChunkResult result : finder.results()) {
             if (result.status == ChunkResult.Status.SUS && Math.abs(result.cx - cx) <= 2 && Math.abs(result.cz - cz) <= 2) {
-               this.stop("SUS-Chunk gefunden (" + result.cx + ", " + result.cz + ")");
+               this.stop(Lang.t("SUS-Chunk gefunden (") + result.cx + ", " + result.cz + ")");
                return;
             }
          }
@@ -148,7 +149,7 @@ public final class AutoRtp extends Module {
       }
       if (mc.field_1755 != null) return;
       if (this.maxTries.getInt() > 0 && this.tries >= this.maxTries.getInt()) {
-         this.stop("Nach " + this.tries + " Versuchen gestoppt");
+         this.stop(Lang.t("Nach ") + this.tries + Lang.t(" Versuchen gestoppt"));
          return;
       }
 

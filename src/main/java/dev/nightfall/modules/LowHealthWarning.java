@@ -3,6 +3,7 @@ package dev.nightfall.modules;
 import dev.nightfall.gui.HudEditorScreen;
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import net.minecraft.class_332;
 
@@ -32,7 +33,7 @@ public final class LowHealthWarning extends HudModule {
       } else {
          boolean low = mc.field_1724.method_6032() <= this.threshold.get() * 2.0;
          if (low && !this.wasLow) {
-            NotificationCenter.push("Wenig Leben", String.format("Noch %.1f Herzen", mc.field_1724.method_6032() / 2.0F), 4500L, -41620);
+            NotificationCenter.push(Lang.t("Wenig Leben"), String.format(Lang.t("Noch %.1f Herzen"), mc.field_1724.method_6032() / 2.0F), 4500L, -41620);
          }
 
          if (!low && mc.field_1724.method_6032() > (this.threshold.get() + 1.0) * 2.0) {
@@ -48,8 +49,8 @@ public final class LowHealthWarning extends HudModule {
       boolean preview = mc.field_1755 instanceof HudEditorScreen;
       if (mc.field_1724 != null && (!(mc.field_1724.method_6032() > this.threshold.get() * 2.0) || preview)) {
          String text = preview && mc.field_1724.method_6032() > this.threshold.get() * 2.0
-            ? "LOW HEALTH  3.5 ♥ (Preview)"
-            : String.format("LOW HEALTH  %.1f ♥", mc.field_1724.method_6032() / 2.0F);
+            ? Lang.t("LOW HEALTH  3.5 ♥ (Preview)")
+            : String.format(Lang.t("LOW HEALTH  %.1f ♥"), mc.field_1724.method_6032() / 2.0F);
          this.w = mc.field_1772.method_1727(text) + 18;
          this.h = 18;
          float pulse = (float)(0.65 + 0.35 * Math.sin(System.currentTimeMillis() / 150.0));

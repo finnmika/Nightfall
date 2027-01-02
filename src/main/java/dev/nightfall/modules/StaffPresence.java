@@ -1,6 +1,7 @@
 package dev.nightfall.modules;
 
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -85,8 +86,8 @@ public final class StaffPresence {
                currentlyNearby.add(playerKey);
                if (!previouslyNearby.contains(playerKey)) {
                   NotificationCenter.push(
-                     "StaffWatch",
-                     displayName(playerKey) + " is in your render distance",
+                     "Staff Watch",
+                     displayName(playerKey) + Lang.t(" is in your render distance"),
                      6000L,
                      0xFFFFC46B
                   );

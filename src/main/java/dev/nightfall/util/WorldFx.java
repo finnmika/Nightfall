@@ -82,7 +82,7 @@ public final class WorldFx {
             pausedUntil[0] = System.nanoTime() + (++failures[0] < 10 ? 1_000_000_000L : 60_000_000_000L);
             if (failures[0] > 3 && failures[0] % 10 != 0) return;
             Nightfall.LOGGER.error("Zeichenfehler in {}", name, error);
-            NotificationCenter.push(name, "Zeichenfehler, bitte latest.log schicken");
+            NotificationCenter.push(name, Lang.t("Zeichenfehler, bitte latest.log schicken"));
          }
       };
    }

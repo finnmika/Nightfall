@@ -105,7 +105,7 @@ public abstract class Module {
                this.enabled = false;
                ModuleManager.errorCount++;
                Nightfall.LOGGER.error("Modul {} konnte nicht aktiviert werden", this.name, error);
-               NotificationCenter.push(this.name, "Fehler beim Aktivieren");
+               NotificationCenter.push(this.name, Lang.t("Fehler beim Aktivieren"));
                return;
             }
             if (this.enabled) {
@@ -123,7 +123,7 @@ public abstract class Module {
          }
 
          if (mc.field_1724 != null) {
-            NotificationCenter.push(this.name, e ? "Aktiviert" : "Deaktiviert");
+            NotificationCenter.push(this.name, e ? Lang.t("Aktiviert") : Lang.t("Deaktiviert"));
          }
       }
    }

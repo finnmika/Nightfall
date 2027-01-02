@@ -2,6 +2,7 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.util.Locale;
 import net.minecraft.class_1309;
@@ -22,12 +23,12 @@ public final class CombatStatusHud extends HudModule {
       AutoPvp autoPvp = ModuleManager.get(AutoPvp.class);
       class_1309 target = autoPvp.getTarget();
       double mace = ModuleManager.get(MaceAssist.class).estimate;
-      String idle = autoPvp.isEnabled() ? "Kein AutoPvP-Ziel" : "Kein Ziel";
+      String idle = autoPvp.isEnabled() ? Lang.t("Kein AutoPvP-Ziel") : Lang.t("Kein Ziel");
       String name = target == null ? idle : target.method_5477().getString();
       String detail = target != null && mc.field_1724 != null
          ? String.format(Locale.ROOT, "%.1f m  AUTOPVP  %s",
             mc.field_1724.method_5739(target),
-            mc.field_1724.method_7261(0.5F) >= 0.9F ? "READY" : "COOLDOWN")
+            mc.field_1724.method_7261(0.5F) >= 0.9F ? Lang.t("READY") : Lang.t("COOLDOWN"))
          : "";
       this.w = Math.max(126, Math.min(180, Math.max(mc.field_1772.method_1727(name) + 12, mc.field_1772.method_1727(detail) + 12)));
       this.h = target == null ? (mace > 0.0 ? 30 : 18) : (mace > 0.0 ? 46 : 34);
@@ -35,14 +36,14 @@ public final class CombatStatusHud extends HudModule {
       ctx.method_25294(0, 0, 2, this.h, Theme.ACCENT);
       ctx.method_51433(mc.field_1772, name, 6, 3, target == null ? Theme.TEXT_DIM : Theme.TEXT, false);
       if (target == null) {
-         if (mace > 0.0) ctx.method_51433(mc.field_1772, String.format(Locale.ROOT, "Mace ~%.0f Schaden", mace), 6, 15, -11654, false);
+         if (mace > 0.0) ctx.method_51433(mc.field_1772, String.format(Locale.ROOT, Lang.t("Mace ~%.0f Schaden"), mace), 6, 15, -11654, false);
       } else {
          ctx.method_51433(mc.field_1772, detail, 6, 13, Theme.TEXT_DIM, false);
          float cooldown = mc.field_1724.method_7261(0.5F);
          int bw = (int)((this.w - 12) * Math.min(1.0F, cooldown));
          ctx.method_25294(6, 25, this.w - 6, 29, -14013900);
          ctx.method_25294(6, 25, 6 + bw, 29, Theme.ACCENT);
-         if (mace > 0.0) ctx.method_51433(mc.field_1772, String.format(Locale.ROOT, "Mace ~%.0f Schaden", mace), 6, 33, -11654, false);
+         if (mace > 0.0) ctx.method_51433(mc.field_1772, String.format(Locale.ROOT, Lang.t("Mace ~%.0f Schaden"), mace), 6, 33, -11654, false);
       }
    }
 }

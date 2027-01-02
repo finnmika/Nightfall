@@ -3,6 +3,7 @@ package dev.nightfall.gui;
 import dev.nightfall.config.Config;
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.util.List;
 import net.minecraft.class_2561;
@@ -180,7 +181,7 @@ public class HudEditorScreen extends class_437 {
             ctx.method_25294(p[0] - 1, p[1], p[0], p[1] + eh, col);
             ctx.method_25294(p[0] + ew, p[1], p[0] + ew + 1, p[1] + eh, col);
             if (!ex.isEnabled()) {
-               ctx.method_51433(mc.field_1772, ex.getName() + " (aus)", p[0] + 2, p[1] + 2, -1996488705, false);
+               ctx.method_51433(mc.field_1772, ex.getName() + Lang.t(" (aus)"), p[0] + 2, p[1] + 2, -1996488705, false);
             }
 
             if (ex.isLocked()) {

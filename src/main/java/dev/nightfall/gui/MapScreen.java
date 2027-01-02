@@ -6,6 +6,7 @@ import dev.nightfall.modules.BaseFinder;
 import dev.nightfall.scanner.ChunkResult;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Storage;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_2561;
@@ -172,7 +173,7 @@ public class MapScreen extends class_437 {
                   ctx.method_25294(x - 4, y - 4, x + 5, y + 5, markerColor);
                   ctx.method_25294(x - 2, y - 2, x + 3, y + 3, -1);
                   if (zoom >= 6.0) {
-                     ctx.method_51433(mc.field_1772, (fake ? "[TEST/DECOY] " : "") + w.name, x + 6, y - 4, fake ? -30825 : Theme.TEXT, true);
+                     ctx.method_51433(mc.field_1772, (fake ? Lang.t("[TEST/DECOY] ") : "") + w.name, x + 6, y - 4, fake ? -30825 : Theme.TEXT, true);
                   }
 
                   if (Math.abs(mx - x) <= 5 && Math.abs(my - y) <= 5) {
@@ -197,14 +198,14 @@ public class MapScreen extends class_437 {
          int hcx = (int)Math.floor(bx / 16.0);
          int hcz = (int)Math.floor(bz / 16.0);
          ChunkResult hr = bf.get(hcx, hcz);
-         String coords = "Block " + (int)Math.floor(bx) + ", " + (int)Math.floor(bz) + "   Chunk " + hcx + ", " + hcz;
+         String coords = Lang.t("Block ") + (int)Math.floor(bx) + ", " + (int)Math.floor(bz) + Lang.t("   Chunk ") + hcx + ", " + hcz;
          ctx.method_25294(6, 5, Math.min(this.field_22789 - 6, mc.field_1772.method_1727(coords) + 22), 24, Theme.PANEL);
          ctx.method_25294(6, 5, 8, 24, Theme.ACCENT);
          ctx.method_51433(mc.field_1772, coords, 13, 10, Theme.TEXT, true);
          if (hr != null && hr.status != ChunkResult.Status.CLEAN) {
-            String t1 = (hr.status == ChunkResult.Status.SUS ? "SUS" : "SUS WEG") + "  Score " + String.format("%.1f", hr.score);
+            String t1 = (hr.status == ChunkResult.Status.SUS ? Lang.t("SUS") : Lang.t("SUS WEG")) + Lang.t("  Score ") + String.format("%.1f", hr.score);
             String t2 = String.join(", ", hr.reasons);
-            String t3 = hr.foundAtMillis > 0L ? "erkannt vor " + ago(System.currentTimeMillis() - hr.foundAtMillis) : "";
+            String t3 = hr.foundAtMillis > 0L ? Lang.t("gefunden vor " + ago(System.currentTimeMillis() - hr.foundAtMillis), "found " + ago(System.currentTimeMillis() - hr.foundAtMillis) + " ago") : "";
             int tw = Math.max(mc.field_1772.method_1727(t1), Math.max(mc.field_1772.method_1727(t2), mc.field_1772.method_1727(t3))) + 10;
             int tx = Math.min(mx + 10, this.field_22789 - tw - 4);
             int ty = Math.min(my + 10, this.field_22790 - 40);
@@ -223,13 +224,13 @@ public class MapScreen extends class_437 {
             }
          }
 
-         String[] names = new String[]{"Alle", "Verdaechtig", "Verschwunden"};
+         String[] names = new String[]{Lang.t("Alle"), Lang.t("Verdaechtig"), Lang.t("Verschwunden")};
          ctx.method_25294(6, this.field_22790 - 52, 190, this.field_22790 - 6, Theme.PANEL);
          ctx.method_25294(6, this.field_22790 - 52, 8, this.field_22790 - 6, Theme.ACCENT);
          ctx.method_25294(6, this.field_22790 - 54, 190, this.field_22790 - 52, Theme.ACCENT_DIM);
-         legend(ctx, mc, 14, this.field_22790 - 46, 10181878, "SUS (Score steigt: rot)");
-         legend(ctx, mc, 14, this.field_22790 - 34, 3108827, "SUS WEG");
-         legend(ctx, mc, 14, this.field_22790 - 22, 2368558, "gescannt, unauffaellig");
+         legend(ctx, mc, 14, this.field_22790 - 46, 10181878, Lang.t("SUS (Score steigt: rot)"));
+         legend(ctx, mc, 14, this.field_22790 - 34, 3108827, Lang.t("SUS WEG"));
+         legend(ctx, mc, 14, this.field_22790 - 22, 2368558, Lang.t("gescannt, unauffaellig"));
          String f = "Filter [1/2/3]: " + names[filter - 1] + "   C: zentrieren   RMB: Waypoint";
          ctx.method_51433(mc.field_1772, f, this.field_22789 - mc.field_1772.method_1727(f) - 8, 8, Theme.TEXT_DIM, true);
       }

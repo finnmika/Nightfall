@@ -2,6 +2,7 @@ package dev.nightfall.render;
 
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.modules.FakeLag;
+import dev.nightfall.util.Lang;
 import java.util.Locale;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
@@ -46,7 +47,7 @@ public final class FakeLagHud {
       boolean holding = enabled && queued > 0;
 
       String title = "NIGHTFALL  /  FAKELAG";
-      String status = !enabled ? "OFF" : (holding ? "HOLD" : "READY");
+      String status = !enabled ? "OFF" : (holding ? "HOLD" : Lang.t("READY"));
       String detail = String.format(Locale.ROOT, "DELAY  %d ms     QUEUE  %d/%d", delay, queued, maximum);
 
       int textWidth = Math.max(mc.field_1772.method_1727(title), mc.field_1772.method_1727(detail));

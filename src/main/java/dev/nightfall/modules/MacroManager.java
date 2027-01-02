@@ -5,6 +5,7 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -107,10 +108,10 @@ public final class MacroManager extends Module {
       if (this.macroCreator.get()) {
          String[] steps = this.parsedSteps();
          if (steps.length == 0) {
-            NotificationCenter.push("Macro Creator", "Keine Schritte eingetragen.");
+            NotificationCenter.push("Macro Creator", Lang.t("Keine Schritte eingetragen."));
          } else {
             this.macroRunning = true;
-            NotificationCenter.push("Macro Creator", this.customMacroName.get() + " gestartet.");
+            NotificationCenter.push("Macro Creator", this.customMacroName.get() + Lang.t(" gestartet."));
          }
       }
    }
@@ -214,7 +215,7 @@ public final class MacroManager extends Module {
                         if (price > 0L && price <= this.ahMaxPrice.getInt() && price <= this.ahMaxTotalSpend.getInt() - this.ahSpent) {
                            if (this.ahAutoBuy.get()) {
                               if (this.ahPurchases >= this.ahMaxPurchases.getInt()) {
-                                 NotificationCenter.push("AH Sniper", "Kauflimit dieser Aktivierung erreicht.");
+                                 NotificationCenter.push("AH Sniper", Lang.t("Kauflimit dieser Aktivierung erreicht."));
                                  return;
                               }
 
@@ -228,12 +229,12 @@ public final class MacroManager extends Module {
                               this.ahConfirmClicked = false;
                               mc.field_1761.method_2906(handler.field_7763, slot, 0, class_1713.field_7790, mc.field_1724);
                               this.ahCooldown = this.ahCooldownTicks.getInt();
-                              NotificationCenter.push("AH Sniper", "Preis geprüft; Angebot wird verifiziert: " + this.ahPendingName + " · " + price);
+                              NotificationCenter.push("AH Sniper", Lang.t("Preis geprüft; Angebot wird verifiziert: ") + this.ahPendingName + " · " + price);
                               return;
                            }
 
                            if (!this.ahLastNotice || this.ahLastNoticeSlot != slot) {
-                              NotificationCenter.push("AH Sniper", "Treffer: " + stack.method_7964().getString() + " für " + price + ".");
+                              NotificationCenter.push("AH Sniper", Lang.t("Treffer: ") + stack.method_7964().getString() + Lang.t(" für ") + price + ".");
                               this.ahLastNotice = true;
                               this.ahLastNoticeSlot = slot;
                            }
@@ -351,7 +352,7 @@ public final class MacroManager extends Module {
          this.ahPendingTicks++;
          int currentCount = this.countInventory(this.ahPendingItem);
          if (currentCount > this.ahInventoryBefore) {
-            this.finishAuctionPurchase(true, "Inventar-Zuwachs erkannt");
+            this.finishAuctionPurchase(true, Lang.t("Inventar-Zuwachs erkannt"));
          } else {
             if (mc.field_1755 instanceof class_465<?> screen) {
                class_1703 handler = screen.method_17577();
@@ -361,13 +362,13 @@ public final class MacroManager extends Module {
                      this.verifyAndConfirmAuction(handler);
                   }
                } else if (handler.field_7763 != this.ahListingSyncId && !this.isAuctionBrowseTitle(title)) {
-                  this.finishAuctionPurchase(false, "Unbekanntes Menü; Kauf abgebrochen.");
+                  this.finishAuctionPurchase(false, Lang.t("Unbekanntes Menü; Kauf abgebrochen."));
                   return;
                }
             }
 
             if (this.ahPendingTicks > 80) {
-               this.finishAuctionPurchase(false, "Kein bestätigter Kauf erkannt; Sniper pausiert.");
+               this.finishAuctionPurchase(false, Lang.t("Kein bestätigter Kauf erkannt; Sniper pausiert."));
             }
          }
       }
@@ -413,15 +414,15 @@ public final class MacroManager extends Module {
                   mc.field_1761.method_2906(handler.field_7763, slotx, 0, class_1713.field_7790, mc.field_1724);
                   this.ahConfirmClicked = true;
                   this.ahCooldown = this.ahCooldownTicks.getInt();
-                  NotificationCenter.push("AH Sniper", "Kauf bestätigt: " + this.ahPendingName + " · " + this.ahPendingPrice);
+                  NotificationCenter.push("AH Sniper", Lang.t("Kauf bestätigt: ") + this.ahPendingName + " · " + this.ahPendingPrice);
                   return;
                }
             }
          }
 
-         this.finishAuctionPurchase(false, "Kein eindeutiger Kaufen-Button gefunden.");
+         this.finishAuctionPurchase(false, Lang.t("Kein eindeutiger Kaufen-Button gefunden."));
       } else {
-         this.finishAuctionPurchase(false, "Bestätigungsdaten stimmen nicht exakt überein.");
+         this.finishAuctionPurchase(false, Lang.t("Bestätigungsdaten stimmen nicht exakt überein."));
       }
    }
 
@@ -451,7 +452,7 @@ public final class MacroManager extends Module {
       if (success) {
          this.ahPurchases++;
          this.ahSpent = this.ahSpent + this.ahPendingPrice;
-         NotificationCenter.push("AH Sniper", "Kauf erkannt: " + this.ahPendingName + " (" + this.ahPendingPrice + ").");
+         NotificationCenter.push("AH Sniper", Lang.t("Kauf erkannt: ") + this.ahPendingName + " (" + this.ahPendingPrice + ").");
       } else {
          NotificationCenter.push("AH Sniper", reason);
       }
@@ -556,15 +557,15 @@ public final class MacroManager extends Module {
                this.spawnerBreaking = null;
                this.spawnerBreakTicks = 0;
                this.spawnerPickupTicks = 100;
-               NotificationCenter.push("Spawner Macro", "Spawner abgebaut; prüfe aufgenommene Drops.");
+               NotificationCenter.push("Spawner Macro", Lang.t("Spawner abgebaut; prüfe aufgenommene Drops."));
             } else if (!(mc.field_1765 instanceof class_3965 hit && hit.method_17777().equals(this.spawnerBreaking))) {
                this.spawnerBreaking = null;
                this.spawnerBreakTicks = 0;
-               NotificationCenter.push("Spawner Macro", "Abbau gestoppt: Ziel nicht mehr im Fadenkreuz.");
+               NotificationCenter.push("Spawner Macro", Lang.t("Abbau gestoppt: Ziel nicht mehr im Fadenkreuz."));
             } else if (++this.spawnerBreakTicks > 160) {
                this.spawnerBreaking = null;
                this.spawnerBreakTicks = 0;
-               NotificationCenter.push("Spawner Macro", "Abbau nach Zeitlimit gestoppt.");
+               NotificationCenter.push("Spawner Macro", Lang.t("Abbau nach Zeitlimit gestoppt."));
             } else {
                mc.field_1761.method_2902(this.spawnerBreaking, this.spawnerFace);
             }
@@ -585,7 +586,7 @@ public final class MacroManager extends Module {
                      this.sellOneConfiguredItem();
                      this.spawnerPickupTicks = 0;
                      this.spawnerCountsBefore.clear();
-                     NotificationCenter.push("Spawner Macro", "Aufgenommene konfigurierte Drops zum Verkauf gesendet.");
+                     NotificationCenter.push("Spawner Macro", Lang.t("Aufgenommene konfigurierte Drops zum Verkauf gesendet."));
                   }
                }
 
@@ -672,12 +673,12 @@ public final class MacroManager extends Module {
          String[] steps = this.parsedSteps();
          if (this.macroIndex >= steps.length) {
             this.macroRunning = false;
-            NotificationCenter.push("Macro Creator", this.customMacroName.get() + " abgeschlossen.");
+            NotificationCenter.push("Macro Creator", this.customMacroName.get() + Lang.t(" abgeschlossen."));
          } else {
             String step = steps[this.macroIndex++];
             int split = step.indexOf(58);
             if (split < 1) {
-               this.stopMacro("Ungültiger Schritt: " + step);
+               this.stopMacro(Lang.t("Ungültiger Schritt: ") + step);
             } else {
                String action = step.substring(0, split).trim().toLowerCase(Locale.ROOT);
                String value = step.substring(split + 1).trim();
@@ -690,28 +691,28 @@ public final class MacroManager extends Module {
                            break;
                         }
 
-                        this.stopMacro("wait muss zwischen 1 und 12000 Ticks liegen.");
+                        this.stopMacro(Lang.t("wait muss zwischen 1 und 12000 Ticks liegen."));
                         return;
                      } catch (NumberFormatException var13) {
-                        this.stopMacro("Ungültiger wait-Wert.");
+                        this.stopMacro(Lang.t("Ungültiger wait-Wert."));
                         break;
                      }
                   case "notify":
-                     NotificationCenter.push(this.customMacroName.get(), value.isBlank() ? "Schritt ausgeführt." : value);
+                     NotificationCenter.push(this.customMacroName.get(), value.isBlank() ? Lang.t("Schritt ausgeführt.") : value);
                      break;
                   case "chat":
                      if (value.isBlank() || value.length() > 160 || value.contains("\n") || value.contains("\r")) {
-                        this.stopMacro("Ungültige Chat-Aktion.");
+                        this.stopMacro(Lang.t("Ungültige Chat-Aktion."));
                         return;
                      }
 
                      if (isAutomaticPaymentCommand(value)) {
-                        this.stopMacro("Automatische Geldzahlungen (/pay) sind im Macro Creator deaktiviert.");
+                        this.stopMacro(Lang.t("Automatische Geldzahlungen (/pay) sind im Macro Creator deaktiviert."));
                         return;
                      }
 
                      if (++this.macroChatActions > 20) {
-                        this.stopMacro("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf.");
+                        this.stopMacro(Lang.t("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf."));
                         return;
                      }
 
@@ -726,12 +727,12 @@ public final class MacroManager extends Module {
                   case "sell":
                      class_1792 item = this.resolveItem(value);
                      if (item == null || !this.hasItem(item, 1)) {
-                        this.stopMacro("Sell-Schritt abgebrochen: Item fehlt.");
+                        this.stopMacro(Lang.t("Sell-Schritt abgebrochen: Item fehlt."));
                         return;
                      }
 
                      if (++this.macroChatActions > 20) {
-                        this.stopMacro("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf.");
+                        this.stopMacro(Lang.t("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf."));
                         return;
                      }
 
@@ -741,12 +742,12 @@ public final class MacroManager extends Module {
                   case "order":
                      class_1792 itemx = this.resolveItem(value);
                      if (itemx == null || !this.hasItem(itemx, 1)) {
-                        this.stopMacro("Order-Schritt abgebrochen: Item fehlt.");
+                        this.stopMacro(Lang.t("Order-Schritt abgebrochen: Item fehlt."));
                         return;
                      }
 
                      if (++this.macroChatActions > 20) {
-                        this.stopMacro("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf.");
+                        this.stopMacro(Lang.t("Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf."));
                         return;
                      }
 
@@ -756,7 +757,7 @@ public final class MacroManager extends Module {
                   case "has":
                      int lastColon = value.lastIndexOf(58);
                      if (lastColon < 1) {
-                        this.stopMacro("has-Format: minecraft:diamond:2");
+                        this.stopMacro(Lang.t("has-Format: minecraft:diamond:2"));
                         return;
                      }
 
@@ -766,17 +767,17 @@ public final class MacroManager extends Module {
                      try {
                         needed = Integer.parseInt(value.substring(lastColon + 1));
                      } catch (NumberFormatException var12) {
-                        this.stopMacro("Ungültige Anzahl bei has.");
+                        this.stopMacro(Lang.t("Ungültige Anzahl bei has."));
                         return;
                      }
 
                      if (itemxx == null || needed < 1 || needed > 64 || !this.hasItem(itemxx, needed)) {
-                        this.stopMacro("Makro gestoppt: benötigte Items fehlen.");
+                        this.stopMacro(Lang.t("Makro gestoppt: benötigte Items fehlen."));
                         return;
                      }
                      break;
                   default:
-                     this.stopMacro("Unbekannte Aktion: " + action);
+                     this.stopMacro(Lang.t("Unbekannte Aktion: ") + action);
                }
             }
          }

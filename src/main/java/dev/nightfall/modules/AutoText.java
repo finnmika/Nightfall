@@ -5,6 +5,7 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.MessageListSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +45,7 @@ public final class AutoText extends Module {
       this.ticks = 0;
       this.nextIndex = 0;
       if (this.messages.get().isEmpty()) {
-         NotificationCenter.push("Auto Text", "Zuerst /nf autotext add <Nachricht> verwenden");
+         NotificationCenter.push("Auto Text", Lang.t("Zuerst /nf autotext add <Nachricht> verwenden"));
       }
    }
 
@@ -77,7 +78,7 @@ public final class AutoText extends Module {
                if (this.showInfo.get()) {
                   mc.field_1724
                      .method_7353(
-                        class_2561.method_43470("[Nightfall] AutoText gesendet (" + (sentIndex + 1) + "/" + list.size() + ")"),
+                        class_2561.method_43470(Lang.t("[Nightfall] AutoText gesendet (") + (sentIndex + 1) + "/" + list.size() + ")"),
                         true
                      );
                }

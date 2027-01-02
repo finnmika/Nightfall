@@ -26,7 +26,7 @@ public final class WindLaunch {
       if (isActive() || player == null || mc.field_1761 == null || mc.field_1755 != null) return;
       int slot = InvUtil.ensureHotbar(class_1802.field_49098);
       if (slot < 0) {
-         NotificationCenter.push("Windcharge", "Keine Windcharge im Inventar");
+         NotificationCenter.push(Lang.t("Windcharge"), Lang.t("Keine Windcharge im Inventar"));
          return;
       }
       previousSlot = InvUtil.selected();

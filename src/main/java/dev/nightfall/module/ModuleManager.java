@@ -89,6 +89,7 @@ import dev.nightfall.modules.Watermark;
 import dev.nightfall.modules.WaypointHud;
 import dev.nightfall.modules.Waypoints;
 import dev.nightfall.modules.WorldLyrics;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -257,8 +258,8 @@ public final class ModuleManager {
 
    public static String assignKey(Module m, int key) {
       if (key >= 0) {
-         if (key == Config.guiKey || key == Config.hudKey || key == Config.mapKey) return "Taste ist bereits fuer GUI/HUD/Karte belegt";
-         for (Module o : MODULES) if (o != m && o.getKey() == key) return "Taste bereits belegt von " + o.getName();
+         if (key == Config.guiKey || key == Config.hudKey || key == Config.mapKey) return Lang.t("Taste ist bereits fuer GUI/HUD/Karte belegt");
+         for (Module o : MODULES) if (o != m && o.getKey() == key) return Lang.t("Taste bereits belegt von ") + o.getName();
       }
       m.setKey(key);
       return null;

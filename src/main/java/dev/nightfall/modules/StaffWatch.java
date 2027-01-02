@@ -5,6 +5,7 @@ import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ListSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -55,14 +56,14 @@ public final class StaffWatch extends HudModule {
       int online = 0;
 
       if (!hasWorld && !preview) {
-         empty = "Keine Welt geladen";
+         empty = Lang.t("Keine Welt geladen");
       } else if (names.isEmpty()) {
          if (preview) {
-            rows.add(new StaffHudPanel.Row("Beispiel_Admin", "SERVER", 0xFF4ADE80));
-            rows.add(new StaffHudPanel.Row("ModMaus", "ONLINE", 0xFFFBBF24));
-            rows.add(new StaffHudPanel.Row("Helferlein", "OFFLINE", COLOR_UNKNOWN));
+            rows.add(new StaffHudPanel.Row(Lang.t("Beispiel_Admin"), Lang.t("SERVER"), 0xFF4ADE80));
+            rows.add(new StaffHudPanel.Row(Lang.t("ModMaus"), Lang.t("ONLINE"), 0xFFFBBF24));
+            rows.add(new StaffHudPanel.Row(Lang.t("Helferlein"), Lang.t("OFFLINE"), COLOR_UNKNOWN));
          } else {
-            empty = "Keine Namen - /nf staff add <Name>";
+            empty = Lang.t("Keine Namen - /nf staff add <Name>");
          }
       } else {
          int limit = this.maxRows.getInt();
@@ -71,25 +72,25 @@ public final class StaffWatch extends HudModule {
             if (rows.size() < limit) rows.add(StaffHudPanel.fromPresence(name));
          }
          if (names.size() > limit) {
-            rows.add(new StaffHudPanel.Row("+" + (names.size() - limit) + " weitere", "MEHR", COLOR_UNKNOWN));
+            rows.add(new StaffHudPanel.Row("+" + (names.size() - limit) + Lang.t(" weitere"), Lang.t("MEHR"), COLOR_UNKNOWN));
          }
       }
 
-      String badge = preview && names.isEmpty() ? "VORSCHAU" : online + " GEFUNDEN";
+      String badge = preview && names.isEmpty() ? Lang.t("VORSCHAU") : online + Lang.t(" GEFUNDEN");
       String subtitle = this.showSubtitle.get()
-         ? "TAB = Spielerliste des verbundenen Servers · SERVER = deine Welt"
+         ? Lang.t("TAB = Spielerliste des verbundenen Servers · SERVER = deine Welt")
          : null;
 
       int[] size = StaffHudPanel.render(
          ctx,
-         "STAFFWATCH",
+         Lang.t("STAFFWATCH"),
          badge,
          online > 0 ? 0xFF4ADE80 : 0xFFFBBF24,
          subtitle,
          rows,
          empty,
-         "TAB = Profil in der Spielerliste des verbundenen Servers",
-         "SERVER = Entity in deiner aktuellen Welt",
+         Lang.t("TAB = Profil in der Spielerliste des verbundenen Servers"),
+         Lang.t("SERVER = Entity in deiner aktuellen Welt"),
          this.compactMode.get(),
          this.showLegend.get(),
          this.scale()

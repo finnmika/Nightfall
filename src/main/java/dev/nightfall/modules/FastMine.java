@@ -6,6 +6,7 @@ import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.InvUtil;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import java.util.HashMap;
 import java.util.Map;
@@ -122,7 +123,7 @@ public final class FastMine extends Module {
       });
       if (this.rejected >= 3 && !this.refused) {
          this.refused = true;
-         NotificationCenter.push("Fast Mine", "Der Server lehnt schnelleres Abbauen ab: ab jetzt normales Tempo");
+         NotificationCenter.push("Fast Mine", Lang.t("Der Server lehnt schnelleres Abbauen ab: ab jetzt normales Tempo"));
       }
    }
 

@@ -7,6 +7,7 @@ import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
 import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.Storage;
 import dev.nightfall.util.Theme;
@@ -43,7 +44,7 @@ public final class FakeBases extends Module {
                   if (onScreen) {
                      Draw.rect(ctx, this.point[0] - 3.5, this.point[1] - 3.5, this.point[0] + 3.5, this.point[1] + 3.5, color);
                      if (this.labels.get()) {
-                        Draw.centeredText(ctx, mc.field_1772, "[TEST/DECOY] " + w.name, (float)this.point[0], (float)this.point[1] - 14.0F, -30825);
+                        Draw.centeredText(ctx, mc.field_1772, Lang.t("[TEST/DECOY] ") + w.name, (float)this.point[0], (float)this.point[1] - 14.0F, -30825);
                      }
                   }
                   if (this.tracers.get()) {

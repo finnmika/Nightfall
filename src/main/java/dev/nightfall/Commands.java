@@ -15,6 +15,7 @@ import dev.nightfall.modules.FriendManager;
 import dev.nightfall.modules.StaffWatch;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Storage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -60,7 +61,7 @@ public final class Commands {
                   ClientCommandManager.literal("del")
                      .then(
                         ClientCommandManager.argument("name", StringArgumentType.word())
-                           .executes(c -> say(c, WaypointManager.remove(str(c, "name")) ? "Waypoint geloescht" : "Nicht gefunden"))
+                           .executes(c -> say(c, WaypointManager.remove(str(c, "name")) ? Lang.t("Waypoint geloescht") : Lang.t("Nicht gefunden")))
                      )
                ))
             .then(
@@ -86,12 +87,12 @@ public final class Commands {
                                  + " ("
                                  + w.dim
                                  + ")"
-                                 + (w.dim.equals(dim) ? "" : " - andere Dimension")
+                                 + (w.dim.equals(dim) ? "" : Lang.t(" - andere Dimension"))
                            );
                            n++;
                         }
 
-                        return say(c, n + " Waypoints");
+                        return say(c, n + Lang.t(" Waypoints"));
                      }
                   )
             )
@@ -101,8 +102,8 @@ public final class Commands {
          ((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("tpa").then(listCmd("wl", tpa.whitelist, "Whitelist")))
                .then(listCmd("bl", tpa.blacklist, "Blacklist")))
             .then(ClientCommandManager.literal("list").executes(c -> {
-               say(c, "Whitelist: " + String.join(", ", tpa.whitelist.get()));
-               return say(c, "Blacklist: " + String.join(", ", tpa.blacklist.get()));
+               say(c, Lang.t("Whitelist: ") + String.join(", ", tpa.whitelist.get()));
+               return say(c, Lang.t("Blacklist: ") + String.join(", ", tpa.blacklist.get()));
             }))
       );
       root.then(
@@ -111,13 +112,13 @@ public final class Commands {
                      String name = str(c, "name");
                      boolean added = ModuleManager.get(FriendManager.class).addFriend(name);
                      Config.save();
-                     return say(c, added ? "Freund hinzugefuegt: " + name : "Ungueltiger Name oder bereits vorhanden");
+                     return say(c, added ? Lang.t("Freund hinzugefuegt: ") + name : Lang.t("Ungueltiger Name oder bereits vorhanden"));
                   }))))
                .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
                   String name = str(c, "name");
                   boolean removed = ModuleManager.get(FriendManager.class).removeFriend(name);
                   Config.save();
-                  return say(c, removed ? "Freund entfernt: " + name : "Freund nicht gefunden");
+                  return say(c, removed ? Lang.t("Freund entfernt: ") + name : Lang.t("Freund nicht gefunden"));
                }))))
             .then(ClientCommandManager.literal("list").executes(c -> {
                Set<String> friends = ModuleManager.get(FriendManager.class).friends.get();
@@ -126,7 +127,7 @@ public final class Commands {
                   say(c, "• " + name);
                }
 
-               return say(c, friends.size() + " Freund(e)");
+               return say(c, friends.size() + Lang.t(" Freund(e)"));
             }))
       );
       AutoText autoText = ModuleManager.get(AutoText.class);
@@ -142,8 +143,8 @@ public final class Commands {
                                     return say(
                                        c,
                                        autoText.addMessage(msg)
-                                          ? "AutoText-Nachricht hinzugefuegt (" + autoText.messageList().size() + ")"
-                                          : "Ungueltige oder bereits vorhandene Nachricht (max. 256 Zeichen)"
+                                          ? Lang.t("AutoText-Nachricht hinzugefuegt (") + autoText.messageList().size() + ")"
+                                          : Lang.t("Ungueltige oder bereits vorhandene Nachricht (max. 256 Zeichen)")
                                     );
                                  }
                               )
@@ -151,7 +152,7 @@ public final class Commands {
                   ))
                .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("message", StringArgumentType.greedyString()).executes(c -> {
                   String msg = str(c, "message");
-                  return say(c, autoText.removeMessage(msg) ? "AutoText-Nachricht entfernt" : "Nachricht nicht gefunden");
+                  return say(c, autoText.removeMessage(msg) ? Lang.t("AutoText-Nachricht entfernt") : Lang.t("Nachricht nicht gefunden"));
                }))))
             .then(ClientCommandManager.literal("list").executes(c -> {
                List<String> lines = autoText.messageList();
@@ -160,7 +161,7 @@ public final class Commands {
                   say(c, i + 1 + ". " + lines.get(i));
                }
 
-               return say(c, lines.size() + " Nachricht(en); Intervall in der ClickGUI einstellen (mind. 5 Sekunden)");
+               return say(c, lines.size() + Lang.t(" Nachricht(en); Intervall in der ClickGUI einstellen (mind. 5 Sekunden)"));
             }))
       );
       root.then(
@@ -169,14 +170,14 @@ public final class Commands {
                      ClientCommandManager.literal("save")
                         .then(
                            ClientCommandManager.argument("name", StringArgumentType.word())
-                              .executes(c -> say(c, Config.saveProfile(str(c, "name")) ? "Profil gespeichert" : "Fehler beim Speichern"))
+                              .executes(c -> say(c, Config.saveProfile(str(c, "name")) ? Lang.t("Profil gespeichert") : Lang.t("Fehler beim Speichern")))
                         )
                   ))
                .then(
                   ClientCommandManager.literal("load")
                      .then(
                         ClientCommandManager.argument("name", StringArgumentType.word())
-                           .executes(c -> say(c, Config.loadProfile(str(c, "name")) ? "Profil geladen" : "Profil nicht gefunden"))
+                           .executes(c -> say(c, Config.loadProfile(str(c, "name")) ? Lang.t("Profil geladen") : Lang.t("Profil nicht gefunden")))
                      )
                ))
             .then(
@@ -200,12 +201,12 @@ public final class Commands {
                                  say(c, name.substring(0, name.length() - 5));
                               }
 
-                              var9 = say(c, names.size() + " Profil(e)");
+                              var9 = say(c, names.size() + Lang.t(" Profil(e)"));
                            }
 
                            return var9;
                         } catch (IOException var8) {
-                           return say(c, "Profilordner konnte nicht gelesen werden");
+                           return say(c, Lang.t("Profilordner konnte nicht gelesen werden"));
                         }
                      }
                   )
@@ -224,7 +225,7 @@ public final class Commands {
                                  if (added) {
                                     Config.save();
                                  }
-                                 return say(c, added ? "StaffWatch-Name hinzugefügt und gespeichert" : "Name bereits eingetragen");
+                                 return say(c, added ? Lang.t("StaffWatch-Name hinzugefügt und gespeichert") : Lang.t("Name bereits eingetragen"));
                               })
                         )
                   ))
@@ -238,20 +239,20 @@ public final class Commands {
                               if (removed) {
                                  Config.save();
                               }
-                              return say(c, removed ? "StaffWatch-Name entfernt und gespeichert" : "Name nicht gefunden");
+                              return say(c, removed ? Lang.t("StaffWatch-Name entfernt und gespeichert") : Lang.t("Name nicht gefunden"));
                            })
                      )
                ))
-            .then(ClientCommandManager.literal("list").executes(c -> say(c, "Beobachtete Namen: " + String.join(", ", staff.staffNames.get()))))
+            .then(ClientCommandManager.literal("list").executes(c -> say(c, Lang.t("Beobachtete Namen: ") + String.join(", ", staff.staffNames.get()))))
       );
       root.then(ClientCommandManager.literal("keysounds").then(ClientCommandManager.argument("state", StringArgumentType.word()).executes(c -> {
          String state = str(c, "state");
          if (!state.equalsIgnoreCase("on") && !state.equalsIgnoreCase("off")) {
-            return say(c, "Verwendung: /nf keysounds on|off");
+            return say(c, Lang.t("Verwendung: /nf keysounds on|off"));
          } else {
             Config.keySounds = state.equalsIgnoreCase("on");
             Config.save();
-            return say(c, "Tastatur-Klicksounds: " + (Config.keySounds ? "AN" : "AUS"));
+            return say(c, Lang.t("Tastatur-Klicksounds: ") + (Config.keySounds ? Lang.t("AN") : Lang.t("AUS")));
          }
       })));
       BaseFinder finder = ModuleManager.get(BaseFinder.class);
@@ -259,11 +260,11 @@ public final class Commands {
          ((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("scan")
                      .then(ClientCommandManager.literal("pause").executes(c -> {
                         finder.setPaused(true);
-                        return say(c, "BaseFinder pausiert. Bereits gesammelte Ergebnisse bleiben erhalten.");
+                        return say(c, Lang.t("BaseFinder pausiert. Bereits gesammelte Ergebnisse bleiben erhalten."));
                      })))
                   .then(ClientCommandManager.literal("resume").executes(c -> {
                      finder.setPaused(false);
-                     return say(c, "BaseFinder fortgesetzt.");
+                     return say(c, Lang.t("BaseFinder fortgesetzt."));
                   })))
                .then(
                   ClientCommandManager.literal("status")
@@ -271,29 +272,29 @@ public final class Commands {
                         c -> say(
                            c,
                            "BaseFinder "
-                              + (finder.isEnabled() ? "AN" : "AUS")
-                              + (finder.isPaused() ? " (PAUSIERT)" : "")
-                              + " | Queue "
+                              + (finder.isEnabled() ? Lang.t("AN") : Lang.t("AUS"))
+                              + (finder.isPaused() ? Lang.t(" (PAUSIERT)") : "")
+                              + Lang.t(" | Queue ")
                               + finder.queueSize()
-                              + " | gescannt "
+                              + Lang.t(" | gescannt ")
                               + finder.scannedSinceRefill()
                               + "/"
                               + finder.candidatesLastRefill()
-                              + " | Ergebnisse "
+                              + Lang.t(" | Ergebnisse ")
                               + finder.resultCount()
-                              + " | letztes Budget "
+                              + Lang.t(" | letztes Budget ")
                               + String.format(Locale.ROOT, "%.2f ms", finder.lastScanMs())
                         )
                      )
                ))
-            .then(((LiteralArgumentBuilder)ClientCommandManager.literal("fakes").executes(c -> say((CommandContext<FabricClientCommandSource>)c, "Fake-Basen: " + finder.fakes().fakeLayouts()
-               + " Baupläne in " + finder.fakes().fakeChunks() + " Chunks"))).then(ClientCommandManager.literal("clear").executes(c -> {
+            .then(((LiteralArgumentBuilder)ClientCommandManager.literal("fakes").executes(c -> say((CommandContext<FabricClientCommandSource>)c, Lang.t("Fake-Basen: ") + finder.fakes().fakeLayouts()
+               + Lang.t(" Baupläne in ") + finder.fakes().fakeChunks() + Lang.t(" Chunks")))).then(ClientCommandManager.literal("clear").executes(c -> {
                finder.fakes().forget();
-               return say(c, "Gelernte Fake-Basen vergessen");
+               return say(c, Lang.t("Gelernte Fake-Basen vergessen"));
             })))
             .then(ClientCommandManager.literal("clear").executes(c -> {
                finder.clearMarks();
-               return say(c, "Markierungen dieses Servers/Dimension geloescht");
+               return say(c, Lang.t("Markierungen dieses Servers/Dimension geloescht"));
             }))
       );
       d.register(root);
@@ -305,14 +306,14 @@ public final class Commands {
                ClientCommandManager.literal("add")
                   .then(
                      ClientCommandManager.argument("name", StringArgumentType.word())
-                        .executes(c -> say(c, list.add(str(c, "name")) ? label + ": hinzugefuegt" : "Schon vorhanden"))
+                        .executes(c -> say(c, list.add(str(c, "name")) ? label + Lang.t(": hinzugefuegt") : Lang.t("Schon vorhanden")))
                   )
             ))
          .then(
             ClientCommandManager.literal("del")
                .then(
                   ClientCommandManager.argument("name", StringArgumentType.word())
-                     .executes(c -> say(c, list.remove(str(c, "name")) ? label + ": entfernt" : "Nicht vorhanden"))
+                     .executes(c -> say(c, list.remove(str(c, "name")) ? label + Lang.t(": entfernt") : Lang.t("Nicht vorhanden")))
                )
          );
    }
@@ -323,7 +324,7 @@ public final class Commands {
          return 0;
       } else {
          WaypointManager.add(name, cat, mc.field_1724.method_31477(), mc.field_1724.method_31478(), mc.field_1724.method_31479());
-         return say(c, "Waypoint '" + name + "' gesetzt");
+         return say(c, Lang.t("Waypoint '") + name + Lang.t("' gesetzt"));
       }
    }
 }

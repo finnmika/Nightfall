@@ -1,5 +1,7 @@
 package dev.nightfall.modules;
 
+import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
@@ -25,16 +27,16 @@ public final class StaffHudPanel {
       int color;
 
       if (world) {
-         status = "SERVER";
+         status = Lang.t("SERVER");
          color = GREEN;
       } else if (tab) {
-         status = "TAB";
+         status = Lang.t("TAB");
          color = YELLOW;
       } else if (!StaffPresence.tabAvailable()) {
-         status = "TAB N/A";
+         status = Lang.t("TAB N/A");
          color = GRAY;
       } else {
-         status = "NICHT GELISTET";
+         status = Lang.t("NICHT GELISTET");
          color = GRAY;
       }
 
@@ -90,26 +92,24 @@ public final class StaffHudPanel {
 
       ctx.method_25294(3, 2, width - 1, headerHeight, Theme.withAlpha(Theme.ACCENT, 28));
       ctx.method_25294(3, headerHeight, width - 2, headerHeight + 1, Theme.ACCENT);
-      String shownTitle = fit(title, Math.max(28, width - 34 - (badge == null ? 0 : font.method_1727(badge) + 20)));
-      ctx.method_51433(font, shownTitle, 10, compact ? 5 : 7, Theme.TEXT, true);
+      Draw.fit(ctx, font, title, 10, compact ? 5 : 7, Math.max(28, width - 34 - (badge == null ? 0 : font.method_1727(badge) + 20)), Theme.TEXT, true);
 
       if (badge != null) {
          int badgeWidth = font.method_1727(badge) + 10;
          int badgeX = width - badgeWidth - 8;
          rounded(ctx, badgeX, 4, badgeX + badgeWidth, headerHeight - 3, Theme.withAlpha(badgeColor, 38));
-         String shownBadge = fit(badge, Math.max(12, badgeWidth - 8));
-         ctx.method_51433(font, shownBadge, badgeX + 5, compact ? 5 : 7, badgeColor, false);
+         ctx.method_51433(font, badge, badgeX + 5, compact ? 5 : 7, badgeColor, false);
       }
 
       int y = headerHeight + 1;
       if (subtitleHeight > 0) {
-         ctx.method_51433(font, fit(subtitle, width - 18), 9, y + 2, Theme.TEXT_DIM, false);
+         Draw.fit(ctx, font, subtitle, 9, y + 2, width - 18, Theme.TEXT_DIM, false);
          y += subtitleHeight;
       }
 
       if (rows.isEmpty() && empty != null) {
          ctx.method_25294(4, y, width - 4, y + rowHeight, Theme.withAlpha(Theme.TEXT, 8));
-         ctx.method_51433(font, fit(empty, width - 20), 10, y + (rowHeight == 12 ? 2 : 3), Theme.TEXT_DIM, false);
+         Draw.fit(ctx, font, empty, 10, y + (rowHeight == 12 ? 2 : 3), width - 20, Theme.TEXT_DIM, false);
       } else {
          int index = 0;
          long time = System.currentTimeMillis();
@@ -123,10 +123,9 @@ public final class StaffHudPanel {
             int statusX = width - statusWidth - 9;
             int nameX = 19;
             int nameMax = Math.max(8, statusX - nameX - 11);
-            String shownName = fit(row.name(), nameMax);
 
             // Dezentes Leuchten und Pulsieren für eine Entity in der aktuellen Welt.
-            float pulse = "SERVER".equals(row.status())
+            float pulse = Lang.t("SERVER").equals(row.status())
                ? 0.76F + 0.24F * (float)Math.sin(time / 390.0)
                : 1.0F;
             int dotY = rowY + rowHeight / 2;
@@ -135,7 +134,7 @@ public final class StaffHudPanel {
 
             rounded(ctx, statusX, rowY + 1, width - 8, rowY + rowHeight - 1, Theme.withAlpha(row.color(), 34));
             ctx.method_51433(font, row.status(), statusX + 5, rowY + (rowHeight == 12 ? 2 : 3), row.color(), false);
-            ctx.method_51433(font, shownName, nameX, rowY + (rowHeight == 12 ? 2 : 3), Theme.TEXT, true);
+            Draw.fit(ctx, font, row.name(), nameX, rowY + (rowHeight == 12 ? 2 : 3), nameMax, Theme.TEXT, true);
             index++;
          }
       }
@@ -143,21 +142,11 @@ public final class StaffHudPanel {
       if (footerHeight > 0) {
          int footerY = headerHeight + subtitleHeight + bodyRows * rowHeight + 3;
          ctx.method_25294(8, footerY, width - 8, footerY + 1, Theme.withAlpha(Theme.TEXT_DIM, 70));
-         ctx.method_51433(font, fit(footerTop, width - 18), 9, footerY + 4, Theme.TEXT_DIM, false);
-         ctx.method_51433(font, fit(footerBottom, width - 18), 9, footerY + 15, Theme.TEXT_DIM, false);
+         Draw.fit(ctx, font, footerTop, 9, footerY + 4, width - 18, Theme.TEXT_DIM, false);
+         Draw.fit(ctx, font, footerBottom, 9, footerY + 15, width - 18, Theme.TEXT_DIM, false);
       }
 
       return new int[]{width, height};
-   }
-
-   private static String fit(String value, int maxWidth) {
-      if (value == null || maxWidth <= 0) return "";
-      if (MC.field_1772.method_1727(value) <= maxWidth) return value;
-      String out = value;
-      while (!out.isEmpty() && MC.field_1772.method_1727(out + "...") > maxWidth) {
-         out = out.substring(0, out.length() - 1);
-      }
-      return out.isEmpty() ? "" : out + "...";
    }
 
    private static void rounded(class_332 ctx, int x1, int y1, int x2, int y2, int color) {

@@ -6,6 +6,7 @@ import dev.nightfall.module.ModuleManager;
 import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Draw;
 import dev.nightfall.util.EspShape;
 import dev.nightfall.util.Projection;
@@ -609,6 +610,6 @@ public class StorageEsp extends EspBase {
    }
 
    private static String text(Map.Entry<Kind, Integer> count, boolean looking) {
-      return looking ? count.getKey().label + " x" + count.getValue() : String.valueOf(count.getValue());
+      return looking ? Lang.t(count.getKey().label) + " x" + count.getValue() : String.valueOf(count.getValue());
    }
 }

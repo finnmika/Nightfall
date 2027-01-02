@@ -1,0 +1,1692 @@
+# Alle Texte des Clients auf Deutsch und Englisch.
+#
+# Einstellungen und ihre Auswahlwerte: Name im Code ¦ Deutsch ¦ Englisch ¦ Erklaerung ¦ Explanation
+#   "=" heisst: genau wie der Name im Code. In geschweiften Klammern steht die Einheit, sie kommt hinter den Wert.
+#   "Modul/Name" gilt nur fuer dieses Modul.
+# @Modul ¦ Deutsch ¦ Englisch      Beschreibung eines Moduls
+# >Text im Code ¦ Deutsch ¦ Englisch      Meldungen und Anzeigen
+# ~Name | Name      Feineinstellungen, ?Name | Name ¦ Bedingung      nur zeigen, wenn es etwas bewirkt
+
+# --- Mehrere Module
+Reichweite ¦ Reichweite {Blöcke} ¦ Range {blocks}
+Server-Grenze einhalten ¦ Nicht schneller als der Server erlaubt ¦ Stay within the server limit ¦ Bremst auf das Tempo, das der Server noch durchlässt. Sonst setzt er dich zurück. ¦ Slows you to the speed the server accepts. Otherwise it pulls you back.
+Max Objekte ¦ Höchstens so viele anzeigen ¦ Show at most
+Linienstaerke ¦ Linien-Dicke ¦ Line width
+Linien-Dicke ¦ = ¦ Line width
+Linienstärke ¦ Linien-Dicke ¦ Line width
+Transparenz ¦ Deckkraft der Linien ¦ Line opacity ¦ 1 ist voll sichtbar, kleiner wird es durchsichtiger. ¦ 1 is fully visible, lower is more see-through.
+Linien-Antialiasing ¦ Linien glätten ¦ Smooth lines
+Distanz-Fade ¦ Mit der Entfernung verblassen ¦ Fade with distance
+Fade ab (Anteil) ¦ Verblassen ab (Anteil der Reichweite) ¦ Start fading at (share of range)
+Box ¦ Kasten ¦ Box
+3D ¦ = ¦ =
+2D ¦ = ¦ =
+Aus ¦ = ¦ Off
+Tracer ¦ Linie zum Ziel (Tracer) ¦ Line to the target (tracer)
+Tracer-Start ¦ Linie beginnt ¦ Line starts
+Tracer-Ziel ¦ Linie endet am ¦ Line ends at
+Tracer-Dicke ¦ Linie: Dicke ¦ Line: width
+Tracer-Abstand zum Fadenkreuz ¦ Linie: Abstand zum Fadenkreuz ¦ Line: gap to the crosshair
+Tracer-Verlauf ¦ Linie: am Anfang durchsichtig ¦ Line: fade in at the start
+Tracer-Rand ¦ Linie: dunkler Rand ¦ Line: dark outline
+Tracer-Pfeil am Bildrand ¦ Pfeil, wenn das Ziel nicht im Bild ist ¦ Arrow when the target is off screen
+Tracer-Farbe nach Distanz ¦ Linie: Farbe zeigt die Entfernung ¦ Line: color shows the distance
+Tracer nur außerhalb vom Bild ¦ Linie nur, wenn das Ziel nicht im Bild ist ¦ Line only when the target is off screen
+Mitte ¦ = ¦ Center
+Unten ¦ = ¦ Bottom
+Oben ¦ = ¦ Top
+Füße ¦ = ¦ Feet
+Kopf ¦ = ¦ Head
+Name ¦ Name anzeigen ¦ Show the name
+Distanz ¦ Entfernung anzeigen ¦ Show the distance
+Farbe ¦ = ¦ Color
+Farbe 2 ¦ Zweite Farbe ¦ Second color
+Regenbogen ¦ Regenbogen-Farben ¦ Rainbow colors
+Regenbogen-Tempo ¦ Tempo der Regenbogen-Farben ¦ Rainbow speed
+Größe ¦ = ¦ Size
+Helligkeit ¦ = ¦ Brightness
+Deckkraft ¦ = ¦ Opacity
+Pulsieren ¦ = ¦ Pulse
+Radius ¦ = ¦ =
+Rotation ¦ Drehung ¦ Rotation
+Geschwindigkeit ¦ = ¦ Speed
+Nur am Boden ¦ Nur wenn ich am Boden bin ¦ Only while on the ground
+Niedrig ¦ = ¦ Low
+Mittel ¦ = ¦ Medium
+Hoch ¦ = ¦ High
+Ultra ¦ = ¦ =
+Qualität ¦ = ¦ Quality
+Farbmodus ¦ Farben ¦ Colors
+Farbschema ¦ Farben ¦ Colors
+Verlauf ¦ = ¦ Gradient
+Einfarbig ¦ = ¦ One color
+Zufällig ¦ = ¦ Random
+Eigene ¦ = ¦ Custom
+Automatisch ¦ = ¦ Automatic
+Nichts ¦ = ¦ Nothing
+Beides ¦ = ¦ Both
+Immer ¦ = ¦ Always
+Nur beim Anschauen ¦ = ¦ Only when I look at it
+Spieler ¦ = ¦ Players
+Nur Spieler ¦ = ¦ Players only
+Mobs ¦ Tiere und Monster ¦ Animals and monsters
+Delay (Ticks) ¦ Wartezeit {Ticks} ¦ Delay {ticks} ¦ 20 Ticks sind eine Sekunde. ¦ 20 ticks are one second.
+Ziel-Reichweite ¦ Ziele bis {Blöcke} ¦ Targets up to {blocks}
+Dauer (Sek.) ¦ Dauer {Sek.} ¦ Duration {s}
+Darstellung ¦ Kasten ¦ Box
+Flächen-Deckkraft ¦ Deckkraft der Flächen ¦ Fill opacity
+Innen-Deckkraft ¦ Deckkraft innen ¦ Inner opacity
+Status anzeigen ¦ Status auf dem Bildschirm zeigen ¦ Show the status on screen
+Legende anzeigen ¦ Legende anzeigen ¦ Show the legend
+Untertitel anzeigen ¦ = ¦ Show the subtitle
+Kompaktes HUD ¦ Kleine Anzeige ¦ Compact display
+Max. HUD-Zeilen ¦ Höchstens so viele Zeilen ¦ Lines at most
+Max. Marker ¦ Höchstens so viele Markierungen ¦ Markers at most
+Reichweite (Chunks) ¦ Reichweite {Chunks} ¦ Range {chunks}
+Füllung ¦ Deckkraft der Füllung ¦ Fill opacity
+Abstand ¦ = ¦ Gap
+Turbo mit Sprint-Taste (x) ¦ Schneller mit der Sprint-Taste {x} ¦ Faster with the sprint key {x}
+Bau-Reichweite ¦ Blöcke setzen bis {Blöcke} ¦ Place blocks up to {blocks}
+Blick danach zurück ¦ Danach wieder dorthin schauen, wo ich war ¦ Look back to where I was afterwards
+Danach zurückwechseln ¦ Danach das alte Item zurücknehmen ¦ Switch back to the old item
+Info-Schild ¦ Info-Schild zeigen ¦ Show the info tag
+Eigene Farbe Start ¦ Eigene Farbe am Anfang ¦ Custom color at the start
+Eigene Farbe Ende ¦ Eigene Farbe am Ende ¦ Custom color at the end
+Funken ¦ = ¦ Sparks
+Lichtsäule ¦ = ¦ Light pillar
+Zweithand ¦ Auch in der Nebenhand ¦ Offhand too
+Rahmenfarbe ¦ = ¦ Outline color
+Schockwelle ¦ = ¦ Shockwave
+Koordinaten ¦ Koordinaten anzeigen ¦ Show coordinates
+Health ¦ Leben anzeigen ¦ Show health
+Nur sichtbare ¦ Nur wen ich wirklich sehe ¦ Only those I can really see
+Kisten ¦ = ¦ Chests
+Spawner ¦ = ¦ Spawners
+Max Distanz ¦ Anzeigen bis {Blöcke} ¦ Show up to {blocks}
+Hugo-Modus (Fake-Basen ausblenden) ¦ Hugo-Modus: Fake-Basen ausblenden ¦ Hugo mode: hide fake bases ¦ HugoSMP streut künstliche Basen. An: Die werden erkannt und ausgeblendet. Aus: Alles wird gezeigt. ¦ HugoSMP spreads generated bases. On: they are detected and hidden. Off: everything is shown.
+
+# --- Ancient Debris ESP
+Rahmen um ¦ = ¦ Outline around
+Jeden Block ¦ = ¦ Every block
+Ganze Ader ¦ Die ganze Ader ¦ The whole vein
+Schräge Nachbarn zählen zur Ader ¦ Schräg daneben zählt zur selben Ader ¦ Diagonal blocks belong to the same vein
+Kleinste Ader ¦ Erst ab so vielen Blöcken zeigen ¦ Only show from this many blocks
+Größte Ader ¦ Nur bis so viele Blöcke zeigen ¦ Only show up to this many blocks
+Anzahl und Entfernung ¦ Anzahl und Entfernung anzeigen ¦ Show amount and distance
+
+# --- Anticheat Monitor
+Letzte Meldung anzeigen ¦ = ¦ Show the last message
+
+# --- Anti Knockback
+Art ¦ So soll es gehen ¦ Method
+Verringern ¦ Rückstoß verringern ¦ Reduce knockback
+Gegenspringen ¦ Dagegen springen ¦ Jump against it
+Rückstoß zur Seite (%) ¦ Rückstoß zur Seite, der bleibt {%} ¦ Sideways knockback kept {%} ¦ 0 heißt: gar kein Rückstoß zur Seite. 100 ist normal. ¦ 0 means no sideways knockback. 100 is normal.
+Rückstoß nach oben (%) ¦ Rückstoß nach oben, der bleibt {%} ¦ Upward knockback kept {%} ¦ 0 heißt: gar kein Rückstoß nach oben. 100 ist normal. ¦ 0 means no upward knockback. 100 is normal.
+Auch bei Explosionen ¦ = ¦ For explosions too
+Explosion behalten (%) ¦ Rückstoß von Explosionen, der bleibt {%} ¦ Explosion knockback kept {%}
+Nur wenn ich getroffen werde ¦ Nur nach einem echten Treffer ¦ Only after a real hit
+
+# --- Armor HUD
+Haltbarkeit anzeigen ¦ = ¦ Show durability
+
+# --- Atmosphere
+Stimmung ¦ = ¦ Mood
+Glühwürmchen ¦ = ¦ Fireflies
+Sternenstaub ¦ = ¦ Stardust
+Schnee ¦ = ¦ Snow
+Blütenregen ¦ = ¦ Falling petals
+Glut ¦ = ¦ Embers
+Unterwasser ¦ = ¦ Underwater
+Eigene Partikel ¦ = ¦ Custom particles
+Partikel gleichzeitig ¦ So viele Partikel gleichzeitig ¦ Particles at once
+Wind ¦ Stärke des Windes ¦ Wind strength
+Eigene Farben statt Stimmung ¦ Meine Farben benutzen ¦ Use my colors
+Bodennebel ¦ Nebel am Boden ¦ Ground fog
+Bodennebel-Höhe ¦ Nebel am Boden: Höhe {Blöcke} ¦ Ground fog: height {blocks}
+Lichtsäulen ¦ = ¦ Light pillars
+Lichtsäulen-Stärke ¦ Lichtsäulen: Helligkeit ¦ Light pillars: brightness
+Bildrand ¦ Dunkler Bildrand ¦ Dark screen edge
+Farbton über dem Bild ¦ = ¦ Color tint over the picture
+Partikel-Umkreis ¦ Partikel im Umkreis von {Blöcke} ¦ Particles within {blocks}
+
+# --- Auto Anchor
+Max. Eigenschaden ¦ Höchstens so viel Schaden an mir ¦ Damage to me at most
+
+# --- Auto Clicker
+CPS ¦ Klicks pro Sekunde ¦ Clicks per second
+Auto Clicker/Taste ¦ Maustaste ¦ Mouse button
+Links ¦ = ¦ Left
+Rechts ¦ = ¦ Right
+
+# --- Auto PvP
+Kampfstil ¦ Kampfstil ¦ Fighting style
+Crits ¦ Crits (im Fallen schlagen) ¦ Crits (hit while falling)
+Sprint-Schläge ¦ = ¦ Sprint hits
+Verfolgen bis (Bloecke) ¦ Gegner verfolgen bis {Blöcke} ¦ Follow enemies up to {blocks}
+Schlag-Reichweite ¦ Schlagen bis {Blöcke} ¦ Hit up to {blocks} ¦ Normal sind 3 Blöcke. ¦ 3 blocks are normal.
+Kampfabstand ¦ Abstand im Kampf {Blöcke} ¦ Fighting distance {blocks}
+Gegner umkreisen ¦ Um den Gegner herumlaufen ¦ Circle around the enemy
+Wege um Hindernisse suchen ¦ = ¦ Find ways around obstacles
+Beim Hinlaufen springen ¦ = ¦ Jump while running there
+Nicht runterfallen oder in Lava laufen ¦ = ¦ Never fall off or walk into lava
+Kristall-Kombis ¦ Kristall-Kombi benutzen ¦ Use a crystal combo
+D-Tap ¦ Double Tap ¦ Double Tap
+Triple-Tap ¦ Triple Tap ¦ Triple Tap
+Kombi nur ab so viel Leben ¦ Kombi erst ab so viel Leben ¦ Combo only from this much health ¦ 20 Leben sind 10 Herzen. ¦ 20 health are 10 hearts.
+Pause zwischen Kombis (Ticks) ¦ Pause zwischen zwei Kombis {Ticks} ¦ Pause between combos {ticks}
+Schild mit Axt kontern ¦ Schild mit der Axt brechen ¦ Break shields with the axe
+Mace beim Fallen ¦ Beim Fallen mit der Mace schlagen ¦ Hit with the mace while falling
+Windcharge -> Mace von selbst ¦ Mit Windcharge hochspringen und Mace benutzen ¦ Jump with wind charges and use the mace
+Mace Windcharge Taste ¦ Taste für den Windcharge-Sprung ¦ Key for the wind charge jump
+AutoGap ¦ Von selbst goldene Äpfel essen ¦ Eat golden apples by itself
+AutoGap Leben ¦ Essen, wenn das Leben unter ¦ Eat when health is below
+Pearl zum Gegner ¦ Enderperle zum Gegner werfen ¦ Throw ender pearls to the enemy
+Pearl ab Distanz ¦ Enderperle werfen ab {Blöcke} ¦ Throw pearls from {blocks}
+AutoTotem integrieren ¦ Auto Totem mitlaufen lassen ¦ Run Auto Totem too
+CrystalAura zusätzlich laufen lassen ¦ Crystal Aura mitlaufen lassen ¦ Run Crystal Aura too
+AutoAnchor zusätzlich laufen lassen ¦ Auto Anchor mitlaufen lassen ¦ Run Auto Anchor too
+Wenn ich selbst laufe, nicht lenken ¦ Nicht lenken, wenn ich selbst laufe ¦ Do not steer while I walk myself
+Auch Monster bekämpfen ¦ = ¦ Fight monsters too
+
+# --- Auto Reconnect
+Verzoegerung (Sek.) ¦ Neu verbinden nach {Sek.} ¦ Reconnect after {s}
+Max. Versuche ¦ Höchstens so viele Versuche ¦ Attempts at most
+
+# --- Auto RTP
+Befehl ¦ Befehl für den Teleport ¦ Teleport command
+Ziel-Welt ¦ Ziel im Menü anklicken ¦ Click this world in the menu
+Kein Menü ¦ Es kommt kein Menü ¦ There is no menu
+Oberwelt ¦ = ¦ Overworld
+Nether ¦ = ¦ =
+End ¦ = ¦ =
+Slot Oberwelt ¦ Platz der Oberwelt im Menü ¦ Overworld slot in the menu
+Slot Nether ¦ Platz des Nethers im Menü ¦ Nether slot in the menu
+Slot End ¦ Platz des Ends im Menü ¦ End slot in the menu
+Klick nach (Ticks) ¦ Im Menü klicken nach {Ticks} ¦ Click in the menu after {ticks}
+Wunsch-Koordinaten benutzen ¦ So lange teleportieren, bis ich hier bin ¦ Teleport until I am here
+Wunsch X ¦ Ziel X ¦ Target X
+Wunsch Z ¦ Ziel Z ¦ Target Z
+Fertig im Umkreis von (Blöcke) ¦ Fertig, wenn näher als {Blöcke} ¦ Done when closer than {blocks}
+Höchstens Versuche (0 = endlos) ¦ Höchstens so viele Versuche (0 = endlos) ¦ Attempts at most (0 = endless)
+RTP Intervall (Sek.) ¦ Pause zwischen zwei Teleports {Sek.} ¦ Pause between teleports {s}
+Stop bei Spieler ¦ Aufhören, wenn ein Spieler nah ist ¦ Stop when a player is close
+Spieler-Radius ¦ Spieler zählt als nah bis {Blöcke} ¦ Player counts as close up to {blocks}
+Stop bei SUS-Chunk ¦ Aufhören, wenn der Base Finder etwas findet ¦ Stop when Base Finder finds something
+Nur DonutSMP ¦ Nur auf DonutSMP ¦ Only on DonutSMP
+
+# --- Auto Shield
+Nur bei Gegner in (Blöcke, 0 = immer) ¦ Nur wenn ein Gegner näher ist als (0 = immer) {Blöcke} ¦ Only when an enemy is closer than (0 = always) {blocks}
+Schild in die Nebenhand legen ¦ = ¦ Put the shield into the offhand
+
+# --- Auto Text
+Nachrichten ¦ = ¦ Messages
+Intervall (Sek.) ¦ Senden alle {Sek.} ¦ Send every {s}
+Nachrichten rotieren ¦ Alle Nachrichten der Reihe nach ¦ All messages one after the other
+Statusmeldung ¦ Im Chat anzeigen, was gesendet wurde ¦ Show in chat what was sent
+
+# --- Auto Totem
+Health-Schwelle (0 = immer) ¦ Erst unter so viel Leben (0 = immer) ¦ Only below this health (0 = always)
+Inv Totem ¦ Auch bei offenem Inventar ¦ Also while the inventory is open
+
+# --- Auto TPA
+Verzoegerung (Ticks) ¦ Annehmen nach {Ticks} ¦ Accept after {ticks}
+Filter ¦ Von wem annehmen ¦ Accept from
+Auto TPA/Aus ¦ Von allen ¦ Everyone
+Nur Freunde ¦ = ¦ Friends only
+Whitelist ¦ Nur von dieser Liste ¦ Only from this list
+Blacklist ¦ Nie von dieser Liste ¦ Never from this list
+tpaccept mit Name ¦ Namen an den Befehl hängen ¦ Add the name to the command
+TPAHere annehmen ¦ Auch "komm zu mir"-Anfragen annehmen ¦ Accept "come to me" requests too
+Chat-Info ¦ Im Chat anzeigen ¦ Show in chat
+
+# --- Base Finder
+Spieler-Aktivität suchen (nur ohne Hugo-Modus) ¦ Auch Spuren von Spielern suchen (nur ohne Hugo-Modus) ¦ Also look for traces of players (only without Hugo mode) ¦ Gegrabene Gänge, Treppen, Schächte, gesetzte Blöcke, liegende Items, Boote, hoch gewachsener Seetang und ausgewachsene Cluster. ¦ Dug tunnels, stairs, shafts, placed blocks, items on the ground, boats, tall kelp and full-grown clusters.
+Aktivität ab Score ¦ Spuren melden ab so vielen Punkten ¦ Report traces from this score ¦ Kleiner findet mehr, aber auch mehr Falsches. ¦ Lower finds more, but also more false ones.
+Fake ab so vielen gleichen Basen ¦ Als Fake zählen ab so vielen gleichen Basen ¦ Count as fake from this many equal bases
+Gleich ab Ähnlichkeit (%) ¦ Zwei Basen sind gleich ab {%} ¦ Two bases are equal from {%}
+Range (Chunks) ¦ Suchen bis {Chunks} ¦ Search up to {chunks}
+Budget ms/Tick ¦ Rechenzeit pro Tick {ms} ¦ Computing time per tick {ms} ¦ Mehr sucht schneller, kostet aber FPS. ¦ More searches faster but costs FPS.
+Rescan (s) ¦ Chunks neu prüfen nach {Sek.} ¦ Check chunks again after {s}
+Min Score ¦ Melden ab so vielen Punkten ¦ Report from this score ¦ Kleiner findet mehr, aber auch mehr Falsches. ¦ Lower finds more, but also more false ones.
+Min. Signaltypen ¦ So viele verschiedene Hinweise braucht es ¦ Different hints needed
+Gewicht Storage ¦ Punkte: Fässer, Shulker, Endertruhen ¦ Points: barrels, shulkers, ender chests
+Gewicht Kisten-Abzug ¦ Abzug: einzelne normale Kisten ¦ Minus points: single plain chests
+Gewicht Hopper ¦ Punkte: Trichter ¦ Points: hoppers
+Gewicht Furnace ¦ Punkte: Öfen ¦ Points: furnaces
+Gewicht Redstone ¦ Punkte: Redstone ¦ Points: redstone
+Gewicht Spawner ¦ Punkte: Spawner ¦ Points: spawners
+Mob-Spawner erkennen ¦ Auf Spawner achten ¦ Look at spawners
+Mob-Cluster erkennen ¦ Auf viele Tiere oder Monster an einer Stelle achten ¦ Look for many mobs in one place
+Gewicht Rotated Deepslate ¦ Punkte: gedrehter Tiefenschiefer ¦ Points: rotated deepslate ¦ Liegt Tiefenschiefer quer, hat ihn ein Spieler gesetzt. ¦ Sideways deepslate was placed by a player.
+Gewicht Lichtquellen ¦ Punkte: Fackeln und Lampen ¦ Points: torches and lamps
+Gewicht Redstone-Muster ¦ Punkte: gebaute Redstone-Schaltungen ¦ Points: redstone circuits
+Gewicht Farm-Struktur ¦ Punkte: Farmen ¦ Points: farms
+Gewicht Bau-Muster ¦ Punkte: gebaute Räume und Wände ¦ Points: built rooms and walls
+Gewicht Mob-Cluster ¦ Punkte: viele Tiere oder Monster ¦ Points: many mobs
+Gewicht Lagerzone ¦ Punkte: große Lager ¦ Points: large storage areas
+Gewicht Amethyst-Cluster ¦ Punkte: ausgewachsene Amethyst-Cluster ¦ Points: full-grown amethyst clusters
+Min. Amethyst-Cluster ¦ Cluster zählen erst ab ¦ Clusters count from
+Gewicht Sculk ¦ Punkte: Sculk ¦ Points: sculk
+Min. Tunnel-Laenge ¦ Gänge zählen ab {Blöcke} ¦ Tunnels count from {blocks}
+Gewicht Tunnel ¦ Punkte: gegrabene Gänge ¦ Points: dug tunnels
+Chat-Meldung ¦ Funde im Chat melden ¦ Report finds in chat
+
+# --- Block ESP
+Max Markierungen ¦ Höchstens so viele Blöcke zeigen ¦ Show this many blocks at most
+Max. Markierungen ¦ Höchstens so viele Blöcke zeigen ¦ Show this many blocks at most
+Rahmen-Stil ¦ Rahmen ¦ Outline style
+Block-Outline ¦ Ganzer Rahmen ¦ Full outline
+Ecken ¦ Nur Ecken ¦ Corners only
+Voll ¦ Ganz ausgefüllt ¦ Fully filled
+Leuchten ¦ = ¦ Glow
+Outline-Stärke ¦ Rahmen-Dicke ¦ Outline width
+Innen-Leuchten ¦ Innen ¦ Inside
+Eigene Blockauswahl verwenden ¦ Meine eigene Auswahl zeigen ¦ Show my own selection
+Eigene Block-IDs ¦ Meine Blöcke auswählen ¦ Choose my blocks
+Diamanterz ¦ = ¦ Diamond ore
+Antiker Schrott ¦ = ¦ Ancient debris
+Obsidian ¦ = ¦ =
+Golderz ¦ = ¦ Gold ore
+Smaragderz ¦ = ¦ Emerald ore
+
+# --- Boat Fly, Fly, Elytra Fly
+Vertikalgeschwindigkeit ¦ Geschwindigkeit hoch und runter ¦ Speed up and down
+Noclip ¦ Durch Blöcke fliegen ¦ Fly through blocks
+Hover ¦ In der Luft stehen bleiben ¦ Stay in the air
+Blickrichtung sperren ¦ Boot zeigt immer in meine Blickrichtung ¦ Boat always faces where I look
+Horizontal (b/s) ¦ Geschwindigkeit {Blöcke/Sek.} ¦ Speed {blocks/s}
+Vertical (b/s) ¦ Geschwindigkeit hoch und runter {Blöcke/Sek.} ¦ Speed up and down {blocks/s}
+Speed (b/s) ¦ Geschwindigkeit {Blöcke/Sek.} ¦ Speed {blocks/s}
+Höhe halten ¦ Auf gleicher Höhe bleiben ¦ Stay at the same height
+Ohne Taste anhalten ¦ Anhalten, wenn ich keine Taste drücke ¦ Stop when no key is pressed
+Weichheit (%) ¦ Sanft anfahren und bremsen {%} ¦ Smooth start and stop {%}
+
+# --- Calm Camera
+Kamera ¦ Wenn ein Modul zielt ¦ When a module aims
+Weich mitdrehen ¦ Bild dreht weich mit ¦ Picture turns smoothly
+Stehen bleiben ¦ Bild bleibt stehen ¦ Picture stays still
+Normal ¦ Bild springt wie ohne Modul ¦ Picture jumps as usual
+Dauer eines Schwenks (ms) ¦ Dauer einer Drehung {ms} ¦ Duration of a turn {ms}
+Hand beim Wechsel nicht absenken ¦ Hand beim Item-Wechsel ruhig lassen ¦ Keep the hand still when switching items
+
+# --- China Hat
+Höhe ¦ = ¦ Height
+Randbreite ¦ Breite des Rands ¦ Rim width
+Drehgeschwindigkeit ¦ = ¦ Turning speed
+
+# --- Chunk ESP
+Marker-Design ¦ Markierung in der Mitte ¦ Marker in the middle
+Ring ¦ = ¦ =
+Pulse ¦ Pulsierend ¦ Pulsing
+Beacon ¦ Lichtstrahl ¦ Light beam
+Filled ¦ Gefüllt ¦ Filled
+Wave ¦ Welle ¦ Wave
+Chunk ESP/Box ¦ Kasten ¦ Box
+Alte Kreis-Marker anzeigen ¦ Kreis in der Mitte des Chunks zeigen ¦ Show a circle in the middle of the chunk
+Chunk-Ränder leuchten ¦ Ränder der Chunks leuchten ¦ Chunk edges glow
+Ränder-Höhe ¦ Ränder zeichnen ¦ Draw the edges
+Am Boden ¦ = ¦ On the ground
+Meine Höhe ¦ Auf meiner Höhe ¦ At my height
+Welt-Unterkante ¦ Ganz unten in der Welt ¦ At the bottom of the world
+Glow-Höhe (Blöcke) ¦ Leuchten reicht nach oben {Blöcke} ¦ Glow reaches up {blocks}
+Durch Wände sichtbar ¦ = ¦ Visible through walls
+Ecksäulen-Höhe (Blöcke) ¦ Säulen an den Ecken: Höhe {Blöcke} ¦ Corner pillars: height {blocks}
+Chunk-Fläche füllen ¦ Ganze Fläche färben ¦ Color the whole area
+Glow auf dem Boden (Blöcke) ¦ Leuchten auf dem Boden: Breite {Blöcke} ¦ Glow on the ground: width {blocks}
+Glow-Bewegung ¦ Leuchten bewegt sich ¦ Glow moves
+Nachbar-Chunks verbinden ¦ Chunks nebeneinander verbinden ¦ Join neighboring chunks
+Im Hugo-Modus: Fakes in eigener Farbe ¦ Im Hugo-Modus: Fake-Basen in eigener Farbe zeigen ¦ In Hugo mode: show fake bases in their own color
+Fake-Basen-Farbe ¦ Farbe: Fake-Basis ¦ Color: fake base
+Grenz-Glow-Deckkraft ¦ Leuchten: Deckkraft ¦ Glow: opacity
+Grenz-Glow-Stärke ¦ Leuchten: Stärke ¦ Glow: strength
+Marker-Groesse ¦ Markierung: Größe ¦ Marker: size
+Label-Design ¦ Beschriftung ¦ Label
+Panel ¦ Mit Kasten ¦ With a box
+Minimal ¦ Klein ¦ Small
+Text ¦ Nur Text ¦ Text only
+Label-Abstand ¦ Beschriftung: Höhe über dem Boden ¦ Label: height above ground
+Label-Deckkraft ¦ Beschriftung: Deckkraft ¦ Label: opacity
+Chunk-Anzahl anzeigen ¦ Anzahl der Funde anzeigen ¦ Show how many were found
+Marker-Mittelpunkt ¦ Punkt in der Mitte ¦ Dot in the center
+Radar-Markierungen ¦ Striche wie auf einem Radar ¦ Radar ticks
+Puls-Geschwindigkeit ¦ Tempo des Pulsierens ¦ Pulse speed
+SUS-Farbe ¦ Farbe: verdächtig ¦ Color: suspicious
+Spieler-Aktivität-Farbe ¦ Farbe: Spuren von Spielern ¦ Color: traces of players
+SUS-WEG-Farbe ¦ Farbe: war verdächtig, ist jetzt weg ¦ Color: was suspicious, now gone
+Favoriten-Farbe ¦ Farbe: gemerkte Chunks ¦ Color: saved chunks
+Score anzeigen ¦ Punkte anzeigen ¦ Show the score
+SUS WEG anzeigen ¦ Auch zeigen, was wieder weg ist ¦ Also show what is gone again
+Favoriten hervorheben ¦ Gemerkte Chunks hervorheben ¦ Highlight saved chunks
+
+# --- Cluster ESP
+Höhenbereich ¦ So weit über und unter mir suchen {Blöcke} ¦ Search this far above and below me {blocks}
+Hoehenbereich ¦ So weit über und unter mir suchen {Blöcke} ¦ Search this far above and below me {blocks}
+Nur Geoden, die lange geladen waren ¦ Nur wo oft jemand in der Nähe war ¦ Only where someone was nearby a lot ¦ Cluster wachsen nur, wenn ein Spieler in der Nähe ist. Sind fast alle ausgewachsen, war hier lange jemand. ¦ Clusters only grow while a player is nearby. If almost all are full-grown, someone was here for a long time.
+Farbe lange geladen ¦ Farbe: hier war lange jemand ¦ Color: someone was here for long
+
+# --- Cooldown HUD
+Enderperle ¦ = ¦ Ender pearl
+Wind Charge ¦ Windkugel ¦ Wind charge
+Chorusfrucht ¦ = ¦ Chorus fruit
+
+# --- Coordinates
+Nether/Overworld Umrechnung ¦ Auch für die andere Welt umrechnen (Nether) ¦ Also convert for the other world (Nether)
+
+# --- Crystal Aura
+Platzier-Reichweite ¦ Kristalle setzen bis {Blöcke} ¦ Place crystals up to {blocks}
+Zerstoer-Reichweite ¦ Kristalle zünden bis {Blöcke} ¦ Explode crystals up to {blocks}
+Platzier-Delay (Ticks) ¦ Pause nach dem Setzen {Ticks} ¦ Pause after placing {ticks}
+Kristalle pro Tick ¦ = ¦ Crystals per tick
+Zerstoer-Delay (Ticks) ¦ Pause nach dem Zünden {Ticks} ¦ Pause after exploding {ticks}
+Crystal-Mindesthoehe ¦ Kristalle erst ab so viel Platz nach oben ¦ Crystals only with this much room above
+Obsidian-Mindesthoehe ¦ Obsidian erst ab so viel Platz nach oben ¦ Obsidian only with this much room above
+Platzieren ¦ Kristalle setzen ¦ Place crystals
+Zerstoeren ¦ Kristalle zünden ¦ Explode crystals
+Auto-Switch ¦ Kristalle selbst in die Hand nehmen ¦ Take crystals into the hand by itself
+Obsidian automatisch ¦ Obsidian selbst setzen ¦ Place obsidian by itself
+Abstand zwischen Obsidian ¦ Abstand zwischen zwei Obsidian {Blöcke} ¦ Distance between obsidian {blocks}
+
+# --- Custom Crosshair
+Stil ¦ Form ¦ Shape
+Kreuz ¦ = ¦ Cross
+Punkt ¦ = ¦ Dot
+X ¦ = ¦ =
+Kreis ¦ = ¦ Circle
+T ¦ = ¦ =
+Dicke ¦ = ¦ Thickness
+Ziel-Farbe ¦ Farbe auf einem Gegner ¦ Color on an enemy
+Kontur-Farbe ¦ Farbe des Rands ¦ Outline color
+Kontur ¦ Dunkler Rand ¦ Outline
+Farbe bei Ziel ¦ Farbe ändern, wenn ich auf einen Gegner schaue ¦ Change color when I look at an enemy
+Mittelpunkt ¦ Punkt in der Mitte ¦ Dot in the center
+
+# --- D-Tap und Triple Tap
+Bei meinem Schlag starten ¦ Startet, wenn ich den Gegner schlage ¦ Starts when I hit the enemy ¦ Dein Klick auf den Gegner löst die Kombi aus. Geht gerade nichts Gutes, ist es ein normaler Schlag. ¦ Your click on the enemy starts the combo. If nothing good is possible, it is a normal hit.
+Start-Taste ¦ Startet mit dieser Taste ¦ Starts with this key ¦ Sucht einen Gegner aus, läuft hin und legt los, sobald es passt. Noch einmal drücken bricht ab. ¦ Picks an enemy, walks there and starts as soon as it fits. Press again to cancel.
+Ziel mit der Taste ¦ Mit der Taste nehme ich ¦ With the key I take
+Wen ich anschaue ¦ Wen ich ungefähr anschaue ¦ Who I roughly look at
+Nächster Gegner ¦ Den nächsten Gegner ¦ The nearest enemy
+Auswahl-Reichweite ¦ Mit der Taste auswählen bis {Blöcke} ¦ Pick with the key up to {blocks}
+Von selbst hinlaufen ¦ Läuft selbst an die richtige Stelle ¦ Walks to the right spot by itself ¦ Aus: Du läufst selbst. Sobald du richtig stehst, geht es los. ¦ Off: you walk yourself. It starts as soon as you stand right.
+Auf den richtigen Moment warten (Sek.) ¦ Wartet auf den richtigen Moment bis zu {Sek.} ¦ Waits for the right moment up to {s} ¦ Jeden Tick wird neu gerechnet. Passt es nicht, wartet die Kombi, statt Kristalle zu verschwenden. ¦ Every tick is calculated again. If it does not fit, the combo waits instead of wasting crystals.
+Totems knacken ¦ So viele Totems soll der Gegner verlieren ¦ The enemy should lose this many totems
+So viele Herzen behalte ich ¦ Ich behalte immer mindestens {Herzen} ¦ I always keep at least {hearts} ¦ Ein Kristall, nach dem du weniger hättest, wird nicht gezündet. ¦ A crystal that would leave you with less is not exploded.
+Höchster Schaden an mir pro Kristall (Herzen) ¦ Ein Kristall darf mich höchstens kosten {Herzen} ¦ One crystal may cost me at most {hearts}
+Platz für Obsidian ¦ Wo das Obsidian hinkommt ¦ Where the obsidian goes
+Beste Stelle ¦ Beste Stelle (rechnet selbst) ¦ Best spot (calculates itself)
+Rechts vom Gegner ¦ = ¦ Right of the enemy
+Links vom Gegner ¦ = ¦ Left of the enemy
+Hinter dem Gegner ¦ = ¦ Behind the enemy
+Waffe für den ersten Schlag ¦ Erster Schlag mit ¦ First hit with
+Double Tap/Automatisch ¦ Der besten Waffe ¦ The best weapon
+Triple Tap/Automatisch ¦ Der besten Waffe ¦ The best weapon
+In der Hand ¦ Dem, was ich in der Hand habe ¦ What I hold
+Auf den Obsidian-Platz schauen (Ticks) ¦ Erst auf den Platz schauen, dann Obsidian setzen {Ticks} ¦ Look at the spot before placing obsidian {ticks} ¦ Wird es hektisch, reicht ein Tick. ¦ When it gets hectic, one tick is enough.
+Reichweite beim Schlagen ¦ Gegner schlagen bis {Blöcke} ¦ Hit the enemy up to {blocks} ¦ Normal sind 3 Blöcke. Mehr lassen die meisten Server nicht zu. ¦ 3 blocks are normal. Most servers do not allow more.
+Reichweite beim Setzen ¦ Blöcke und Kristalle setzen bis {Blöcke} ¦ Place blocks and crystals up to {blocks} ¦ Normal sind 4,5 Blöcke. ¦ 4.5 blocks are normal.
+Reichweite beim Zünden ¦ Kristalle zünden bis {Blöcke} ¦ Explode crystals up to {blocks} ¦ Normal sind 3 Blöcke bis zum Rand des Kristalls. ¦ 3 blocks to the edge of the crystal are normal.
+Anzeigen, was gerade passiert ¦ Unter dem Fadenkreuz zeigen, was gerade passiert ¦ Show below the crosshair what is happening
+Auch Monster ¦ Geht auch bei Monstern ¦ Works on monsters too
+Zweites Obsidian setzen ¦ Nach dem ersten Kristall ein zweites Obsidian setzen ¦ Place a second obsidian after the first crystal
+In der Luft mit der Axt schlagen ¦ In der Luft mit der Axt nachschlagen ¦ Hit again with the axe in the air
+
+# --- Drop Glow
+Max. Items ¦ Höchstens so viele Items ¦ Items at most
+Leuchthülle ¦ Leuchten um das Item ¦ Glow around the item
+Säulenhöhe ¦ Höhe der Lichtsäule {Blöcke} ¦ Height of the light pillar {blocks}
+Bodenglanz + Ripple ¦ Leuchtender Kreis am Boden ¦ Glowing circle on the ground
+Funken pro Item ¦ = ¦ Sparks per item
+Wertvolles hervorheben ¦ Wertvolle Items stärker zeigen ¦ Show valuable items stronger
+Nur Wertvolles ¦ Nur wertvolle Items zeigen ¦ Only show valuable items
+Despawn-Warnung (rot) ¦ Rot, kurz bevor das Item verschwindet ¦ Red shortly before the item disappears
+Items in der Hand ¦ Auch Items in meiner Hand ¦ Also items in my hand
+Auch andere Spieler ¦ Auch Items in der Hand von anderen ¦ Also items held by others
+Hand-Größe ¦ In der Hand: Größe ¦ In hand: size
+Deckkraft 1. Person ¦ In meiner Hand: Deckkraft ¦ In my hand: opacity
+Item-Typ ¦ Je nach Item ¦ Depends on the item
+Fortnite-Loot ¦ Wie Seltenheit in Fortnite ¦ Like rarity in Fortnite
+
+# --- Elytra Web
+Nur Gegner mit Mace ¦ Nur gegen Gegner mit Mace ¦ Only against enemies with a mace
+Auch im Sturzflug ohne Elytra ¦ Auch wenn er ohne Elytra auf mich fällt ¦ Also when he falls on me without an elytra
+Setzen ab (Ticks vor dem Einschlag) ¦ Cobwebs setzen vor dem Einschlag {Ticks} ¦ Place cobwebs before the impact {ticks}
+Anflug zählt ab Abstand (Blöcke) ¦ Auf Anflüge achten ab {Blöcke} ¦ Watch for attacks from {blocks}
+Pause nach einem Anflug (Ticks) ¦ Pause danach {Ticks} ¦ Pause afterwards {ticks}
+
+# --- Entity ESP
+Eigene Entity-Auswahl verwenden ¦ Meine eigene Auswahl zeigen ¦ Show my own selection
+Entity-Index öffnen ¦ Tiere und Monster auswählen ¦ Choose animals and monsters
+Entity-Typen ¦ Tiere und Monster auswählen ¦ Choose animals and monsters
+Eckenradius ¦ Runde Ecken ¦ Round corners
+Fuellen (Alpha) ¦ Deckkraft innen ¦ Inner opacity
+Soft Glow ¦ Weiches Leuchten ¦ Soft glow
+
+# --- Fake Bases, Waypoints
+Label ¦ Beschriftung ¦ Label
+Label + Distanz ¦ Name und Entfernung anzeigen ¦ Show name and distance
+
+# --- Fast Mine
+Abbau-Tempo (x) ¦ Abbauen schneller um {x} ¦ Mine faster by {x}
+Pause zwischen Blöcken (Ticks) ¦ Pause zwischen zwei Blöcken {Ticks} ¦ Pause between blocks {ticks}
+Reserve für Lag (Ticks) ¦ Etwas länger abbauen bei Lag {Ticks} ¦ Mine a bit longer with lag {ticks} ¦ Kommen Blöcke zurück, hier mehr einstellen. ¦ If blocks come back, set this higher.
+Bestes Werkzeug wählen ¦ Selbst das beste Werkzeug nehmen ¦ Take the best tool by itself
+
+# --- View Model
+Items linke/rechte Hand tauschen ¦ Linke und rechte Hand tauschen ¦ Swap left and right hand
+Leere Hand ausblenden ¦ = ¦ Hide the empty hand
+Handhaltung ¦ = ¦ How items are held
+Anubis ¦ = ¦ =
+Vanilla ¦ Wie normal ¦ As usual
+Katana ¦ = ¦ =
+Heavy ¦ Schwer ¦ Heavy
+Floating ¦ Schwebend ¦ Floating
+Compact ¦ Klein ¦ Compact
+X-Position ¦ Nach rechts oder links ¦ Right or left
+Y-Position ¦ Nach oben oder unten ¦ Up or down
+Z-Position ¦ Nach vorn oder hinten ¦ Forward or back
+X-Rotation ¦ Kippen nach vorn ¦ Tilt forward
+Y-Rotation ¦ Drehen zur Seite ¦ Turn sideways
+Z-Rotation ¦ Rollen ¦ Roll
+3D-Skalierung ¦ Größe ¦ Size
+
+# --- Fog
+Nebel entfernen ¦ Nebel ganz ausschalten ¦ Turn the fog off
+Sichtweite skalieren ¦ Nebel weiter weg oder näher ran ¦ Move the fog further or closer
+Distanz-Multiplikator ¦ Entfernung des Nebels {x} ¦ Fog distance {x}
+Fester Start ¦ Nebel beginnt bei {Blöcke} ¦ Fog starts at {blocks}
+Festes Ende ¦ Nebel ist dicht bei {Blöcke} ¦ Fog is dense at {blocks}
+Himmel/Wolken ¦ Auch am Himmel und an den Wolken ¦ Also on sky and clouds
+Eigene Farbe ¦ Eigene Farbe benutzen ¦ Use my own color
+Nebel-Farbe ¦ Farbe des Nebels ¦ Fog color
+Farb-Mischung ¦ So stark wird gefärbt ¦ Strength of the color
+Rainbow ¦ Regenbogen-Farben ¦ Rainbow colors
+Rainbow-Speed ¦ Tempo der Regenbogen-Farben ¦ Rainbow speed
+Wasser-Sichtweite ¦ Sicht unter Wasser {Blöcke} ¦ View under water {blocks}
+Lava-Sichtweite ¦ Sicht in Lava {Blöcke} ¦ View in lava {blocks}
+Effekt-Nebel entfernen ¦ Blindheit und Dunkelheit ausblenden ¦ Hide blindness and darkness
+
+# --- Free Look
+Kamera-Distanz ¦ Abstand der Kamera {Blöcke} ¦ Camera distance {blocks}
+Kamerakollision ignorieren ¦ Kamera geht durch Blöcke ¦ Camera goes through blocks
+Maus X-Achse umkehren ¦ Maus links und rechts vertauschen ¦ Invert mouse left and right
+Maus Y-Achse umkehren ¦ Maus hoch und runter vertauschen ¦ Invert mouse up and down
+
+# --- Friends
+Freunde ¦ Freunde verwalten ¦ Manage friends
+
+# --- Ghost Hand
+Kisten durch Wände öffnen ¦ = ¦ Open chests through walls
+Auch Werkbank, Ofen, Amboss usw. ¦ Auch Werkbank, Ofen, Amboss und so weiter ¦ Crafting table, furnace, anvil and so on too
+Auch Türen, Knöpfe und Hebel ¦ = ¦ Doors, buttons and levers too
+Beim Schleichen normal klicken ¦ = ¦ Click normally while sneaking
+Spieler durch Wände treffen ¦ = ¦ Hit players through walls
+Mobs durch Wände treffen ¦ Tiere und Monster durch Wände treffen ¦ Hit mobs through walls
+Freunde auslassen ¦ Freunde nicht treffen ¦ Do not hit friends
+Ziel hinter der Wand umranden ¦ Ziel hinter der Wand mit Rahmen zeigen ¦ Outline the target behind the wall
+
+# --- Ghost Skin
+Geist-Stil ¦ Aussehen ¦ Look
+Geist ¦ = ¦ Ghost
+Skelett ¦ = ¦ Skeleton
+Plasma ¦ = ¦ =
+Galaxie ¦ = ¦ Galaxy
+Eigener Skin ¦ Mein Skin als Geist ¦ My skin as a ghost
+Augenfarbe ¦ = ¦ Eye color
+Augen-Leuchten ¦ Augen leuchten ¦ Glowing eyes
+Geist-Deckkraft ¦ Deckkraft ¦ Opacity
+Normalen Skin ersetzen ¦ Normalen Skin ausblenden ¦ Hide the normal skin
+Leucht-Schichten ¦ Leuchtende Schichten außen ¦ Glowing layers outside
+Schicht-Abstand ¦ Abstand der Schichten ¦ Distance between layers
+Schicht-Licht ¦ Helligkeit der Schichten ¦ Brightness of the layers
+Wabern ¦ Wabern wie Rauch ¦ Waver like smoke
+Nachziehen ¦ Zieht beim Laufen nach ¦ Trails behind while walking
+Geisternebel (pro Sek.) ¦ Nebel um mich {pro Sek.} ¦ Mist around me {per s}
+
+# --- Hit Particles
+Partikel-Stil ¦ Art der Partikel ¦ Kind of particles
+Crit ¦ Wie bei einem Crit ¦ Like a crit
+Herzen ¦ = ¦ Hearts
+Flamme ¦ = ¦ Flame
+Witch ¦ Hexe ¦ Witch
+Soul ¦ Seelen ¦ Souls
+Enchant ¦ Verzauberung ¦ Enchantment
+Partikelmenge ¦ Anzahl der Partikel ¦ Number of particles
+Effektgröße ¦ Größe ¦ Size
+Scherben ¦ = ¦ Shards
+Schlag-Ring ¦ Ring beim Treffer ¦ Ring on hit
+Strahlen ¦ = ¦ Rays
+Schaden skaliert ¦ Größer bei mehr Schaden ¦ Bigger with more damage
+
+# --- Hitboxes
+Hitbox-Erweiterung ¦ Hitbox größer um {Blöcke} ¦ Hitbox bigger by {blocks}
+Hitbox anzeigen ¦ Hitbox zeigen ¦ Show the hitbox
+Durch Blöcke ¦ Auch durch Blöcke ¦ Through blocks too
+Nur sichtbar ¦ Nur wenn nichts davor ist ¦ Only when nothing is in front
+Anzeige-Reichweite ¦ Zeigen bis {Blöcke} ¦ Show up to {blocks}
+Rahmen-Dicke ¦ Linien-Dicke ¦ Line width
+Helligkeit hinter Blöcken ¦ = ¦ Brightness behind blocks
+Bei Treffer rot ¦ Kurz rot nach einem Treffer ¦ Red for a moment after a hit
+Spieler anzeigen ¦ Bei Spielern ¦ For players
+Mobs anzeigen ¦ Bei Tieren und Monstern ¦ For animals and monsters
+Items und anderes anzeigen ¦ Bei Items und anderem ¦ For items and other things
+Augenhöhe und Blickrichtung ¦ Augenhöhe und Blickrichtung zeigen ¦ Show eye height and view direction
+Echte Hitbox zusätzlich ¦ Die echte Hitbox auch zeigen ¦ Show the real hitbox too
+
+# --- Hugo Storage ESP
+Min. Musterbloecke ¦ Muster zählt ab so vielen Blöcken ¦ Pattern counts from this many blocks
+Deepslate-Muster ¦ Muster aus Tiefenschiefer ¦ Deepslate patterns
+Stein-Muster ¦ Muster aus Stein ¦ Stone patterns
+
+# --- Inventory Viewer
+Titel-Filter (leer = alle) ¦ Nur Menüs mit diesem Namen (leer = alle) ¦ Only menus with this name (empty = all)
+Max. Eintraege ¦ Höchstens so viele Items zeigen ¦ Items at most
+Geoeffnete Menue-Slots ¦ Auch zeigen, was in offenen Menüs liegt ¦ Also show what is in open menus
+
+# --- Item Glow
+Verlaufsfarbe ¦ Zweite Farbe ¦ Second color
+Farbverlauf ¦ Farben gehen ineinander über ¦ Colors blend
+Glow-Radius ¦ Breite des Leuchtens ¦ Glow width
+Intensität ¦ Stärke ¦ Strength
+Ring & Funken ¦ Ring und Funken ¦ Ring and sparks
+Hotbar ¦ In der Hotbar ¦ In the hotbar
+Inventar ¦ Im Inventar ¦ In the inventory
+Position X ¦ Nach rechts oder links ¦ Right or left
+Position Y ¦ Nach oben oder unten ¦ Up or down
+3D-Kontur ¦ Rand um das Item in der Hand ¦ Outline around the held item
+Kontur-Stärke ¦ Dicke des Rands ¦ Outline width
+
+# --- Jump Circles
+Blöcke ¦ Fliegende Blöcke ¦ Flying blocks
+Blockgröße ¦ Größe der Blöcke ¦ Block size
+Wellenhöhe ¦ Höhe der Welle ¦ Wave height
+Wellen ¦ Anzahl der Wellen ¦ Number of waves
+Ringe ¦ Anzahl der Ringe ¦ Number of rings
+Trümmer ¦ Kleine Trümmer ¦ Small debris
+Bodenring + Schockwelle ¦ Ring und Schockwelle am Boden ¦ Ring and shockwave on the ground
+Fallhöhe skaliert ¦ Größer bei mehr Fallhöhe ¦ Bigger the higher I fall
+Landungs-Partikel ¦ Partikel beim Landen ¦ Particles on landing
+Cloud ¦ Wolke ¦ Cloud
+Ring aus kleinen Würfeln ¦ = ¦ Ring of small cubes
+Blöcke anheben ¦ Blöcke unter mir heben sich ¦ Blocks below me rise
+Landen ¦ Beim Landen ¦ When landing
+Stehen ¦ Beim Stehen ¦ While standing
+Landen + Stehen ¦ Beim Landen und beim Stehen ¦ When landing and standing
+Auch beim Abspringen ¦ = ¦ When jumping off too
+Anheben im Umkreis ¦ Im Umkreis von {Blöcke} ¦ Within {blocks}
+Hubhöhe beim Landen ¦ Höhe beim Landen {Blöcke} ¦ Height when landing {blocks}
+Hubhöhe beim Stehen ¦ Höhe beim Stehen {Blöcke} ¦ Height while standing {blocks}
+Hubdauer (Sek.) ¦ Dauer {Sek.} ¦ Duration {s}
+Wellen-Verzögerung (Sek. pro Block) ¦ Welle läuft pro Block {Sek.} ¦ Wave takes per block {s}
+Echte Blöcke zeigen ¦ Mit den echten Blöcken ¦ With the real blocks
+Block-Glow Farbe ¦ Leuchten: Farbe innen ¦ Glow: inner color
+Block-Glow Farbe außen ¦ Leuchten: Farbe außen ¦ Glow: outer color
+Block-Glow Regenbogen ¦ Leuchten: Regenbogen ¦ Glow: rainbow
+Glow-Stärke ¦ Leuchten: Stärke ¦ Glow: strength
+Glow-Kantendicke ¦ Leuchten: Dicke der Kanten ¦ Glow: edge width
+Glow-Breite ¦ Leuchten: Breite ¦ Glow: width
+Glow-Höhe ¦ Leuchten: Höhe ¦ Glow: height
+Glow-Fläche ¦ Leuchten: auch die Flächen ¦ Glow: also the faces
+
+# --- Kill Effect
+Dauer (ms) ¦ Dauer {ms} ¦ Duration {ms}
+Max. Effekte ¦ Höchstens so viele gleichzeitig ¦ At once at most
+Seelen-Spiralen ¦ Seelen steigen in Spiralen auf ¦ Souls rise in spirals
+Gold ¦ = ¦ =
+Violett ¦ = ¦ Purple
+Ozean ¦ = ¦ Ocean
+Rot ¦ = ¦ Red
+Mint ¦ = ¦ =
+Eisblau ¦ = ¦ Ice blue
+
+# --- Knockback Direction
+Winkel (Grad) ¦ Zur Seite um {Grad} ¦ Sideways by {degrees} ¦ 0 schiebt ihn gerade weg, 90 genau zur Seite, 180 zu dir. ¦ 0 pushes him straight away, 90 exactly sideways, 180 towards you.
+Richtung ¦ Wohin ¦ Where to
+Abwechselnd ¦ = ¦ Alternating
+Zur Gefahr (Lava, Abgrund) ¦ Zu Lava oder zum Abgrund ¦ Towards lava or a drop
+Genauer Flugwinkel ¦ Flugrichtung ganz genau ¦ Exact flight direction
+Schlag-Verzögerung (Ticks) ¦ Schlagen nach {Ticks} ¦ Hit after {ticks}
+Zurückdrehen nach (Ticks) ¦ Zurückschauen nach {Ticks} ¦ Look back after {ticks}
+Sprint für jeden Schlag erneuern ¦ Vor jedem Schlag neu lossprinten ¦ Start sprinting again before every hit
+
+# --- Light ESP
+Scan-Intervall ¦ Neu suchen alle {Ticks} ¦ Search again every {ticks}
+Lichtwerte ¦ Zahlen für die Helligkeit ¦ Numbers for the light level
+Überall wo Licht ist ¦ = ¦ Everywhere there is light
+Nur an Lichtquellen ¦ = ¦ Only at light sources
+Lichtwerte-Reichweite ¦ Zahlen zeigen bis {Blöcke} ¦ Show numbers up to {blocks}
+Lichtwerte-Höhe ¦ Zahlen: so weit über und unter mir {Blöcke} ¦ Numbers: this far above and below me {blocks}
+Lichtwerte-Größe ¦ Zahlen: Größe ¦ Numbers: size
+Himmelslicht mitzählen ¦ Licht vom Himmel mitzählen ¦ Count light from the sky
+Nullen ausblenden ¦ Keine 0 anzeigen ¦ Do not show 0
+Lichtblock-Farbe ¦ Farbe: unsichtbare Lichtblöcke ¦ Color: invisible light blocks
+Lichtquellen-Farbe ¦ Farbe: Lichtquellen ¦ Color: light sources
+
+# --- Logout Spots
+Max Reichweite ¦ Anzeigen bis {Blöcke} ¦ Show up to {blocks}
+Nicht gelistete Spieler (m) ¦ Auch Spieler, die nicht in der Liste stehen, bis {Blöcke} ¦ Also players missing in the list up to {blocks}
+Max. Positionsalter (s) ¦ Letzte Position darf so alt sein {Sek.} ¦ Last position may be this old {s}
+Marker-Dauer (s) ¦ Anzeigen für {Sek.} ¦ Show for {s}
+
+# --- Long Jump
+Boost ¦ Weite ¦ Distance
+Sprunghöhe ¦ = ¦ Jump height
+
+# --- Low Health Warning
+Schwelle Herzen ¦ Warnen unter {Herzen} ¦ Warn below {hearts}
+
+# --- Mace Assist
+Min. Fallhoehe ¦ Erst ab so viel Fallhöhe {Blöcke} ¦ Only from this fall height {blocks}
+Mace-Swap Hoehe ¦ Mace nehmen ab Fallhöhe {Blöcke} ¦ Take the mace from fall height {blocks}
+Angriffs-Reichweite ¦ Schlagen bis {Blöcke} ¦ Hit up to {blocks}
+Aim-Reichweite ¦ Zielen ab {Blöcke} ¦ Aim from {blocks}
+Aim-Snap Smoothness ¦ Weich zielen (größer = weicher) ¦ Aim smoothly (higher = softer)
+Nur sichtbares Ziel ¦ Nur wen ich wirklich sehe ¦ Only those I can really see
+Auto-Switch zur Mace ¦ Mace selbst in die Hand nehmen ¦ Take the mace into the hand by itself
+Zurueckwechseln ¦ Danach das alte Item zurücknehmen ¦ Switch back to the old item
+Auto-Angriff ¦ Selbst zuschlagen ¦ Hit by itself
+Treffen ohne Hinsehen ¦ Treffen, ohne hinzusehen ¦ Hit without looking
+Windcharge-Sprung Taste ¦ Taste für den Windcharge-Sprung ¦ Key for the wind charge jump
+Windcharge-Wurf nach (Ticks) ¦ Windcharge werfen nach dem Absprung {Ticks} ¦ Throw the wind charge after the jump {ticks}
+
+# --- Macros
+Sell Macro ¦ Verkaufs-Makro an ¦ Sell macro on
+Sell Intervall (Sek.) ¦ Verkaufen alle {Sek.} ¦ Sell every {s}
+Sell Items (IDs, Komma) ¦ Diese Items verkaufen (mit Komma trennen) ¦ Items to sell (separate with commas)
+Sell Befehl ¦ Befehl zum Verkaufen ¦ Sell command
+Order Macro ¦ Bestell-Makro an ¦ Order macro on
+Order Intervall (Sek.) ¦ Bestellen alle {Sek.} ¦ Order every {s}
+Order Item-ID ¦ Dieses Item bestellen ¦ Item to order
+Order Befehl ¦ Befehl zum Bestellen ¦ Order command
+Spawner Macro ¦ Spawner-Makro an ¦ Spawner macro on
+Spawner Suchradius ¦ Spawner suchen bis {Blöcke} ¦ Look for spawners up to {blocks}
+Spawner abbauen (Fadenkreuz) ¦ Angeschauten Spawner abbauen ¦ Mine the spawner I look at
+Spawner-Abstand ¦ Abstand zum Spawner {Blöcke} ¦ Distance to the spawner {blocks}
+Aufgenommene Drops verkaufen ¦ Aufgesammelte Drops verkaufen ¦ Sell collected drops
+AH Sniper ¦ Im Auktionshaus nach Schnäppchen suchen ¦ Look for bargains in the auction house
+AH Auto-Buy ¦ Schnäppchen selbst kaufen ¦ Buy bargains by itself
+AH Item-Filter ¦ Nur dieses Item ¦ Only this item
+AH Menütitel enthält ¦ Im Titel des Auktionshauses steht ¦ The auction house title contains
+AH Maximalpreis ¦ Höchstens bezahlen ¦ Pay at most
+AH Käufe pro Aktivierung ¦ Höchstens so viele Käufe ¦ Purchases at most
+AH Gesamtbudget ¦ Insgesamt höchstens ausgeben ¦ Spend in total at most
+AH Kaufpause (Ticks) ¦ Pause zwischen zwei Käufen {Ticks} ¦ Pause between purchases {ticks}
+Macro Creator aktiv ¦ Mein eigenes Makro an ¦ My own macro on
+Eigenes Makro ¦ Schritte meines Makros ¦ Steps of my macro
+Schritte (wait:20,chat:/sell) ¦ Schritte, zum Beispiel wait:20,chat:/sell ¦ Steps, for example wait:20,chat:/sell
+
+# --- Minimap
+Groesse ¦ Größe ¦ Size
+Rotieren ¦ Karte dreht sich mit mir ¦ Map turns with me
+
+# --- Movement Particles
+Menge ¦ Anzahl der Partikel ¦ Number of particles
+Menge beim Landen ¦ Anzahl beim Landen ¦ Number when landing
+Wucht beim Landen ¦ = ¦ Force when landing
+Beim Laufen ¦ = ¦ While walking
+Beim Springen ¦ = ¦ When jumping
+Beim Landen ¦ = ¦ When landing
+Ring beim Lossprinten ¦ Ring, wenn ich lossprinte ¦ Ring when I start sprinting
+
+# --- No Fall
+Nur ab 3 Bloecken ¦ Erst ab 3 Blöcken Fallhöhe ¦ Only from a fall of 3 blocks
+
+# --- Notifications
+Max. Meldungen ¦ Höchstens so viele Meldungen ¦ Messages at most
+
+# --- Obsidian Box
+Auslöser ¦ Startet bei ¦ Starts with
+Schlag ¦ Meinem Schlag ¦ My hit
+Obsidian Box/Nächster Gegner ¦ Dem nächsten Gegner, sofort ¦ The nearest enemy, right away
+Mich mit einboxen (direkt daneben) ¦ Mich mit einboxen, wenn ich direkt daneben stehe ¦ Box me in too when I stand right next to him
+Blöcke pro Tick ¦ = ¦ Blocks per tick
+Pause (Ticks) ¦ Pause zwischen zwei Blöcken {Ticks} ¦ Pause between blocks {ticks}
+Blöcke wirklich anschauen ¦ Vor dem Setzen wirklich hinschauen ¦ Really look before placing
+Auf jeden Block schauen (Ticks) ¦ Auf jeden Platz schauen {Ticks} ¦ Look at every spot {ticks}
+Nur sichtbare Flächen anklicken ¦ Nur anklicken, was ich wirklich sehe ¦ Only click what I can really see
+Cobwebs ¦ Cobwebs in den Gegner setzen ¦ Put cobwebs into the enemy
+Zuerst ¦ = ¦ First
+Danach ¦ = ¦ Afterwards
+Schlag nicht durchlassen ¦ Schlag zurückhalten, damit er stehen bleibt ¦ Hold back the hit so he stays in place
+Wenn ein Block nicht geht ¦ Wenn ich einen Platz nicht erreiche ¦ When I cannot reach a spot
+Hüpfen und hinlaufen ¦ = ¦ Jump and walk there
+Nur hüpfen ¦ = ¦ Only jump
+Nur hinlaufen ¦ = ¦ Only walk there
+Danach angeschaltet lassen ¦ Danach an bleiben ¦ Stay on afterwards
+Abbruch nach (Sek.) ¦ Aufgeben nach {Sek.} ¦ Give up after {s}
+
+# --- Ore ESP
+Max Erzblöcke pro Scan ¦ Höchstens so viele Erze zeigen ¦ Show this many ores at most
+
+# --- Particle Trail
+Muster ¦ = ¦ Pattern
+Helix ¦ Spirale ¦ Spiral
+Wolke ¦ = ¦ Cloud
+Band ¦ = ¦ Ribbon
+Flügel ¦ = ¦ Wings
+Fußspur ¦ = ¦ Footprints
+Dichte ¦ = ¦ Density
+Breite ¦ = ¦ Width
+Nur beim Bewegen ¦ Nur wenn ich mich bewege ¦ Only while I move
+
+# --- Player Aura
+Tempo ¦ = ¦ Speed
+Kraft (Leuchtkern) ¦ Helligkeit in der Mitte ¦ Brightness in the middle
+Flammen ¦ = ¦ Flames
+Flammenhöhe ¦ Höhe der Flammen ¦ Flame height
+Neigung bei Bewegung ¦ Neigt sich beim Laufen ¦ Leans while walking
+Leuchtsäule ¦ = ¦ Light pillar
+Bodenglanz ¦ Leuchten am Boden ¦ Glow on the ground
+Bodensiegel ¦ Zeichen am Boden ¦ Sign on the ground
+Druckwelle ¦ = ¦ Pressure wave
+Energieringe ¦ = ¦ Energy rings
+Lichtkugeln ¦ = ¦ Orbs of light
+Feuer ¦ = ¦ Fire
+Theme ¦ Wie mein Menü ¦ Like my menu
+Nightfall ¦ = ¦ =
+Partikel-Muster ¦ Bahn der Partikel ¦ Path of the particles
+Umlaufbahn ¦ Im Kreis ¦ In circles
+Spirale ¦ = ¦ Spiral
+Aufsteigend ¦ = ¦ Rising
+Kugel ¦ = ¦ Sphere
+Heiligenschein ¦ = ¦ Halo
+Partikel pro Sekunde ¦ = ¦ Particles per second
+
+# --- Player ESP
+Leben ¦ Leben anzeigen ¦ Show health
+Ruestung ¦ Rüstung anzeigen ¦ Show armor
+Player ESP/Ping ¦ Ping anzeigen ¦ Show ping
+Distanz im Namensschild ¦ Entfernung im Namensschild ¦ Distance in the name tag
+Item in Hand ¦ Item in der Hand anzeigen ¦ Show the held item
+Nur vor mir ¦ Nur Spieler vor mir ¦ Only players in front of me
+Glow-Umrandung ¦ Leuchtender Rand ¦ Glowing outline
+Durch Waende ¦ Auch durch Wände ¦ Through walls too
+Glow-Reichweite (0 = unbegrenzt) ¦ Leuchtender Rand bis (0 = immer) {Blöcke} ¦ Glowing outline up to (0 = always) {blocks}
+Glow-Farbe ¦ Farbe des Leuchtens ¦ Glow color
+Glas-Box wie beim StorageESP ¦ Glas-Kasten um Spieler ¦ Glass box around players
+Glas-Aussehen ¦ Aussehen des Glas-Kastens ¦ Look of the glass box
+Glas ¦ = ¦ Glass
+Nur Linien ¦ = ¦ Lines only
+Glas-Füllung ¦ Deckkraft des Glases ¦ Glass opacity
+
+# --- Privacy Mode
+Privacy Mode/Name ¦ Angezeigter Name ¦ Shown name
+Rang ¦ Angezeigter Rang ¦ Shown rank
+PREMIUM ¦ = ¦ =
+MOD ¦ = ¦ =
+MEDIA ¦ = ¦ =
+FAMOUS ¦ = ¦ =
+HugoSMP Rang-Prefix ¦ Rang vor dem Namen (HugoSMP) ¦ Rank before the name (HugoSMP)
+HugoSMP Clan-Tag ¦ Clan hinter dem Namen (HugoSMP) ¦ Clan behind the name (HugoSMP)
+Clan-Format ¦ Klammern um den Clan ¦ Brackets around the clan
+[] ¦ = ¦ =
+<> ¦ = ¦ =
+() ¦ = ¦ =
+Ohne Klammern ¦ = ¦ No brackets
+Rang-Farbe ¦ Farbe: Rang ¦ Color: rank
+Clan-Farbe ¦ Farbe: Clan ¦ Color: clan
+Name-Farbe ¦ Farbe: Name ¦ Color: name
+Eigene Namensfarbe verwenden ¦ Eigene Farbe für den Namen ¦ Own color for the name
+Geld ¦ Angezeigtes Geld ¦ Shown money
+Gems ¦ Angezeigte Gems ¦ Shown gems
+Stars ¦ Angezeigte Stars ¦ Shown stars
+Kills ¦ Angezeigte Kills ¦ Shown kills
+Tode ¦ Angezeigte Tode ¦ Shown deaths
+Clan ¦ Angezeigter Clan ¦ Shown clan
+Ping ¦ Angezeigter Ping ¦ Shown ping
+Keyall ¦ Angezeigter Keyall ¦ Shown keyall
+Spielzeit ¦ Angezeigte Spielzeit ¦ Shown play time
+
+# --- Seed Cracker
+Suchintensitaet ¦ Wie viel Leistung die Suche nimmt ¦ How much power the search uses
+Ausgewogen ¦ = ¦ Balanced
+Sparsam ¦ Wenig ¦ Little
+Intensiv ¦ Viel ¦ A lot
+
+# --- Shield Breaker
+Nur angeschautes Ziel ¦ Nur wen ich gerade anschaue ¦ Only who I look at
+Gegner anschauen ¦ Selbst zum Gegner schauen ¦ Look at the enemy by itself
+Axt halten vor dem Schlag (Ticks) ¦ Axt in der Hand vor dem Schlag {Ticks} ¦ Hold the axe before the hit {ticks}
+Axt halten nach dem Schlag (Ticks) ¦ Axt in der Hand nach dem Schlag {Ticks} ¦ Hold the axe after the hit {ticks}
+Axt auch aus dem Inventar holen ¦ = ¦ Take the axe from the inventory too
+Angriffsintervall (Ticks) ¦ Pause zwischen zwei Schlägen {Ticks} ¦ Pause between hits {ticks}
+
+# --- Silent Aim
+Blockrahmen dabei ausblenden ¦ Blockrahmen solange ausblenden ¦ Hide the block outline meanwhile
+Hand ruhig halten ¦ = ¦ Keep the hand still
+Danach zurückdrehen nach (Ticks) ¦ Zurückdrehen nach {Ticks} ¦ Turn back after {ticks}
+Beim Klicken Gegner neben mir treffen ¦ Mein Klick trifft auch Gegner neben mir ¦ My click also hits enemies next to me
+Treffer-Winkel um mein Crosshair (Grad) ¦ So weit neben dem Fadenkreuz darf er sein {Grad} ¦ This far from the crosshair he may be {degrees}
+Nur mit Waffe in der Hand ¦ = ¦ Only with a weapon in the hand
+Auch Monster treffen ¦ = ¦ Hit monsters too
+
+# --- Custom Sky
+Himmel ¦ Himmel ¦ Sky
+Nebula ¦ Nebel im All ¦ Nebula
+Aurora ¦ Polarlicht ¦ Aurora
+Synthwave ¦ = ¦ =
+Eclipse ¦ Sonnenfinsternis ¦ Eclipse
+Planet ¦ = ¦ =
+Blutmond ¦ = ¦ Blood moon
+Sonnenuntergang ¦ = ¦ Sunset
+Kirschblüte ¦ = ¦ Cherry blossom
+Tiefsee ¦ = ¦ Deep sea
+Weltraum ¦ = ¦ Space
+Bilddatei (config/nightfall/sky) ¦ Eigenes Bild aus config/nightfall/sky ¦ Own picture from config/nightfall/sky
+Himmel-Deckkraft ¦ Deckkraft ¦ Opacity
+Horizont-Fade ¦ Am Horizont verblassen ¦ Fade at the horizon
+Nebel-Stärke ¦ Nebel: Stärke ¦ Mist: strength
+Nebel-Größe ¦ Nebel: Größe ¦ Mist: size
+Sterne ¦ Anzahl der Sterne ¦ Number of stars
+Stern-Größe ¦ Größe der Sterne ¦ Star size
+Stern-Funkeln ¦ Sterne funkeln ¦ Stars twinkle
+Sternschnuppen pro Minute ¦ = ¦ Shooting stars per minute
+Aurora-Stärke ¦ Polarlicht: Stärke ¦ Aurora: strength
+Himmelskörper ¦ Mond, Sonne oder Planet ¦ Moon, sun or planet
+Vom Stil ¦ Passend zum Himmel ¦ Matching the sky
+Keiner ¦ = ¦ None
+Mond ¦ = ¦ Moon
+Sonne ¦ = ¦ Sun
+Himmelskörper-Größe ¦ Mond, Sonne: Größe ¦ Moon, sun: size
+Himmelskörper-Höhe (Grad) ¦ Mond, Sonne: Höhe am Himmel {Grad} ¦ Moon, sun: height in the sky {degrees}
+Himmelskörper-Richtung (180 = Norden) ¦ Mond, Sonne: Richtung (180 = Norden) {Grad} ¦ Moon, sun: direction (180 = north) {degrees}
+Himmelskörper-Farbe ¦ Mond, Sonne: Farbe ¦ Moon, sun: color
+Himmelskörper-Farbe benutzen ¦ Mond, Sonne: eigene Farbe benutzen ¦ Moon, sun: use my own color
+Eigene Farbe oben ¦ Eigener Himmel: Farbe oben ¦ Custom sky: top color
+Eigene Farbe Mitte ¦ Eigener Himmel: Farbe in der Mitte ¦ Custom sky: middle color
+Eigene Farbe Horizont ¦ Eigener Himmel: Farbe am Horizont ¦ Custom sky: horizon color
+Eigene Nebelfarbe 1 ¦ Eigener Himmel: Nebelfarbe 1 ¦ Custom sky: mist color 1
+Eigene Nebelfarbe 2 ¦ Eigener Himmel: Nebelfarbe 2 ¦ Custom sky: mist color 2
+
+# --- Slow Swing
+Swing-Dauer ¦ Dauer eines Schlags {Ticks} ¦ Duration of a swing {ticks}
+
+# --- Spawner ESP
+Struktur-Spawner ausblenden ¦ Spawner aus Strukturen ausblenden ¦ Hide spawners from structures
+Dungeon-Spawner ausblenden ¦ Spawner aus Dungeons ausblenden ¦ Hide dungeon spawners
+Spawner in Chunk-Ecken ignorieren ¦ Spawner in den Ecken eines Chunks auslassen ¦ Skip spawners in chunk corners
+Ecken-Abstand ¦ Ecke reicht {Blöcke} ¦ Corner reaches {blocks}
+
+# --- Spawner Protect
+Spawner-Suchradius ¦ Spawner suchen bis {Blöcke} ¦ Look for spawners up to {blocks}
+Feind-Reichweite ¦ Fremder zählt als nah bis {Blöcke} ¦ Stranger counts as close up to {blocks}
+Bei fremdem Spieler abbauen ¦ Abbauen, wenn ein Fremder kommt ¦ Mine when a stranger comes
+Spawner in Endertruhe lagern ¦ Spawner in die Endertruhe legen ¦ Put spawners into the ender chest
+Abbau-Reichweite ¦ Abbauen bis {Blöcke} ¦ Mine up to {blocks}
+Silk-Touch-Spitzhacke selbst wählen ¦ Selbst die Silk-Touch-Spitzhacke nehmen ¦ Take the silk touch pickaxe by itself
+
+# --- Speed
+Multiplier ¦ Schneller um {x} ¦ Faster by {x}
+Only Ground ¦ Nur am Boden ¦ Only on the ground
+Auch im Wasser ¦ = ¦ In water too
+Automatisch springen ¦ Selbst springen ¦ Jump by itself
+
+# --- Spotify Lyrics
+Spotify Client ID ¦ = ¦ =
+Synchronisierte Lyrics ¦ Text läuft im Takt mit ¦ Lyrics follow the song
+Naechste Zeile anzeigen ¦ Auch die nächste Zeile zeigen ¦ Show the next line too
+Animierter Equalizer ¦ = ¦ Animated equalizer
+Player-HUD anzeigen ¦ Kleinen Player zeigen ¦ Show a small player
+HUD-Breite ¦ Breite der Anzeige ¦ Width of the display
+
+# --- Staff Watch
+Beobachtete Namen ¦ Auf diese Namen achten ¦ Watch these names
+Sichtbare Treffer zuerst ¦ Wen ich sehen kann, zuerst ¦ Those I can see first
+Nähe-Alarm ¦ Warnen, wenn jemand nah ist ¦ Warn when someone is close
+
+# --- Storage ESP
+Chests ¦ Kisten ¦ Chests
+Barrels ¦ Fässer ¦ Barrels
+Shulker ¦ Shulker-Kisten ¦ Shulker boxes
+Ender Chest ¦ Endertruhen ¦ Ender chests
+Hopper ¦ Trichter ¦ Hoppers
+Furnace ¦ Öfen ¦ Furnaces
+Werfer und Spender ¦ = ¦ Dispensers and droppers
+3D-Aussehen ¦ Aussehen ¦ Look
+Nebeneinander als eine Box ¦ Kisten nebeneinander als ein Kasten ¦ Chests side by side as one box
+Auch verschiedene Arten verbinden ¦ Auch verschiedene Arten zusammenfassen ¦ Join different kinds too
+Farbe nach Art ¦ Jede Art hat ihre Farbe ¦ Every kind has its color
+Ganze Sichtweite ¦ So weit, wie ich sehen kann ¦ As far as I can see
+Gesehene Kisten merken ¦ Kisten merken, auch wenn ich weggehe ¦ Remember chests when I walk away
+
+# --- Structure ESP
+Portalrahmen ¦ Rahmen vom Endportal ¦ End portal frames
+Trial-Spawner ¦ = ¦ Trial spawners
+Verdächtige Bloecke ¦ Verdächtiger Sand und Kies ¦ Suspicious sand and gravel
+Weitere Truhen und Fässer ¦ = ¦ More chests and barrels
+Dekotöpfe ¦ = ¦ Decorated pots
+Bienenstöcke ¦ = ¦ Beehives
+End-Gateways ¦ = ¦ End gateways
+Shulkerboxen ¦ Shulker-Kisten ¦ Shulker boxes
+Tresore ¦ = ¦ Vaults
+
+# --- Motion Trail
+Motion Trail/Stil ¦ Aussehen ¦ Look
+Lichtwand ¦ = ¦ Wall of light
+Phantome ¦ Schatten von mir ¦ Shadows of me
+Mindesttempo (Blöcke/s) ¦ Erst ab diesem Tempo {Blöcke/Sek.} ¦ Only from this speed {blocks/s}
+Wandhöhe ¦ Höhe der Lichtwand {Blöcke} ¦ Height of the wall {blocks}
+Scanline-Streifen ¦ Streifen ¦ Stripes
+Gitterlinien ¦ = ¦ Grid lines
+Glitch ¦ Flackern ¦ Glitch
+Phantom-Abstand ¦ Abstand zwischen den Schatten {Blöcke} ¦ Distance between shadows {blocks}
+Eis ¦ = ¦ Ice
+Giftgrün ¦ = ¦ Poison green
+
+# --- Trigger Bot
+Feindliche Mobs ¦ Monster ¦ Monsters
+Passive Mobs ¦ Tiere ¦ Animals
+Cooldown pruefen ¦ Warten, bis der Schlag aufgeladen ist ¦ Wait until the hit is charged
+Crit abwarten ¦ Auf einen Crit warten ¦ Wait for a crit
+Nur Waffe ¦ Nur mit Waffe in der Hand ¦ Only with a weapon in the hand
+
+# --- World Lyrics
+Anzeigemodus ¦ Wo der Text erscheint ¦ Where the text appears
+World Lyrics/Floating ¦ Schwebt vor mir ¦ Floats in front of me
+Sky ¦ Am Himmel ¦ In the sky
+Screen-Random ¦ Irgendwo auf dem Bildschirm ¦ Anywhere on the screen
+Textgroesse ¦ Textgröße ¦ Text size
+Sichtdauer (Sek.) ¦ Sichtbar für {Sek.} ¦ Visible for {s}
+Wort fuer Wort ¦ Wort für Wort ¦ Word by word
+Schwebe-Animation ¦ Text schwebt ¦ Text floats
+Neon-Glas-Karten ¦ Text auf leuchtenden Karten ¦ Text on glowing cards
+Mehrfacher Neon-Glow ¦ Stärkeres Leuchten ¦ Stronger glow
+
+# --- Partikel-Einstellungen, die es bei mehreren Modulen gibt (Vorsilbe vor dem Strich)
+-Form ¦ : Form ¦ : shape
+-Farbmodus ¦ : Farben ¦ : colors
+-Farbe 1 ¦ : erste Farbe ¦ : first color
+-Farbe 2 ¦ : zweite Farbe ¦ : second color
+-Größe ¦ : Größe ¦ : size
+-Dauer (Sek.) ¦ : Dauer {Sek.} ¦ : duration {s}
+-Tempo ¦ : Tempo ¦ : speed
+-Schwerkraft (minus = steigt) ¦ : fällt (minus = steigt) ¦ : falls (minus = rises)
+-Wirbel ¦ : Wirbel ¦ : swirl
+-Drehung ¦ : Drehung ¦ : rotation
+-Leuchten ¦ : Leuchten ¦ : glow
+-Heller Kern ¦ : helle Mitte ¦ : bright center
+-Deckkraft ¦ : Deckkraft ¦ : opacity
+-Schweif ¦ : zieht einen Schweif ¦ : leaves a tail
+Partikel ¦ = ¦ Particles
+Leuchtkugel ¦ = ¦ Glowing ball
+Stern ¦ = ¦ Star
+Funke ¦ = ¦ Spark
+Raute ¦ = ¦ Diamond
+Herz ¦ = ¦ Heart
+Blitz ¦ = ¦ Bolt
+Blüte ¦ = ¦ Blossom
+Schneeflocke ¦ = ¦ Snowflake
+Würfel ¦ = ¦ Cube
+Gemischt ¦ = ¦ Mixed
+
+# --- Menu Design
+Sprache ¦ = ¦ Language
+Deutsch ¦ = ¦ =
+English ¦ = ¦ =
+Menü-Theme ¦ Design ¦ Design
+Steampunk ¦ = ¦ =
+Deep Dark ¦ = ¦ =
+Das End ¦ = ¦ The End
+Eigenes ¦ Eigenes Design ¦ My own design
+Schriftart ¦ = ¦ Font
+Pixel ¦ = ¦ =
+Block ¦ = ¦ =
+Rund ¦ = ¦ Round
+Klar ¦ = ¦ Clear
+Technik ¦ = ¦ Tech
+Minecraft ¦ Wie in Minecraft ¦ Like in Minecraft
+Textgröße (%) ¦ Textgröße {%} ¦ Text size {%}
+Item-Größe (%) ¦ Größe der Items {%} ¦ Item size {%}
+Rundung ¦ Runde Ecken ¦ Round corners
+Menu Design/Abstand ¦ Abstand zwischen den Modulen ¦ Space between the modules
+Menügröße (%) ¦ Größe vom ganzen Menü {%} ¦ Size of the whole menu {%}
+Deckkraft (%) ¦ Deckkraft {%} ¦ Opacity {%} ¦ Kleiner heißt: Man sieht den Hintergrund durch das Menü. ¦ Lower means you see the background through the menu.
+Eigene Akzentfarbe ¦ Eigene Farbe für Knöpfe und Schalter ¦ Own color for buttons and switches
+Menü-Akzent ¦ Farbe der Knöpfe und Schalter ¦ Color of buttons and switches
+Block-Rahmen ¦ Rand aus Blöcken ¦ Border made of blocks
+Block-Hintergrund ¦ Hintergrund aus Blöcken ¦ Background made of blocks ¦ Aus: Man sieht das Spiel hinter dem Menü. ¦ Off: you see the game behind the menu.
+Deko im Hintergrund ¦ Zahnräder, Lava und Sterne im Hintergrund ¦ Gears, lava and stars in the background
+Animationen ¦ = ¦ Animations
+Textschatten ¦ Schatten unter der Schrift ¦ Shadow below the text
+Eigene Farben ¦ = ¦ My own colors
+Eigenes Bild ¦ = ¦ My own picture
+Synthsonne ¦ Streifen-Sonne ¦ Striped sun
+
+# ====================================================================
+# Feineinstellungen: ~Einstellung | Einstellung. Sie stehen zugeklappt ganz unten. * am Anfang: beliebige Vorsilbe
+# ====================================================================
+~Linienstaerke | Linien-Dicke | Linienstärke | Transparenz | Linien-Antialiasing | Distanz-Fade | Fade ab (Anteil) | Max Objekte | Flächen-Deckkraft | Innen-Deckkraft | Regenbogen-Tempo | Max. Marker | Füllung | Qualität
+~Tracer-Start | Tracer-Ziel | Tracer-Dicke | Tracer-Abstand zum Fadenkreuz | Tracer-Verlauf | Tracer-Rand | Tracer-Pfeil am Bildrand | Tracer-Farbe nach Distanz | Tracer nur außerhalb vom Bild
+~Höchster Schaden an mir pro Kristall (Herzen) | Platz für Obsidian | Waffe für den ersten Schlag | Auf den Obsidian-Platz schauen (Ticks) | Reichweite beim Schlagen | Reichweite beim Setzen | Reichweite beim Zünden | Zweites Obsidian setzen | Auf den richtigen Moment warten (Sek.)
+~Budget ms/Tick | Rescan (s) | Min. Signaltypen | Mob-Spawner erkennen | Mob-Cluster erkennen | Min. Amethyst-Cluster | Min. Tunnel-Laenge | Gleich ab Ähnlichkeit (%) | Fake ab so vielen gleichen Basen | Aktivität ab Score
+~Gewicht Storage | Gewicht Kisten-Abzug | Gewicht Hopper | Gewicht Furnace | Gewicht Redstone | Gewicht Spawner | Gewicht Rotated Deepslate | Gewicht Lichtquellen | Gewicht Redstone-Muster | Gewicht Farm-Struktur | Gewicht Bau-Muster | Gewicht Mob-Cluster | Gewicht Lagerzone | Gewicht Amethyst-Cluster | Gewicht Sculk | Gewicht Tunnel
+~Ränder-Höhe | Glow-Höhe (Blöcke) | Ecksäulen-Höhe (Blöcke) | Chunk-Fläche füllen | Glow auf dem Boden (Blöcke) | Glow-Bewegung | Nachbar-Chunks verbinden | Grenz-Glow-Deckkraft | Grenz-Glow-Stärke | Marker-Design | Marker-Groesse | Chunk ESP/Deckkraft | Label-Abstand | Label-Deckkraft | Marker-Mittelpunkt | Radar-Markierungen | Puls-Geschwindigkeit
+~Platzier-Delay (Ticks) | Kristalle pro Tick | Zerstoer-Delay (Ticks) | Crystal-Mindesthoehe | Obsidian-Mindesthoehe | Abstand zwischen Obsidian
+~Nicht runterfallen oder in Lava laufen | Wege um Hindernisse suchen | Beim Hinlaufen springen | Kampfabstand | Pause zwischen Kombis (Ticks) | Kombi nur ab so viel Leben | Wenn ich selbst laufe, nicht lenken | CrystalAura zusätzlich laufen lassen | AutoAnchor zusätzlich laufen lassen
+~Blöcke pro Tick | Pause (Ticks) | Auf jeden Block schauen (Ticks) | Nur sichtbare Flächen anklicken | Blick danach zurück | Abbruch nach (Sek.) | Bau-Reichweite
+~Setzen ab (Ticks vor dem Einschlag) | Anflug zählt ab Abstand (Blöcke) | Pause nach einem Anflug (Ticks)
+~Axt halten vor dem Schlag (Ticks) | Axt halten nach dem Schlag (Ticks) | Angriffsintervall (Ticks) | Genauer Flugwinkel | Schlag-Verzögerung (Ticks) | Zurückdrehen nach (Ticks) | Danach zurückdrehen nach (Ticks)
+~Mace-Swap Hoehe | Aim-Reichweite | Aim-Snap Smoothness | Windcharge-Wurf nach (Ticks) | Reserve für Lag (Ticks) | Klick nach (Ticks) | AH Kaufpause (Ticks) | Scan-Intervall
+~Rahmen-Dicke | Helligkeit hinter Blöcken | Augenhöhe und Blickrichtung | Echte Hitbox zusätzlich | Lichtwerte-Größe | Nullen ausblenden | Lichtwerte-Höhe | Outline-Stärke | Glas-Füllung | Eckenradius | Fuellen (Alpha) | Soft Glow
+~Wellenhöhe | Wellen | Ringe | Blockgröße | Hubdauer (Sek.) | Wellen-Verzögerung (Sek. pro Block) | Echte Blöcke zeigen | Glow-Stärke | Glow-Kantendicke | Glow-Breite | Glow-Höhe | Glow-Fläche | Block-Glow Farbe außen | Hubhöhe beim Landen | Hubhöhe beim Stehen | Anheben im Umkreis
+~Horizont-Fade | Nebel-Größe | Stern-Größe | Stern-Funkeln | Himmelskörper-Größe | Himmelskörper-Höhe (Grad) | Himmelskörper-Richtung (180 = Norden) | Aurora-Stärke | Nebel-Stärke | Custom Sky/Rotation
+~Neigung bei Bewegung | Druckwelle | Energieringe | Lichtkugeln | Bodensiegel | Bodenglanz | Flammenhöhe | Schicht-Abstand | Schicht-Licht | Leucht-Schichten | Wabern | Nachziehen | Scanline-Streifen | Gitterlinien | Glitch | Phantom-Abstand | Mindesttempo (Blöcke/s)
+~Hand-Größe | Deckkraft 1. Person | Funken pro Item | Säulenhöhe | Max. Items | Position X | Position Y | Kontur-Stärke | Glow-Radius | Intensität
+~*-Tempo | *-Schwerkraft (minus = steigt) | *-Wirbel | *-Drehung | *-Leuchten | *-Heller Kern | *-Deckkraft | *-Schweif | *-Dauer (Sek.)
+
+# ====================================================================
+# Was nur unter einer Bedingung etwas bewirkt, ist sonst ausgeblendet: ?Einstellung | Einstellung ¦ Bedingung
+# Bedingung: Name (an), !Name (aus), Name=Wert||Wert, Name!=Wert, mehrere mit &
+# ====================================================================
+?Tracer-Start | Tracer-Ziel | Tracer-Dicke | Tracer-Abstand zum Fadenkreuz | Tracer-Verlauf | Tracer-Rand | Tracer-Pfeil am Bildrand | Tracer-Farbe nach Distanz | Tracer nur außerhalb vom Bild ¦ Tracer
+?Regenbogen-Tempo ¦ Regenbogen
+?Fade ab (Anteil) ¦ Distanz-Fade
+?Ziel mit der Taste | Auswahl-Reichweite ¦ Start-Taste
+?Atmosphere/Bodennebel-Höhe ¦ Bodennebel
+?Lichtsäulen-Stärke ¦ Lichtsäulen
+?Atmosphere/Eigene-* ¦ Stimmung=Eigene Partikel
+?Atmosphere/Farbe | Atmosphere/Farbe 2 ¦ Eigene Farben statt Stimmung
+?Hit Particles/Eigene-* ¦ Partikel-Stil=Eigene
+?Jump Circles/Eigene-* ¦ Landungs-Partikel=Eigene
+?Kontur-Farbe ¦ Kontur
+?Ziel-Farbe ¦ Farbe bei Ziel
+?Wunsch X | Wunsch Z | Fertig im Umkreis von (Blöcke) | Höchstens Versuche (0 = endlos) ¦ Wunsch-Koordinaten benutzen
+?Slot Oberwelt ¦ Ziel-Welt=Oberwelt
+?Slot Nether ¦ Ziel-Welt=Nether
+?Slot End ¦ Ziel-Welt=End
+?Klick nach (Ticks) ¦ Ziel-Welt!=Kein Menü
+?Spieler-Radius ¦ Stop bei Spieler
+?Whitelist ¦ Filter=Whitelist
+?Blacklist ¦ Filter=Blacklist
+?Spieler-Aktivität suchen (nur ohne Hugo-Modus) ¦ !Hugo-Modus (Fake-Basen ausblenden)
+?Aktivität ab Score ¦ Spieler-Aktivität suchen (nur ohne Hugo-Modus) & !Hugo-Modus (Fake-Basen ausblenden)
+?Fake ab so vielen gleichen Basen | Gleich ab Ähnlichkeit (%) | Im Hugo-Modus: Fakes in eigener Farbe ¦ Hugo-Modus (Fake-Basen ausblenden)
+?Fake-Basen-Farbe ¦ Im Hugo-Modus: Fakes in eigener Farbe & Hugo-Modus (Fake-Basen ausblenden)
+?Ränder-Höhe | Glow-Höhe (Blöcke) | Ecksäulen-Höhe (Blöcke) | Chunk-Fläche füllen | Glow auf dem Boden (Blöcke) | Glow-Bewegung | Nachbar-Chunks verbinden | Grenz-Glow-Deckkraft | Grenz-Glow-Stärke | Durch Wände sichtbar ¦ Chunk-Ränder leuchten
+?Marker-Design | Marker-Groesse | Marker-Mittelpunkt | Radar-Markierungen | Chunk ESP/Linienstärke | Chunk ESP/Flächen-Deckkraft ¦ Alte Kreis-Marker anzeigen
+?Label-Abstand | Label-Deckkraft ¦ Label-Design!=Aus
+?Eigene Block-IDs ¦ Eigene Blockauswahl verwenden
+?Block ESP/Kisten | Block ESP/Spawner | Diamanterz | Antiker Schrott | Obsidian | Golderz | Smaragderz ¦ !Eigene Blockauswahl verwenden
+?Entity-Index öffnen ¦ Eigene Entity-Auswahl verwenden
+?AutoGap Leben ¦ AutoGap
+?Pearl ab Distanz ¦ Pearl zum Gegner
+?Kombi nur ab so viel Leben | Pause zwischen Kombis (Ticks) ¦ Kristall-Kombis!=Aus
+?Rückstoß zur Seite (%) | Rückstoß nach oben (%) ¦ Art!=Gegenspringen
+?Explosion behalten (%) ¦ Auch bei Explosionen
+?Dauer eines Schwenks (ms) ¦ Kamera=Weich mitdrehen
+?Sichtweite skalieren | Fog/Himmel/Wolken ¦ !Nebel entfernen
+?Distanz-Multiplikator ¦ Sichtweite skalieren & !Nebel entfernen
+?Fester Start | Festes Ende ¦ !Sichtweite skalieren & !Nebel entfernen
+?Nebel-Farbe | Farb-Mischung | Rainbow ¦ Eigene Farbe
+?Rainbow-Speed ¦ Rainbow & Eigene Farbe
+?Auf jeden Block schauen (Ticks) ¦ Blöcke wirklich anschauen
+?Anzeige-Reichweite | Rahmen-Dicke | Hitboxes/Füllung | Hitboxes/Rahmenfarbe | Bei Treffer rot | Spieler anzeigen | Mobs anzeigen | Items und anderes anzeigen | Augenhöhe und Blickrichtung | Echte Hitbox zusätzlich ¦ Hitbox anzeigen!=Aus
+?Helligkeit hinter Blöcken ¦ Hitbox anzeigen=Durch Blöcke
+?Ghost Hand/Rahmenfarbe ¦ Ziel hinter der Wand umranden
+?Auch Werkbank, Ofen, Amboss usw. | Auch Türen, Knöpfe und Hebel | Beim Schleichen normal klicken ¦ Kisten durch Wände öffnen
+?Kontur-Stärke ¦ 3D-Kontur
+?Verlaufsfarbe ¦ Farbverlauf
+?Lichtwerte-Reichweite | Lichtwerte-Höhe | Lichtwerte-Größe | Himmelslicht mitzählen | Nullen ausblenden ¦ Lichtwerte!=Aus
+?Blöcke | Blockgröße | Wellenhöhe | Wellen | Ringe ¦ Ring aus kleinen Würfeln
+?Auch beim Abspringen | Hubhöhe beim Landen ¦ Blöcke anheben=Landen||Landen + Stehen
+?Hubhöhe beim Stehen ¦ Blöcke anheben=Stehen||Landen + Stehen
+?Anheben im Umkreis | Hubdauer (Sek.) | Wellen-Verzögerung (Sek. pro Block) | Echte Blöcke zeigen | Block-Glow Regenbogen | Glow-Stärke | Glow-Kantendicke | Jump Circles/Glow-Breite | Glow-Höhe | Glow-Fläche ¦ Blöcke anheben!=Aus
+?Block-Glow Farbe | Block-Glow Farbe außen ¦ Blöcke anheben!=Aus & !Block-Glow Regenbogen
+?Sell Intervall (Sek.) | Sell Items (IDs, Komma) | Sell Befehl ¦ Sell Macro
+?Order Intervall (Sek.) | Order Item-ID | Order Befehl ¦ Order Macro
+?Spawner Suchradius | Spawner abbauen (Fadenkreuz) | Spawner-Abstand | Aufgenommene Drops verkaufen ¦ Spawner Macro
+?AH Auto-Buy | AH Item-Filter | AH Menütitel enthält | AH Maximalpreis | AH Käufe pro Aktivierung | AH Gesamtbudget | AH Kaufpause (Ticks) ¦ AH Sniper
+?Eigenes Makro | Schritte (wait:20,chat:/sell) ¦ Macro Creator aktiv
+?Flammenhöhe ¦ Flammen
+?Eigene Farbe Start | Eigene Farbe Ende ¦ Farbschema=Eigene
+?Partikel pro Sekunde | Partikel-Umkreis ¦ Partikel-Muster!=Aus
+?Durch Waende | Glow-Reichweite (0 = unbegrenzt) | Glow-Farbe ¦ Glow-Umrandung
+?Glas-Aussehen | Glas-Füllung ¦ Glas-Box wie beim StorageESP
+?Name-Farbe ¦ Eigene Namensfarbe verwenden
+?Treffer-Winkel um mein Crosshair (Grad) | Nur mit Waffe in der Hand | Auch Monster treffen ¦ Beim Klicken Gegner neben mir treffen
+?Bilddatei (config/nightfall/sky) ¦ Himmel=Eigenes Bild
+?Eigene Farbe oben | Eigene Farbe Mitte | Eigene Farbe Horizont | Eigene Nebelfarbe 1 | Eigene Nebelfarbe 2 ¦ Himmel=Eigene Farben
+?Himmelskörper-Größe | Himmelskörper-Höhe (Grad) | Himmelskörper-Richtung (180 = Norden) | Himmelskörper-Farbe benutzen ¦ Himmelskörper!=Keiner
+?Himmelskörper-Farbe ¦ Himmelskörper-Farbe benutzen & Himmelskörper!=Keiner
+?Ecken-Abstand ¦ Spawner in Chunk-Ecken ignorieren
+?Auch verschiedene Arten verbinden ¦ Nebeneinander als eine Box
+?Storage ESP/Reichweite ¦ !Ganze Sichtweite
+?Wandhöhe | Scanline-Streifen | Gitterlinien | Glitch ¦ Motion Trail/Stil!=Phantome
+?Phantom-Abstand ¦ Motion Trail/Stil!=Lichtwand
+?Säulenhöhe ¦ Lichtsäule
+?Zweithand | Auch andere Spieler | Hand-Größe | Deckkraft 1. Person ¦ Items in der Hand
+?Item Glow/Zweithand ¦ 
+?Drop Glow/Farbe | Drop Glow/Farbe 2 ¦ Farbmodus=Verlauf||Einfarbig
+?Menü-Akzent ¦ Eigene Akzentfarbe
+?Deko im Hintergrund ¦ Block-Hintergrund
+?Zerstoer-Delay (Ticks) | Zerstoer-Reichweite ¦ Zerstoeren
+?Platzier-Delay (Ticks) | Platzier-Reichweite ¦ Platzieren
+?Abstand zwischen Obsidian | Obsidian-Mindesthoehe ¦ Obsidian automatisch
+?Windcharge-Wurf nach (Ticks) ¦ Windcharge-Sprung Taste
+?Mace Windcharge Taste ¦ Windcharge -> Mace von selbst
+
+# ====================================================================
+# Beschreibungen der Module: @Modul ¦ Deutsch ¦ Englisch
+# ====================================================================
+@Safe Mode ¦ Schaltet alle auffälligen Module aus und blendet alle Anzeigen aus. Nur harmlose Optik bleibt an. ¦ Turns off every suspicious module and hides all displays. Only harmless looks stay on.
+@Trigger Bot ¦ Schlägt von selbst zu, sobald dein Fadenkreuz auf einem Gegner ist. ¦ Hits by itself as soon as your crosshair is on an enemy.
+@Friends ¦ Freunde werden von keinem Kampf-Modul angegriffen. ¦ Friends are never attacked by a combat module.
+@Auto PvP ¦ Kämpft für dich: läuft zum Gegner, umkreist ihn, schlägt Crits, bricht Schilde, startet Kristall-Kombis, nutzt die Mace und isst rechtzeitig. ¦ Fights for you: walks to the enemy, circles him, lands crits, breaks shields, starts crystal combos, uses the mace and eats in time.
+@Obsidian Box ¦ Hält den Gegner mit Cobwebs fest und schließt ihn eng in Obsidian ein. Dein Schlag geht dabei nicht durch, damit er stehen bleibt. ¦ Holds the enemy with cobwebs and closes him tightly into obsidian. Your hit does not go through, so he stays in place.
+@Elytra Web ¦ Fliegt jemand mit Elytra und Mace auf dich zu, landen zwei Cobwebs übereinander in seiner Flugbahn, aber nie in dir. Darin wird er gebremst und verliert den Mace-Schaden. ¦ If someone flies at you with an elytra and a mace, two stacked cobwebs land in his path, but never in you. They slow him down and he loses the mace damage.
+@Silent Aim ¦ Module zielen, setzen und schlagen ganz normal, aber dein Bild und dein Fadenkreuz bewegen sich nicht. Klickst du, wird auch ein Gegner neben dir getroffen. ¦ Modules aim, place and hit as usual, but your picture and crosshair do not move. When you click, an enemy next to you is hit too.
+@Auto Shield ¦ Hält den Schild in der Nebenhand hoch, sobald ein Gegner nah ist. Nur mit Schwert, Axt, Mace oder leerer Hand. ¦ Raises the shield in your off hand when an enemy is close. Only with a sword, axe, mace or empty hand.
+@Shield Breaker ¦ Blockt ein Gegner, nimmt es die Axt in die Hand, bricht den Schild und wechselt danach zurück. ¦ If an enemy blocks, it takes the axe, breaks the shield and switches back.
+@Crystal Aura ¦ Setzt End-Kristalle neben Gegner und zündet sie. ¦ Places end crystals next to enemies and explodes them.
+@Double Tap ¦ Knackt dem Gegner zwei Totems: schlägt ihn hoch, setzt Obsidian an die beste Stelle und zündet zwei Kristalle. Was dir selbst zu viel Schaden machen würde, lässt es sein. ¦ Pops two totems: hits the enemy up, places obsidian at the best spot and explodes two crystals. It skips anything that would hurt you too much.
+@Triple Tap ¦ Knackt dem Gegner drei Totems hintereinander. Rechnet jeden Tick neu, setzt Obsidian und Kristalle dorthin, wo er gleich ist, und zündet erst, wenn es sitzt und dir nichts passiert. ¦ Pops three totems in a row. Calculates again every tick, places obsidian and crystals where he is about to be, and only explodes when it fits and you stay safe.
+@Auto Anchor ¦ Setzt einen Anker, lädt ihn mit Glowstone und zündet ihn. Geht nur außerhalb vom Nether, dort explodieren Anker nicht. ¦ Places an anchor, charges it with glowstone and explodes it. Only works outside the Nether, anchors do not explode there.
+@Mace Assist ¦ Zielt beim Fallen auf den Gegner, nimmt die Mace in die Hand und schlägt zu. ¦ Aims at the enemy while you fall, takes the mace into the hand and hits.
+@Knockback Direction ¦ Dreht dich beim Schlag ganz kurz zur Seite, damit der Gegner nach links oder rechts wegfliegt. ¦ Turns you sideways for a moment while hitting, so the enemy flies to the left or right.
+@Anti Knockback ¦ Du fliegst bei Treffern weniger oder gar nicht weg. Wie viel übrig bleibt, stellst du selbst ein. ¦ You get knocked back less or not at all. You choose how much is left.
+@Hitboxes ¦ Zeigt Hitboxen fest am Gegner, auch durch Blöcke, und kann die Hitbox vom Ziel vergrößern. ¦ Shows hitboxes right on the enemy, through blocks too, and can enlarge the hitbox of the target.
+@Ghost Hand ¦ Öffnet Kisten und trifft Spieler durch Wände, so weit deine normale Reichweite geht. ¦ Opens chests and hits players through walls, as far as your normal reach goes.
+@Auto Totem ¦ Hält immer ein Totem in deiner Nebenhand. ¦ Always keeps a totem in your off hand.
+@Fly ¦ Fliegen mit den normalen Lauftasten. Leertaste hoch, Schleichen runter, Sprint-Taste schneller. ¦ Fly with the normal movement keys. Space goes up, sneak goes down, sprint is faster.
+@Elytra Fly ¦ Steuert die Elytra mit den Lauftasten. Leertaste hoch, Schleichen runter. ¦ Steers the elytra with the movement keys. Space goes up, sneak goes down.
+@Boat Fly ¦ Fliegen mit dem Boot. ¦ Fly with a boat.
+@Speed ¦ Du läufst schneller. ¦ You walk faster.
+@Long Jump ¦ Du springst weiter. ¦ You jump further.
+@Freecam ¦ Die Kamera fliegt frei herum, dein Spieler bleibt stehen. Bewegen mit den Lauftasten, schauen mit der Maus. ¦ The camera flies around freely while your player stays in place. Move with the movement keys, look with the mouse.
+@No Fall ¦ Versucht, Fallschaden zu verhindern. Auf den meisten Servern hilft das nicht, weil der Server den Schaden selbst ausrechnet. ¦ Tries to prevent fall damage. On most servers it does not help, because the server calculates the damage itself.
+@Free Look ¦ Umschauen mit der Maus, ohne dass sich dein Spieler dreht. ¦ Look around with the mouse without turning your player.
+@Privacy Mode ¦ Zeigt auf deinem Bildschirm einen anderen Namen und andere Werte, zum Beispiel für Aufnahmen. Andere sehen das nicht. ¦ Shows a different name and different stats on your screen, for example for recordings. Others do not see it.
+@Player ESP ¦ Zeigt Spieler durch Wände, mit Kasten, leuchtendem Rand und Infos. ¦ Shows players through walls with a box, glowing outline and info.
+@Logout Spots ¦ Merkt sich, wo sich ein Spieler ausgeloggt hat. ¦ Remembers where a player logged out.
+@Entity ESP ¦ Zeigt Tiere und Monster, die du selbst auswählst. ¦ Shows the animals and monsters you choose.
+@Entity ESP 2D ¦ Zeigt Tiere und Monster mit flachen Kästen mit runden Ecken. ¦ Shows animals and monsters with flat boxes and round corners.
+@Item ESP ¦ Zeigt Items am Boden mit Name und Anzahl. ¦ Shows items on the ground with name and amount.
+@Drop Glow ¦ Lässt Items am Boden und in der Hand leuchten. Nur du siehst das. ¦ Makes items on the ground and in the hand glow. Only you can see it.
+@Spotify Lyrics ¦ Zeigt den Song, der gerade in Spotify läuft, und den Liedtext dazu. ¦ Shows the song playing in Spotify and its lyrics.
+@World Lyrics ¦ Der Liedtext erscheint mitten in der Welt und verblasst wieder. ¦ The lyrics appear in the world and fade away again.
+@Storage ESP ¦ Zeigt Kisten, Fässer, Shulker und mehr durch Wände. Merkt sich auch, was du schon gesehen hast. ¦ Shows chests, barrels, shulkers and more through walls. Also remembers what you have already seen.
+@Cluster ESP ¦ Zeigt ausgewachsene Amethyst-Cluster durch Blöcke. So siehst du, wo lange jemand in der Nähe war. ¦ Shows full-grown amethyst clusters through blocks. That tells you where someone was nearby for long.
+@Hugo Storage ESP ¦ Findet gleichmäßige Muster aus Stein oder Tiefenschiefer, die ein Spieler gebaut hat. ¦ Finds regular patterns of stone or deepslate that a player has built.
+@Particle Trail ¦ Zieht eine leuchtende Partikel-Spur hinter dir her. Nur du siehst sie. ¦ Draws a glowing particle trail behind you. Only you can see it.
+@Motion Trail ¦ Zieht eine leuchtende Wand oder Schatten von dir hinter dir her. Nur du siehst das. ¦ Draws a glowing wall or shadows of you behind you. Only you can see it.
+@Hit Particles ¦ Partikel, Ring und Strahlen, wenn du jemanden triffst. Nur du siehst sie. ¦ Particles, ring and rays when you hit someone. Only you can see them.
+@Kill Effect ¦ Schockwelle, Lichtsäule und Seelen, wenn du jemanden besiegst. Nur du siehst das. ¦ Shockwave, light pillar and souls when you defeat someone. Only you can see it.
+@Jump Circles ¦ Beim Landen heben sich die Blöcke unter dir, dazu Ring und Schockwelle. Nur du siehst das. ¦ When you land, the blocks below you rise, with a ring and a shockwave. Only you can see it.
+@Movement Particles ¦ Leuchtende Partikel beim Laufen, Springen und Landen. Nur du siehst sie. ¦ Glowing particles while walking, jumping and landing. Only you can see them.
+@Player Aura ¦ Flammen, Ringe und Licht um deinen Spieler. Nur du siehst das. ¦ Flames, rings and light around your player. Only you can see it.
+@Atmosphere ¦ Glühwürmchen, Schnee, Blüten oder Glut um dich herum, dazu Nebel am Boden. Nur du siehst das. ¦ Fireflies, snow, petals or embers around you, plus mist on the ground. Only you can see it.
+@Custom Sky ¦ Ein eigener Himmel mit Farben, Sternen, Polarlicht und Planeten oder mit deinem eigenen Bild. ¦ Your own sky with colors, stars, aurora and planets, or with your own picture.
+@China Hat ¦ Ein Kegel-Hut über deinem Kopf. Nur du siehst ihn, von außen. ¦ A cone hat above your head. Only you can see it, in third person.
+@Calm Camera ¦ Dein Bild springt nicht, wenn Module zielen oder Items wechseln. Ändert nur, was du siehst. ¦ Your picture does not jump when modules aim or switch items. Only changes what you see.
+@View Model ¦ Verschiebt, dreht und vergrößert das Item in deiner Hand. ¦ Moves, turns and resizes the item in your hand.
+@Slow Swing ¦ Dein Arm schlägt langsamer. Nur die Animation, nicht der Schlag selbst. ¦ Your arm swings slower. Only the animation, not the hit itself.
+@Inventory Viewer ¦ Zeigt, was der nächste Spieler trägt und was im offenen Menü liegt. ¦ Shows what the nearest player wears and what is in the open menu.
+@Item Glow ¦ Lässt Items in der Hand, in der Hotbar und im Inventar leuchten. ¦ Makes items glow in the hand, in the hotbar and in the inventory.
+@Fog ¦ Schaltet den Nebel aus, verschiebt oder färbt ihn. Auch unter Wasser und in Lava. ¦ Turns the fog off, moves it or colors it. Also under water and in lava.
+@Ghost Skin ¦ Du siehst aus wie ein leuchtender Geist. Nur du siehst das. ¦ You look like a glowing ghost. Only you can see it.
+@Menu Design ¦ Aussehen vom Menü: Design, Blöcke, Items, Schrift, Größe und Sprache. ¦ Look of the menu: design, blocks, items, font, size and language.
+@Custom Crosshair ¦ Ein eigenes Fadenkreuz. ¦ Your own crosshair.
+@Spawner ESP ¦ Zeigt Spawner durch Wände. ¦ Shows spawners through walls.
+@Chunk ESP ¦ Zeigt die Chunks, die der Base Finder gemeldet hat, mit leuchtenden Rändern. ¦ Shows the chunks reported by the Base Finder with glowing edges.
+@Block ESP ¦ Zeigt Blöcke durch Wände, die du selbst auswählst. ¦ Shows the blocks you choose through walls.
+@Light ESP ¦ Zeigt, wie hell jeder Block ist, und wo Lichtquellen sind. Rot heißt: Hier spawnen Monster. ¦ Shows how bright every block is and where light sources are. Red means: monsters spawn here.
+@Ancient Debris ESP ¦ Zeigt Antiken Schrott mit Anzahl und Entfernung. Zeigt nur, was der Server wirklich an dich schickt. ¦ Shows ancient debris with amount and distance. Only shows what the server really sends you.
+@Ore ESP ¦ Zeigt Erz-Adern durch Wände, jede mit einem Kasten. ¦ Shows ore veins through walls, each with one box.
+@Structure ESP ¦ Zeigt Blöcke, die zu Strukturen gehören, zum Beispiel Portalrahmen oder Trial-Spawner. ¦ Shows blocks that belong to structures, for example portal frames or trial spawners.
+@Waypoints ¦ Zeigt deine gespeicherten Wegpunkte. Neue setzt du auf der Karte mit Rechtsklick oder mit /nf wp. ¦ Shows your saved waypoints. Add new ones on the map with a right click or with /nf wp.
+@Fake Bases ¦ Chunks, die du selbst als Fake-Basis markiert hast. Der Base Finder lässt sie aus. ¦ Chunks you marked as fake bases yourself. The Base Finder skips them.
+@Seed Cracker ¦ Sammelt beim Laufen Hinweise und rechnet daraus den Seed der Welt aus. ¦ Collects hints while you walk and calculates the seed of the world.
+@Base Finder ¦ Durchsucht alle geladenen Chunks nach Basen: Lager, Redstone, Farmen und Spuren von Spielern. ¦ Searches all loaded chunks for bases: storage, redstone, farms and traces of players.
+@Fast Mine ¦ Baut Blöcke so schnell ab, wie der Server es annimmt (bis etwa 1,4-mal so schnell), ohne Pause dazwischen. ¦ Mines blocks as fast as the server accepts (up to about 1.4 times), without a pause in between.
+@Auto RTP ¦ Schickt /rtp so lange, bis du nah an deinen Wunsch-Koordinaten bist. ¦ Sends /rtp until you are close to the coordinates you want.
+@Auto Reconnect ¦ Verbindet dich nach einem Verbindungsabbruch neu. ¦ Connects you again after a disconnect.
+@Auto TPA ¦ Nimmt TPA-Anfragen von selbst an. ¦ Accepts TPA requests by itself.
+@Auto Text ¦ Schickt deine Texte in den Chat, immer nach einer festen Zeit. ¦ Sends your texts to the chat at a fixed interval.
+@Spawner Protect ¦ Kommt ein Fremder, baut es deine Spawner mit Silk Touch ab und legt sie in die Endertruhe. ¦ When a stranger comes, it mines your spawners with silk touch and puts them into the ender chest.
+@Staff Watch ¦ Zeigt, ob Teammitglieder online oder auf deinem Server sind. Die Namen trägst du selbst ein. ¦ Shows whether staff members are online or on your server. You enter the names yourself.
+@Vanish Detector ¦ Sammelt Hinweise darauf, dass jemand unsichtbar da ist. Ein Beweis ist das nie. ¦ Collects hints that someone is here invisibly. It is never proof.
+@Anticheat Monitor ¦ Zeigt an, wenn der Server in einer Nachricht sein Anticheat erwähnt. ¦ Shows when the server mentions its anticheat in a message.
+@Auto Clicker ¦ Klickt von selbst, links oder rechts, so schnell du willst. ¦ Clicks by itself, left or right, as fast as you want.
+@Macros ¦ Erledigt Verkaufen, Bestellen, Auktionshaus und Spawner von selbst. Auch eigene Abläufe gehen. ¦ Handles selling, ordering, the auction house and spawners by itself. You can build your own steps too.
+@Watermark ¦ Zeigt deinen Minecraft-Namen auf dem Bildschirm. ¦ Shows your Minecraft name on the screen.
+@Coordinates ¦ Zeigt deine Koordinaten. ¦ Shows your coordinates.
+@Module List ¦ Zeigt alle Module, die gerade an sind. ¦ Shows all modules that are on.
+@Minimap ¦ Kleine Karte mit den Chunks, die der Base Finder gemeldet hat. ¦ Small map with the chunks reported by the Base Finder.
+@Scanner Status ¦ Zeigt die besten Funde vom Base Finder. ¦ Shows the best finds of the Base Finder.
+@Combat Status ¦ Zeigt dein Ziel, die Entfernung und ob dein Schlag aufgeladen ist. ¦ Shows your target, the distance and whether your hit is charged.
+@Axe Warning ¦ Warnt, wenn ein Gegner eine Axt hält und deinen Schild brechen kann. ¦ Warns when an enemy holds an axe and can break your shield.
+@Armor HUD ¦ Zeigt deine Rüstung und wie lange sie noch hält. ¦ Shows your armor and how long it lasts.
+@Cooldown HUD ¦ Zeigt, wann du Enderperle, Windkugel und Chorusfrucht wieder benutzen kannst. ¦ Shows when you can use ender pearl, wind charge and chorus fruit again.
+@Low Health Warning ¦ Warnt dich, wenn du wenig Leben hast. ¦ Warns you when your health is low.
+@Notifications ¦ Zeigt kurze Meldungen der Module auf dem Bildschirm. ¦ Shows short messages of the modules on the screen.
+@Waypoint List ¦ Zeigt die nächsten Wegpunkte mit Entfernung. ¦ Shows the nearest waypoints with distance.
+@Debug Info ¦ Zeigt technische Werte vom Client, zum Beispiel Rechenzeit und Fehler. ¦ Shows technical values of the client, for example computing time and errors.
+@FPS ¦ Zeigt deine Bilder pro Sekunde. ¦ Shows your frames per second.
+@Ping ¦ Zeigt deinen Ping zum Server. ¦ Shows your ping to the server.
+@Clock ¦ Zeigt die Uhrzeit. ¦ Shows the time.
+@Direction ¦ Zeigt, in welche Himmelsrichtung du schaust. ¦ Shows which direction you are facing.
+@Biome ¦ Zeigt das Biom, in dem du bist. ¦ Shows the biome you are in.
+
+# ====================================================================
+# Sichtbare Texte im Code: >Text im Code ¦ Deutsch ¦ Englisch
+# ====================================================================
+
+# --- Befehle (/nf)
+>Waypoint geloescht ¦ Wegpunkt gelöscht ¦ Waypoint deleted
+>Nicht gefunden ¦ = ¦ Not found
+>- andere Dimension ¦ - in einer anderen Dimension ¦ - in another dimension
+>Waypoints ¦ Wegpunkte ¦ Waypoints
+>Whitelist: ¦ = ¦ =
+>Blacklist: ¦ = ¦ =
+>Freund hinzugefuegt: ¦ Freund hinzugefügt: ¦ Friend added:
+>Ungueltiger Name oder bereits vorhanden ¦ Der Name ist ungültig oder schon eingetragen ¦ The name is invalid or already on the list
+>Freund entfernt: ¦ = ¦ Friend removed:
+>Freund nicht gefunden ¦ = ¦ Friend not found
+>Freund(e) ¦ = ¦ friend(s)
+>AutoText-Nachricht hinzugefuegt ( ¦ Auto Text: Nachricht hinzugefügt ( ¦ Auto Text: message added (
+>Ungueltige oder bereits vorhandene Nachricht (max. 256 Zeichen) ¦ Die Nachricht ist leer, zu lang (höchstens 256 Zeichen) oder schon da ¦ The message is empty, too long (256 characters at most) or already there
+>AutoText-Nachricht entfernt ¦ Auto Text: Nachricht entfernt ¦ Auto Text: message removed
+>Nachricht nicht gefunden ¦ = ¦ Message not found
+>Nachricht(en); Intervall in der ClickGUI einstellen (mind. 5 Sekunden) ¦ Nachricht(en). Wie oft sie geschickt werden, stellst du im Menü ein (mindestens 5 Sekunden) ¦ message(s). Set how often they are sent in the menu (at least 5 seconds)
+>Profil gespeichert ¦ = ¦ Profile saved
+>Fehler beim Speichern ¦ Speichern hat nicht geklappt ¦ Saving did not work
+>Profil geladen ¦ = ¦ Profile loaded
+>Profil nicht gefunden ¦ = ¦ Profile not found
+>Profil(e) ¦ = ¦ profile(s)
+>Profilordner konnte nicht gelesen werden ¦ Der Ordner mit den Profilen kann nicht gelesen werden ¦ The profile folder cannot be read
+>StaffWatch-Name hinzugefügt und gespeichert ¦ Staff Watch: Name hinzugefügt ¦ Staff Watch: name added
+>Name bereits eingetragen ¦ Der Name ist schon eingetragen ¦ The name is already on the list
+>StaffWatch-Name entfernt und gespeichert ¦ Staff Watch: Name entfernt ¦ Staff Watch: name removed
+>Name nicht gefunden ¦ = ¦ Name not found
+>Beobachtete Namen: ¦ = ¦ Watched names:
+>Verwendung: /nf keysounds on|off ¦ So geht es: /nf keysounds on oder off ¦ Usage: /nf keysounds on or off
+>Tastatur-Klicksounds: ¦ Klick-Geräusche der Tastatur: ¦ Keyboard click sounds:
+>AN ¦ AN ¦ ON
+>AUS ¦ AUS ¦ OFF
+>BaseFinder pausiert. Bereits gesammelte Ergebnisse bleiben erhalten. ¦ Base Finder macht Pause. Die Funde bleiben erhalten. ¦ Base Finder is paused. The finds are kept.
+>BaseFinder fortgesetzt. ¦ Base Finder sucht weiter. ¦ Base Finder continues.
+>(PAUSIERT) ¦ (macht Pause) ¦ (paused)
+>| Queue ¦ | Warteschlange ¦ | Queue
+>| gescannt ¦ | durchsucht ¦ | scanned
+>| Ergebnisse ¦ | Funde ¦ | Finds
+>| letztes Budget ¦ | letzte Rechenzeit ¦ | last computing time
+>Fake-Basen: ¦ = ¦ Fake bases:
+>Baupläne in ¦ Baupläne in ¦ blueprints in
+>Chunks ¦ = ¦ =
+>Gelernte Fake-Basen vergessen ¦ Gelernte Fake-Basen sind vergessen ¦ Learned fake bases are forgotten
+>Markierungen dieses Servers/Dimension geloescht ¦ Markierungen auf diesem Server in dieser Dimension gelöscht ¦ Marks of this server in this dimension deleted
+>: hinzugefuegt ¦ : hinzugefügt ¦ : added
+>Schon vorhanden ¦ Ist schon da ¦ Already there
+>: entfernt ¦ = ¦ : removed
+>Nicht vorhanden ¦ Ist nicht da ¦ Not there
+>Waypoint ' ¦ Wegpunkt ' ¦ Waypoint '
+>' gesetzt ¦ = ¦ ' set
+
+# --- Menue
+>Freunde ¦ = ¦ Friends
+>Fehler beim Aktivieren ¦ Lässt sich nicht einschalten ¦ Cannot be turned on
+>Aktiviert ¦ An ¦ On
+>Deaktiviert ¦ Aus ¦ Off
+>Taste ist bereits fuer GUI/HUD/Karte belegt ¦ Diese Taste öffnet schon das Menü, die Anzeigen oder die Karte ¦ This key already opens the menu, the displays or the map
+>Taste bereits belegt von ¦ Diese Taste gehört schon zu ¦ This key already belongs to
+
+# --- HUD Editor und Karte
+>Alle ¦ = ¦ All
+>Verdaechtig ¦ Verdächtige ¦ Suspicious
+>Verschwunden ¦ Verschwundene ¦ Gone
+>SUS (Score steigt: rot) ¦ verdächtig (je mehr Punkte, desto roter) ¦ suspicious (more points, more red)
+>SUS WEG ¦ war verdächtig, ist weg ¦ was suspicious, now gone
+>gescannt, unauffaellig ¦ durchsucht, nichts gefunden ¦ searched, nothing found
+>[TEST/DECOY] ¦ [Fake] ¦ [Fake]
+>Block ¦ = ¦ =
+>Chunk ¦ = ¦ =
+>Score ¦ Punkte ¦ Score
+>(aus) ¦ = ¦ (off)
+
+# --- Anzeigen und Meldungen der Module
+>x Debris · ¦ x Schrott · ¦ x debris ·
+>Keine eindeutige Servermeldung erkannt ¦ Der Server hat noch nichts gemeldet ¦ The server has not reported anything yet
+>Anti-Cheat: UNKNOWN ¦ Anticheat: unbekannt ¦ Anticheat: unknown
+>Anti-Cheat: ACTIVE (Servermeldung) ¦ Anticheat: an (laut Server) ¦ Anticheat: on (says the server)
+>Anti-Cheat: INACTIVE (Servermeldung) ¦ Anticheat: aus (laut Server) ¦ Anticheat: off (says the server)
+>Keine Welt geladen ¦ Keine Welt offen ¦ No world open
+>Beispiel_Admin ¦ = ¦ Example_Admin
+>ModMaus ¦ = ¦ ModMouse
+>Helferlein ¦ = ¦ Helper
+>WELT · TAB ¦ Welt und Liste ¦ World and list
+>TAB/NETZ ¦ nur Liste ¦ list only
+>Keine Namen eingetragen ¦ Noch keine Namen eingetragen ¦ No names entered yet
+>Keine sichtbaren Hinweise ¦ Keine Hinweise ¦ No hints
+>weitere ¦ = ¦ more
+>MEHR ¦ mehr ¦ more
+>VORSCHAU ¦ Vorschau ¦ Preview
+>Hinweise ¦ = ¦ hints
+>Nur clientseitig sichtbare Datenquellen ¦ Zeigt nur, was dein Spiel sehen kann ¦ Only shows what your game can see
+>ANTIVANISH · HINWEISE ¦ UNSICHTBAR · HINWEISE ¦ VANISH · HINTS
+>TAB/NETZ ist kein Unterservernachweis ¦ In der Liste heißt nicht: auf deinem Server ¦ On the list does not mean on your server
+>Abwesenheit ist kein Vanish-Beweis ¦ Nicht zu sehen ist kein Beweis ¦ Not visible is no proof
+>Leer ¦ leer ¦ empty
+>OK ¦ = ¦ =
+>Kein Gegner in Reichweite ¦ Kein Gegner in der Nähe ¦ No enemy nearby
+>- AXT ERKANNT ¦ hat eine Axt ¦ has an axe
+>- keine Axt ¦ hat keine Axt ¦ has no axe
+>AutoShield: ¦ Auto Shield: ¦ Auto Shield:
+>ACHTUNG: Schild gegen Axt gefaehrdet ¦ Achtung: Die Axt kann deinen Schild brechen ¦ Careful: the axe can break your shield
+>Axt-Warnung: keine ¦ Keine Gefahr für deinen Schild ¦ No danger for your shield
+>Maximale Anzahl an Verbindungsversuchen erreicht. ¦ So oft wie eingestellt versucht, jetzt ist Schluss ¦ Tried as often as set, stopping now
+>Verbindung nach ¦ = ¦ Connection stopped after
+>Versuchen abgebrochen. ¦ = ¦ attempts.
+>Verbindungsversuch ¦ Versuch ¦ Attempt
+>Nicht auf DonutSMP, gestoppt ¦ Gestoppt, denn das hier ist nicht DonutSMP ¦ Stopped, because this is not DonutSMP
+>Versuch ¦ = ¦ Attempt
+>: noch ¦ = ¦ :
+>Blöcke, bester ¦ Blöcke bis zum Ziel, am nächsten bisher ¦ blocks to the target, closest so far
+>Kein Teleport nach 60 Sekunden, neuer Versuch ¦ Nach 60 Sekunden kein Teleport, nächster Versuch ¦ No teleport after 60 seconds, next attempt
+>Angekommen: ¦ = ¦ Arrived:
+>Blöcke vom Ziel ¦ = ¦ blocks from the target
+>Spieler in der Nähe: ¦ = ¦ Player nearby:
+>BaseFinder wurde mit eingeschaltet, damit SUS-Chunks erkannt werden ¦ Base Finder ist jetzt auch an, damit verdächtige Chunks auffallen ¦ Base Finder is on too now, so suspicious chunks are noticed
+>SUS-Chunk gefunden ( ¦ Verdächtiger Chunk gefunden ( ¦ Suspicious chunk found (
+>Nach ¦ = ¦ Stopped after
+>Versuchen gestoppt ¦ = ¦ attempts
+>Zuerst /nf autotext add <Nachricht> verwenden ¦ Schreib zuerst deine Nachricht in die Liste ¦ Add your message to the list first
+>[Nightfall] AutoText gesendet ( ¦ [Nightfall] Auto Text gesendet ( ¦ [Nightfall] Auto Text sent (
+>[Nightfall] TPA ¦ = ¦ =
+>von ¦ = ¦ from
+>angenommen ¦ = ¦ accepted
+
+# --- Base Finder
+>Spieler-Aktivität ¦ Spuren von Spielern ¦ Traces of players
+>(Block ¦ = ¦ =
+>) Score ¦ ) Punkte ¦ ) score
+>Barrel ( ¦ Fässer ( ¦ barrels (
+>Chest (Storage-Beitrag ¦ Kisten (Punkte ¦ chests (score
+>Shulker ( ¦ Shulker-Kisten ( ¦ shulker boxes (
+>Hopper ( ¦ Trichter ( ¦ hoppers (
+>Furnace ( ¦ Öfen ( ¦ furnaces (
+>Dispenser/Comparator/Crafter ( ¦ Werfer, Komparatoren und Crafter ( ¦ dispensers, comparators and crafters (
+>Mob-Spawner ( ¦ Spawner ( ¦ spawners (
+>Lagerzone ( ¦ Großes Lager ( ¦ Large storage (
+>in 4x4x4, + ¦ auf engem Raum, + ¦ in a small space, +
+>Amethyst-Cluster/Buds ( ¦ Amethyst-Cluster ( ¦ Amethyst clusters (
+>, natürliche Geoden-Signatur abgewertet ¦ , natürliche Geode, zählt weniger ¦ , natural geode, counts less
+>Budding Amethyst ( ¦ Amethyst-Knospenblöcke ( ¦ Budding amethyst (
+>Geoden-Merkmale erkannt (Calcit/Smooth Basalt/Amethystblock) ¦ Geode erkannt ¦ Geode found
+>Sculk-Cluster ( ¦ Sculk ( ¦ Sculk (
+>Tunnelspuren ( ¦ Gegrabene Gänge ( ¦ Dug tunnels (
+>Abschnitte, ¦ Stücke, ¦ parts,
+>Bloecke, + ¦ Blöcke, + ¦ blocks, +
+>Rotated Deepslate ( ¦ Gedrehter Tiefenschiefer ( ¦ Rotated deepslate (
+>Ungewoehnliche Lichtquellen ( ¦ Fackeln und Lampen ( ¦ Torches and lamps (
+>Redstone-Muster ( ¦ Redstone-Schaltungen ( ¦ Redstone circuits (
+>Farm-Struktur ( ¦ Farmen ( ¦ Farms (
+>Gebautes Blockmuster ( ¦ Gebaute Räume und Wände ( ¦ Built rooms and walls (
+>Baubloecke, max. ¦ Blöcke, höchstens ¦ blocks, at most
+>pro 4x4x4-Zelle, + ¦ auf engem Raum, + ¦ in a small space, +
+>Mob-Cluster ( ¦ Viele Tiere oder Monster ( ¦ Many mobs (
+>Umfeld-Hinweise (gedeckelter Zusatzbonus + ¦ Hinweise aus der Umgebung ( + ¦ Hints from around ( +
+>Hinweise vorhanden, aber kein bestaetigtes Storage-/Technik-Muster ¦ Es gibt Hinweise, aber kein echtes Lager ¦ There are hints, but no real storage
+>[Nightfall] SUS-False-Positive ¦ [Nightfall] Doch nicht verdächtig: ¦ [Nightfall] Not suspicious after all:
+>| Score ¦ | Punkte ¦ | score
+>| Ausloeser: ¦ | Grund: ¦ | reason:
+>Zu wenig echtes Storage-Signal ¦ Zu wenig Kisten und Fässer ¦ Too few chests and barrels
+>Zu wenige unabhaengige Signalarten ¦ Zu wenig verschiedene Hinweise ¦ Too few different hints
+>Gesamtscore unter dem SUS-Schwellenwert ¦ Zu wenig Punkte ¦ Score too low
+>Nur ein schwaches Umfeldsignal ¦ Nur ein schwacher Hinweis aus der Umgebung ¦ Only a weak hint from around
+>SUS-Kriterium war bei der Erstbewertung erfuellt, wurde beim Folgescan aber nicht bestaetigt ¦ Beim zweiten Hinsehen war es nicht mehr verdächtig ¦ On the second look it was not suspicious anymore
+>Fake-Basis erkannt: derselbe Bau steht ¦ Fake-Basis erkannt: Derselbe Bau steht hier ¦ Fake base found: the same build stands here
+>mal, ausgeblendet ¦ -mal, ausgeblendet ¦ times, hidden
+>SUS Chunk ¦ Verdächtiger Chunk ¦ Suspicious chunk
+>gegrabene Gänge 1x2/1x3 ( ¦ gegrabene Gänge ( ¦ dug tunnels (
+>Blöcke lang) ¦ = ¦ blocks long)
+>gegrabene Treppen nach unten ¦ = ¦ dug stairs going down
+>senkrechte Schächte 1x1 ¦ senkrechte Schächte ¦ vertical shafts
+>gesetzte Blöcke unter der Erde ¦ = ¦ placed blocks underground
+>gedrehter Tiefenschiefer ¦ = ¦ rotated deepslate
+>Geode abgeerntet ¦ = ¦ harvested geode
+>Amethyst-Clustern ausgewachsen, Chunk war lange geladen ¦ Amethyst-Clustern ausgewachsen, hier war lange jemand ¦ amethyst clusters full-grown, someone was here for long
+>Seetang nachgewachsen ¦ Seetang hoch gewachsen ¦ kelp grown tall
+>volle Bienenstöcke ¦ = ¦ full beehives
+>Items auf dem Boden ¦ = ¦ items on the ground
+>Boote, Loren, Rahmen oder Rüstungsständer ¦ = ¦ boats, minecarts, frames or armor stands
+>gezähmte oder benannte Tiere ¦ = ¦ tamed or named animals
+>Tiere auf einem Haufen ¦ = ¦ animals in one place
+
+# --- ESP
+>Storage-Übersicht ¦ Lager ¦ Storage
+>verbundene Blöcke ¦ Blöcke zusammen ¦ blocks together
+>Inhalt: ¦ = ¦ Content:
+>Keine Items / Inventar nicht lesbar ¦ Kein Inhalt bekannt ¦ No content known
+>Position: ¦ = ¦ =
+>Entfernung: ¦ = ¦ Distance:
+>GONE ¦ WEG ¦ GONE
+>SUS ¦ = ¦ =
+>ausgewachsen ¦ = ¦ full-grown
+>war lange geladen ¦ hier war lange jemand ¦ someone was here for long
+>lange geladen; ¦ wo lange jemand war; ¦ where someone was for long;
+>Geoden: ¦ = ¦ geodes:
+>Unbekannt ¦ unbekannt ¦ unknown
+>Ender Pearl · ¦ Enderperle · ¦ Ender pearl ·
+>Stein ¦ = ¦ Stone
+>Deepslate ¦ Tiefenschiefer ¦ Deepslate
+>Lichtwerte von ¦ Zahlen von ¦ numbers from
+>bis ¦ = ¦ to
+>HP ¦ Leben ¦ HP
+>Rüstung ¦ = ¦ armor
+>Kiste ¦ = ¦ Chest
+>Redstone-Kiste ¦ = ¦ Trapped chest
+>Kupferkiste ¦ = ¦ Copper chest
+>Fass ¦ = ¦ Barrel
+>Endertruhe ¦ = ¦ Ender chest
+>Trichter ¦ = ¦ Hopper
+>Ofen ¦ = ¦ Furnace
+>Werfer ¦ = ¦ Dispenser
+>Shulker ¦ Shulker-Kiste ¦ Shulker box
+
+# --- Kampf
+>Kein AutoPvP-Ziel ¦ Kein Gegner ¦ No enemy
+>Kein Ziel ¦ Kein Gegner ¦ No enemy
+>READY ¦ bereit ¦ ready
+>COOLDOWN ¦ lädt auf ¦ charging
+>Mace ~%.0f Schaden ¦ Mace: etwa %.0f Schaden ¦ Mace: about %.0f damage
+>Anflug! Aber keine Cobwebs dabei ¦ Jemand fliegt auf dich zu, aber du hast keine Cobwebs ¦ Someone is flying at you, but you have no cobwebs
+>2 Cobwebs übereinander in die Flugbahn gesetzt ¦ Zwei Cobwebs in die Flugbahn gesetzt ¦ Two cobwebs placed in the path
+>1 Cobweb gesetzt, für das zweite war kein Platz ¦ Ein Cobweb gesetzt, für das zweite war kein Platz ¦ One cobweb placed, no room for the second
+>Der Server lehnt schnelleres Abbauen ab: ab jetzt normales Tempo ¦ Der Server nimmt schnelleres Abbauen nicht an, deshalb jetzt normal schnell ¦ The server does not accept faster mining, so it is normal speed now
+>Boxe ¦ Schließe ¦ Boxing
+>ein ¦ = ¦ in
+>Ziel ist weg ¦ Der Gegner ist weg ¦ The enemy is gone
+>Abgebrochen: ¦ = ¦ Canceled:
+>steht im Weg ¦ = ¦ is in the way
+>Abgebrochen: Box ließ sich nicht schließen ¦ Abgebrochen: Die Box ging nicht zu ¦ Canceled: the box could not be closed
+>Box ist zu ¦ Die Box ist zu ¦ The box is closed
+>Kein Obsidian im Inventar ¦ Du hast kein Obsidian dabei ¦ You have no obsidian
+>Du hast keine End-Kristalle dabei ¦ = ¦ You have no end crystals
+>Pops, ¦ = ¦ pops,
+>Ticks: ¦ = ¦ ticks:
+>Gegner besiegt, ¦ = ¦ Enemy defeated,
+>Totems geknackt ¦ = ¦ totems popped
+>Gegner besiegt ¦ = ¦ Enemy defeated
+>Gegner ist zu weit weg ¦ Der Gegner ist zu weit weg ¦ The enemy is too far away
+>Kein guter Moment gekommen ¦ Es kam kein guter Moment ¦ There was no good moment
+>Totems geknackt, dann war er außer Reichweite ¦ = ¦ totems popped, then he was out of reach
+>Abgebrochen, keine gute Stelle mehr ¦ = ¦ Canceled, no good spot anymore
+>Keine End-Kristalle mehr ¦ = ¦ No end crystals left
+>Abgebrochen ¦ = ¦ Canceled
+>Niemand in der Nähe ¦ = ¦ Nobody nearby
+>Schau den Gegner an ¦ = ¦ Look at the enemy
+>, Aufladung ¦ , Schlag lädt auf ¦ , hit is charging
+>läuft hin, noch %.0f Blöcke ¦ = ¦ walking there, %.0f blocks left
+>läuft hin ¦ = ¦ walking there
+>wartet auf den richtigen Moment ¦ = ¦ waiting for the right moment
+>schlägt ihn hoch ¦ = ¦ hitting him up
+>trifft ihn in der Luft ¦ = ¦ hitting him in the air
+>setzt Obsidian ¦ = ¦ placing obsidian
+>Kristall ¦ = ¦ Crystal
+>setzt den Kristall ¦ = ¦ placing the crystal
+>zündet gleich ¦ = ¦ about to explode it
+>is in your render distance ¦ ist in deiner Sichtweite ¦ is in your render distance
+>Keine Windcharge im Inventar ¦ Du hast keine Windkugel dabei ¦ You have no wind charge
+>Windcharge ¦ Windkugel ¦ Wind charge
+>Bewegung ¦ = ¦ Movement
+>Der Server setzt dich zurück, ausgeschaltet: ¦ Der Server hat dich zurückgesetzt, deshalb ist jetzt aus: ¦ The server pulled you back, so this is off now:
+
+# --- Anzeigen auf dem Bildschirm
+>Ready ¦ bereit ¦ ready
+>Pearl ¦ Perle ¦ Pearl
+>Chorus ¦ = ¦ =
+>: noch keine Messung ¦ : noch nichts gemessen ¦ : nothing measured yet
+>/ max ¦ / höchstens ¦ / max
+>Scanner: ¦ Suche: ¦ Scanner:
+>%.2f ms/Tick ¦ %.2f ms pro Tick ¦ %.2f ms per tick
+>Chunks/Tick ¦ Chunks pro Tick ¦ Chunks per tick
+>Queue ¦ Warteschlange ¦ Queue
+>Ergebnisse ¦ Funde ¦ Finds
+>Markiert ¦ = ¦ Marked
+>ESP-Objekte (Frame) ¦ Gezeichnete Objekte ¦ Drawn objects
+>Modul-Fehler ¦ Fehler in Modulen ¦ Module errors
+>Combat-Tick-Profil (Ø/Max µs) ¦ Rechenzeit Kampf (Mittel/höchstens, µs) ¦ Combat computing time (average/max, µs)
+>FREECAM ¦ = ¦ =
+>X %.1f   Y %.1f   Z %.1f   |   Tempo %.2f ¦ = ¦ X %.1f   Y %.1f   Z %.1f   |   Speed %.2f
+>Menue-Anzeige deaktiviert ¦ Anzeige für offene Menüs ist aus ¦ Display for open menus is off
+>Kein Server-Menue geoeffnet ¦ Kein Menü offen ¦ No menu open
+>Titel-Filter passt nicht ¦ Dieses Menü heißt anders als eingestellt ¦ This menu has a different name than set
+>INVSEE · ¦ INVENTAR · ¦ INVENTORY ·
+>Nächster Spieler · %.1f Blöcke ¦ = ¦ Nearest player · %.1f blocks
+>CR sichtbar: ¦ Kristalle sichtbar: ¦ Crystals visible:
+>SERVER-MENUE · ¦ OFFENES MENÜ · ¦ OPEN MENU ·
+>CR ¦ Kristalle ¦ Crystals
+>Elytra ¦ = ¦ =
+>Mace ¦ = ¦ =
+>Totem ¦ = ¦ =
+>Aktualisierung alle 5 s ¦ Wird alle 5 Sekunden erneuert ¦ Refreshed every 5 seconds
+>Menue geoeffnet · keine Slots ¦ Das Menü hat keine Plätze ¦ The menu has no slots
+>Keine belegten Slots ¦ Alles leer ¦ Everything is empty
+>… weitere Slots vorhanden ¦ und noch mehr Items ¦ and more items
+>Wenig Leben ¦ = ¦ Low health
+>Noch %.1f Herzen ¦ = ¦ %.1f hearts left
+>LOW HEALTH  3.5 ♥ (Preview) ¦ WENIG LEBEN  3,5 ♥ (Vorschau) ¦ LOW HEALTH  3.5 ♥ (preview)
+>LOW HEALTH  %.1f ♥ ¦ WENIG LEBEN  %.1f ♥ ¦ LOW HEALTH  %.1f ♥
+>ACTIVE ¦ AN ¦ ACTIVE
+>Beispiel-Benachrichtigung ¦ So sieht eine Meldung aus ¦ This is what a message looks like
+>PAUSE ¦ = ¦ PAUSED
+>chunks ¦ Chunks ¦ chunks
+>SUS WEG: ¦ Weg: ¦ Gone:
+>SEED VERWORFEN ¦ SEED PASST NICHT ¦ SEED DOES NOT FIT
+>SEED ¦ = ¦ =
+>Warte auf SeedCrackerX ... ¦ Wartet auf SeedCrackerX ¦ Waiting for SeedCrackerX
+>Seed-Suche · ¦ Seed wird gesucht · ¦ Searching the seed ·
+>Seed-Suche laeuft ... ¦ Seed wird gesucht ¦ Searching the seed
+>Daten · ¦ Hinweise · ¦ Hints ·
+>%.1f / %.0f Bits ¦ %.1f von %.0f ¦ %.1f of %.0f
+>verworfen ¦ passen nicht ¦ do not fit
+>Seed-Daten werden gelesen ... ¦ Hinweise werden gelesen ¦ Reading the hints
+>SEEDCRACKER ¦ SEED CRACKER ¦ SEED CRACKER
+>UNGEPRUEFT ¦ NOCH NICHT GEPRÜFT ¦ NOT CHECKED YET
+>SEED GEFUNDEN · ¦ = ¦ SEED FOUND ·
+>HOCH ¦ SEHR SICHER ¦ VERY SURE
+>MITTEL ¦ ZIEMLICH SICHER ¦ FAIRLY SURE
+>NIEDRIG ¦ UNSICHER ¦ NOT SURE
+>WIDERSPRUCH ¦ = ¦ CONTRADICTION
+>ZU WENIG DATEN ¦ ZU WENIG HINWEISE ¦ TOO FEW HINTS
+>/4 Quellen ¦ von 4 Hinweisen ¦ of 4 hints
+>NICHT GELISTET ¦ nicht in der Liste ¦ not on the list
+>SERVER ¦ hier ¦ here
+>TAB ¦ Liste ¦ list
+>TAB N/A ¦ keine Liste ¦ no list
+>ONLINE ¦ online ¦ online
+>OFFLINE ¦ offline ¦ offline
+>Keine Namen - /nf staff add <Name> ¦ Noch keine Namen eingetragen ¦ No names entered yet
+>GEFUNDEN ¦ da ¦ found
+>TAB = Spielerliste des verbundenen Servers · SERVER = deine Welt ¦ Liste = Spielerliste vom Server · hier = in deiner Welt ¦ list = player list of the server · here = in your world
+>STAFFWATCH ¦ STAFF WATCH ¦ STAFF WATCH
+>TAB = Profil in der Spielerliste des verbundenen Servers ¦ Liste = steht in der Spielerliste vom Server ¦ list = is on the player list of the server
+>SERVER = Entity in deiner aktuellen Welt ¦ hier = ist in deiner Welt zu sehen ¦ here = can be seen in your world
+>Ping - ¦ = ¦ =
+>SW ¦ Südwest ¦ Southwest
+>NW ¦ Nordwest ¦ Northwest
+>NE ¦ Nordost ¦ Northeast
+>SE ¦ Südost ¦ Southeast
+>Nicht verbunden ¦ = ¦ Not connected
+>Bild fehlt: config/nightfall/sky/ ¦ Das Bild fehlt: config/nightfall/sky/ ¦ The picture is missing: config/nightfall/sky/
+>Das Bild kann nicht gelesen werden (PNG oder JPG benutzen) ¦ = ¦ The picture cannot be read (use PNG or JPG)
+>Bild konnte nicht geladen werden ¦ Das Bild lässt sich nicht laden ¦ The picture cannot be loaded
+>Zeichenfehler, bitte latest.log schicken ¦ Fehler beim Zeichnen, bitte die Datei latest.log schicken ¦ Drawing error, please send the file latest.log
+
+# --- Spotify
+>Spotify nicht verbunden ¦ Spotify ist nicht verbunden ¦ Spotify is not connected
+>Client ID in den Einstellungen eintragen ¦ Trag deine Client ID in den Einstellungen ein ¦ Enter your client ID in the settings
+>SpotifyLyricsHUD: Client ID fehlt. Spotify Developer Dashboard und Redirect-URI 127.0.0.1:8888/callback einrichten. ¦ Spotify Lyrics: Die Client ID fehlt. Leg im Spotify Developer Dashboard eine App an, mit der Redirect-URI http://127.0.0.1:8888/callback ¦ Spotify Lyrics: the client ID is missing. Create an app in the Spotify Developer Dashboard with the redirect URI http://127.0.0.1:8888/callback
+>Spotify getrennt ¦ Spotify ist getrennt ¦ Spotify is disconnected
+>Spotify-Anmeldung wird geoeffnet ¦ Die Anmeldung bei Spotify öffnet sich ¦ The Spotify login is opening
+>Spotify verbunden! Du kannst zu Minecraft zurueckkehren. ¦ Spotify ist verbunden! Du kannst zurück zu Minecraft. ¦ Spotify is connected! You can go back to Minecraft.
+>Spotify-Verbindung fehlgeschlagen. Du kannst dieses Fenster schliessen. ¦ Die Verbindung mit Spotify hat nicht geklappt. Du kannst dieses Fenster schließen. ¦ The connection to Spotify did not work. You can close this window.
+>Spotify-Anmeldung fehlgeschlagen (ungueltige Rueckgabe) ¦ Die Anmeldung hat nicht geklappt (falsche Antwort) ¦ The login did not work (wrong answer)
+>Spotify-Anmeldung fehlgeschlagen ¦ Die Anmeldung hat nicht geklappt ¦ The login did not work
+>Login fehlgeschlagen: Port 8888/Browser pruefen ¦ Anmeldung hat nicht geklappt: Port 8888 und Browser prüfen ¦ Login did not work: check port 8888 and the browser
+>Spotify Login fehlgeschlagen. Ist Port 8888 frei und die Redirect-URI korrekt? ¦ Die Anmeldung bei Spotify hat nicht geklappt. Ist Port 8888 frei und die Redirect-URI richtig? ¦ The Spotify login did not work. Is port 8888 free and the redirect URI correct?
+>Token abgelehnt - Client ID/Redirect pruefen ¦ Spotify lehnt ab: Client ID und Redirect-URI prüfen ¦ Spotify refused: check the client ID and redirect URI
+>Spotify konnte nicht verbunden werden. Client ID und Redirect-URI kontrollieren. ¦ Spotify lässt sich nicht verbinden. Prüf die Client ID und die Redirect-URI. ¦ Spotify cannot be connected. Check the client ID and the redirect URI.
+>Spotify verbunden ¦ Spotify ist verbunden ¦ Spotify is connected
+>Spotify verbunden! Spiele einen Song ab. ¦ Spotify ist verbunden! Spiel einen Song ab. ¦ Spotify is connected! Play a song.
+>Spotify-Verbindung fehlgeschlagen ¦ Die Verbindung mit Spotify hat nicht geklappt ¦ The connection to Spotify did not work
+>Spotify-Login abgelaufen · Modul aus/an ¦ Anmeldung abgelaufen: Modul aus- und wieder einschalten ¦ Login expired: turn the module off and on again
+>Spotify verbunden · nichts wird abgespielt ¦ Spotify ist verbunden, aber es läuft nichts ¦ Spotify is connected, but nothing is playing
+>Spotify API: HTTP ¦ Spotify meldet Fehler ¦ Spotify reports error
+>Spotify verbunden · kein Titel ¦ Spotify ist verbunden, aber ohne Titel ¦ Spotify is connected, but without a title
+>Unbekannter Titel ¦ = ¦ Unknown title
+>NOW PLAYING ¦ LÄUFT GERADE ¦ NOW PLAYING
+>PAUSED ¦ PAUSE ¦ PAUSED
+>Spotify-Verbindung pruefen ¦ Verbindung mit Spotify prüfen ¦ Check the connection to Spotify
+>NIGHTFALL  /  SPOTIFY ¦ = ¦ =
+>● LIVE ¦ ● LÄUFT ¦ ● LIVE
+>Ⅱ PAUSED ¦ Ⅱ PAUSE ¦ Ⅱ PAUSED
+>Setze deine Spotify Client ID in den Einstellungen ¦ Trag deine Spotify Client ID in den Einstellungen ein ¦ Enter your Spotify client ID in the settings
+>Liedtext wird geladen... ¦ Der Liedtext lädt ¦ Loading the lyrics
+>Keine synchronisierten Lyrics gefunden ¦ Kein Liedtext gefunden ¦ No lyrics found
+
+# --- Makros
+>Keine Schritte eingetragen. ¦ Du hast noch keine Schritte eingetragen ¦ You have not entered any steps yet
+>gestartet. ¦ läuft ¦ is running
+>Kauflimit dieser Aktivierung erreicht. ¦ So viel gekauft wie eingestellt, jetzt ist Schluss ¦ Bought as much as set, stopping now
+>Preis geprüft; Angebot wird verifiziert: ¦ Der Preis passt, das Angebot wird geprüft: ¦ The price fits, checking the offer:
+>Treffer: ¦ Gefunden: ¦ Found:
+>für ¦ = ¦ for
+>Inventar-Zuwachs erkannt ¦ Das Item ist angekommen ¦ The item has arrived
+>Unbekanntes Menü; Kauf abgebrochen. ¦ Dieses Menü ist unbekannt, Kauf abgebrochen ¦ This menu is unknown, purchase canceled
+>Kein bestätigter Kauf erkannt; Sniper pausiert. ¦ Der Kauf kam nicht an, deshalb Pause ¦ The purchase did not go through, so it pauses
+>Kauf bestätigt: ¦ Gekauft: ¦ Bought:
+>Kein eindeutiger Kaufen-Button gefunden. ¦ Der Knopf zum Kaufen ist nicht zu finden ¦ The buy button cannot be found
+>Bestätigungsdaten stimmen nicht exakt überein. ¦ Das Angebot hat sich geändert, deshalb nicht gekauft ¦ The offer has changed, so it was not bought
+>Kauf erkannt: ¦ Gekauft: ¦ Bought:
+>Spawner abgebaut; prüfe aufgenommene Drops. ¦ Spawner abgebaut, jetzt werden die Drops geprüft ¦ Spawner mined, now checking the drops
+>Abbau gestoppt: Ziel nicht mehr im Fadenkreuz. ¦ Abbauen gestoppt: Du schaust nicht mehr auf den Spawner ¦ Mining stopped: you are not looking at the spawner anymore
+>Abbau nach Zeitlimit gestoppt. ¦ Abbauen gestoppt: Es hat zu lange gedauert ¦ Mining stopped: it took too long
+>Aufgenommene konfigurierte Drops zum Verkauf gesendet. ¦ Aufgesammelte Drops werden verkauft ¦ Selling the collected drops
+>abgeschlossen. ¦ ist fertig ¦ is done
+>Ungültiger Schritt: ¦ Diesen Schritt gibt es nicht: ¦ This step does not exist:
+>wait muss zwischen 1 und 12000 Ticks liegen. ¦ Bei wait gehen 1 bis 12000 Ticks ¦ For wait, 1 to 12000 ticks are possible
+>Ungültiger wait-Wert. ¦ Hinter wait gehört eine Zahl ¦ A number belongs after wait
+>Schritt ausgeführt. ¦ Schritt erledigt ¦ Step done
+>Ungültige Chat-Aktion. ¦ Hinter chat gehört ein Text ¦ A text belongs after chat
+>Automatische Geldzahlungen (/pay) sind im Macro Creator deaktiviert. ¦ Geld senden mit /pay geht im Makro nicht ¦ Sending money with /pay is not possible in a macro
+>Sicherheitslimit: maximal 20 Chat-Aktionen pro Lauf. ¦ Höchstens 20 Nachrichten pro Durchlauf ¦ 20 messages per run at most
+>Sell-Schritt abgebrochen: Item fehlt. ¦ Verkaufen geht nicht, das Item fehlt ¦ Cannot sell, the item is missing
+>Order-Schritt abgebrochen: Item fehlt. ¦ Bestellen geht nicht, das Item fehlt ¦ Cannot order, the item is missing
+>has-Format: minecraft:diamond:2 ¦ So geht has: minecraft:diamond:2 ¦ How to use has: minecraft:diamond:2
+>Ungültige Anzahl bei has. ¦ Hinter has gehört am Ende eine Zahl ¦ A number belongs at the end of has
+>Makro gestoppt: benötigte Items fehlen. ¦ Makro gestoppt, es fehlen Items ¦ Macro stopped, items are missing
+>Unbekannte Aktion: ¦ Diese Aktion gibt es nicht: ¦ This action does not exist:
+
+# --- Seed Cracker, Gruende
+>Unplausibler Abstand bei ¦ Falscher Abstand bei ¦ Wrong distance for
+>an Chunk ¦ = ¦ at chunk
+>SeedCrackerX nicht bereit ¦ SeedCrackerX ist noch nicht bereit ¦ SeedCrackerX is not ready yet
+>Struktur-/Dekorationsdaten widersprechen dem Seed ¦ Die Strukturen passen nicht zum Seed ¦ The structures do not fit the seed
+>Biome-Daten widersprechen dem Seed ¦ Die Biome passen nicht zum Seed ¦ The biomes do not fit the seed
+>End-Säulendaten widersprechen dem Seed ¦ Die Säulen im End passen nicht zum Seed ¦ The End pillars do not fit the seed
+>Keine gespeicherten Hinweise zum Gegenprüfen ¦ Es gibt nichts zum Vergleichen ¦ There is nothing to compare with
+>Mehrere unabhängige Datenquellen stimmen überein ¦ Mehrere Hinweise passen zusammen ¦ Several hints fit together
+>Zwei unabhängige Datenquellen stimmen überein ¦ Zwei Hinweise passen zusammen ¦ Two hints fit together
+>Nur eine unabhängige Datenquelle verfügbar ¦ Es gibt nur einen Hinweis ¦ There is only one hint
+>Prüfung unvollständig: ¦ Nicht ganz geprüft: ¦ Not fully checked:

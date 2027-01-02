@@ -3,6 +3,7 @@ package dev.nightfall.modules;
 import dev.nightfall.module.Category;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.setting.NumberSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.NotificationCenter;
 import net.minecraft.class_310;
 import net.minecraft.class_412;
@@ -47,7 +48,7 @@ public final class AutoReconnect extends Module {
 
          if (this.attempts >= this.maxAttempts.getInt()) {
             this.pending = false;
-            NotificationCenter.push("Auto Reconnect", "Maximale Anzahl an Verbindungsversuchen erreicht.");
+            NotificationCenter.push("Auto Reconnect", Lang.t("Maximale Anzahl an Verbindungsversuchen erreicht."));
          } else {
             this.pending = true;
             this.ticksRemaining = this.delaySeconds.getInt() * 20;
@@ -87,11 +88,11 @@ public final class AutoReconnect extends Module {
             this.ticksRemaining--;
          } else if (this.attempts >= this.maxAttempts.getInt()) {
             this.pending = false;
-            NotificationCenter.push("Auto Reconnect", "Verbindung nach " + this.attempts + " Versuchen abgebrochen.");
+            NotificationCenter.push("Auto Reconnect", Lang.t("Verbindung nach ") + this.attempts + Lang.t(" Versuchen abgebrochen."));
          } else {
             this.attempts++;
             this.pending = false;
-            NotificationCenter.push("Auto Reconnect", "Verbindungsversuch " + this.attempts + "/" + this.maxAttempts.getInt());
+            NotificationCenter.push("Auto Reconnect", Lang.t("Verbindungsversuch ") + this.attempts + "/" + this.maxAttempts.getInt());
             this.connecting = true;
             class_412.method_36877(client.field_1755, client, class_639.method_2950(this.lastServer.field_3761), this.lastServer, false, null);
          }

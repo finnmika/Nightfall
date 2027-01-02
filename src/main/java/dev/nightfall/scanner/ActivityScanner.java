@@ -1,5 +1,6 @@
 package dev.nightfall.scanner;
 
+import dev.nightfall.util.Lang;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -143,25 +144,25 @@ public final class ActivityScanner {
       List<String> reasons = new ArrayList<>();
       double score = 0.0;
       int[] tunnels = this.tunnels();
-      if (tunnels[0] > 0) score += add(reasons, Math.min(9.0, 3.0 + tunnels[0] * 1.5 + tunnels[1] * 0.1), tunnels[0] + " gegrabene Gänge 1x2/1x3 (" + tunnels[1] + " Blöcke lang)");
+      if (tunnels[0] > 0) score += add(reasons, Math.min(9.0, 3.0 + tunnels[0] * 1.5 + tunnels[1] * 0.1), tunnels[0] + Lang.t(" gegrabene Gänge 1x2/1x3 (") + tunnels[1] + Lang.t(" Blöcke lang)"));
       int stairs = this.stairs();
-      if (stairs > 0) score += add(reasons, Math.min(9.0, 2.5 + stairs * 3.0), stairs + " gegrabene Treppen nach unten");
+      if (stairs > 0) score += add(reasons, Math.min(9.0, 2.5 + stairs * 3.0), stairs + Lang.t(" gegrabene Treppen nach unten"));
       int shafts = this.shafts();
-      if (shafts > 0) score += add(reasons, Math.min(8.0, 2.5 + shafts * 2.5), shafts + " senkrechte Schächte 1x1");
+      if (shafts > 0) score += add(reasons, Math.min(8.0, 2.5 + shafts * 2.5), shafts + Lang.t(" senkrechte Schächte 1x1"));
       // In Minen und Dungeons stehen solche Bloecke von Natur aus.
-      if (placed > 0 && shaftBlocks < 3 && dungeon == 0) score += add(reasons, Math.min(6.0, placed * 0.6), placed + " gesetzte Blöcke unter der Erde");
-      if (turned > 0) score += add(reasons, Math.min(6.0, turned * 1.5), turned + " gedrehter Tiefenschiefer");
-      if (budding >= 3 && clusters + buds <= budding / 6) score += add(reasons, 3.0, "Geode abgeerntet");
+      if (placed > 0 && shaftBlocks < 3 && dungeon == 0) score += add(reasons, Math.min(6.0, placed * 0.6), placed + Lang.t(" gesetzte Blöcke unter der Erde"));
+      if (turned > 0) score += add(reasons, Math.min(6.0, turned * 1.5), turned + Lang.t(" gedrehter Tiefenschiefer"));
+      if (budding >= 3 && clusters + buds <= budding / 6) score += add(reasons, 3.0, Lang.t("Geode abgeerntet"));
       // Frisch erzeugt ist nur etwa jede vierte Knospe ausgewachsen.
-      if (clusters >= 5 && clusters >= (clusters + buds) * 0.6) score += add(reasons, Math.min(6.0, 2.0 + clusters * 0.25), clusters + " von " + (clusters + buds) + " Amethyst-Clustern ausgewachsen, Chunk war lange geladen");
-      if (grown >= 2) score += add(reasons, Math.min(6.0, grown * 0.6), grown + " von " + kelp + " Seetang nachgewachsen");
-      if (nests > 0) score += add(reasons, Math.min(3.0, nests), nests + " volle Bienenstöcke");
+      if (clusters >= 5 && clusters >= (clusters + buds) * 0.6) score += add(reasons, Math.min(6.0, 2.0 + clusters * 0.25), clusters + Lang.t(" von ") + (clusters + buds) + Lang.t(" Amethyst-Clustern ausgewachsen, Chunk war lange geladen"));
+      if (grown >= 2) score += add(reasons, Math.min(6.0, grown * 0.6), grown + Lang.t(" von ") + kelp + Lang.t(" Seetang nachgewachsen"));
+      if (nests > 0) score += add(reasons, Math.min(3.0, nests), nests + Lang.t(" volle Bienenstöcke"));
       Left here = this.left.get(key(cx, cz));
       if (here != null) {
-         if (here.items > 0) score += add(reasons, Math.min(5.5, 2.5 + here.items * 0.5), here.items + " Items auf dem Boden");
-         if (here.stuff > 0) score += add(reasons, Math.min(6.0, here.stuff * 2.0), here.stuff + " Boote, Loren, Rahmen oder Rüstungsständer");
-         if (here.named > 0) score += add(reasons, Math.min(6.0, here.named * 2.5), here.named + " gezähmte oder benannte Tiere");
-         if (here.animals >= 12) score += add(reasons, 4.0, here.animals + " Tiere auf einem Haufen");
+         if (here.items > 0) score += add(reasons, Math.min(5.5, 2.5 + here.items * 0.5), here.items + Lang.t(" Items auf dem Boden"));
+         if (here.stuff > 0) score += add(reasons, Math.min(6.0, here.stuff * 2.0), here.stuff + Lang.t(" Boote, Loren, Rahmen oder Rüstungsständer"));
+         if (here.named > 0) score += add(reasons, Math.min(6.0, here.named * 2.5), here.named + Lang.t(" gezähmte oder benannte Tiere"));
+         if (here.animals >= 12) score += add(reasons, 4.0, here.animals + Lang.t(" Tiere auf einem Haufen"));
       }
       this.chunk = null;
       return new Activity(score, reasons);

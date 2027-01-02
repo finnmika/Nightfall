@@ -3,6 +3,7 @@ package dev.nightfall.modules;
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.ModuleManager;
 import dev.nightfall.util.CombatUtil;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_1657;
 import net.minecraft.class_332;
@@ -28,10 +29,10 @@ public final class AutoPvpSmpFighter extends HudModule {
       boolean shieldEnabled = ModuleManager.get(AutoShield.class).isEnabled();
 
       String targetLine = target == null
-         ? "Kein Gegner in Reichweite"
-         : target.method_5477().getString() + (axe ? " - AXT ERKANNT" : " - keine Axt");
-      String shieldLine = "AutoShield: " + (shieldEnabled ? "AN" : "AUS");
-      String warning = axe ? "ACHTUNG: Schild gegen Axt gefaehrdet" : "Axt-Warnung: keine";
+         ? Lang.t("Kein Gegner in Reichweite")
+         : target.method_5477().getString() + (axe ? Lang.t(" - AXT ERKANNT") : Lang.t(" - keine Axt"));
+      String shieldLine = Lang.t("AutoShield: ") + (shieldEnabled ? Lang.t("AN") : Lang.t("AUS"));
+      String warning = axe ? Lang.t("ACHTUNG: Schild gegen Axt gefaehrdet") : Lang.t("Axt-Warnung: keine");
 
       this.w = Math.max(150, Math.min(230, Math.max(
          mc.field_1772.method_1727(targetLine),

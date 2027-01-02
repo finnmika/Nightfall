@@ -8,6 +8,7 @@ import dev.nightfall.module.setting.ColorSetting;
 import dev.nightfall.module.setting.ModeSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import dev.nightfall.util.Theme;
 import java.util.ArrayList;
@@ -179,7 +180,7 @@ public final class LightEsp extends Module {
          low = Math.min(low, v.light);
          high = Math.max(high, v.light);
       }
-      return this.numbers.size() + " Lichtwerte von " + low + " bis " + high;
+      return this.numbers.size() + Lang.t(" Lichtwerte von ") + low + Lang.t(" bis ") + high;
    }
 
    private static String blockId(class_2248 block) {

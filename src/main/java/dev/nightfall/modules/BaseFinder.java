@@ -12,6 +12,7 @@ import dev.nightfall.scanner.ChunkResult;
 import dev.nightfall.scanner.FakeBaseDetector;
 import dev.nightfall.scanner.Waypoint;
 import dev.nightfall.scanner.WaypointManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Storage;
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -185,7 +186,7 @@ public class BaseFinder extends Module {
       this.activity.put(k, now);
       ChunkResult base = this.results.get(k);
       if (this.chat.get() && (base == null || base.status != ChunkResult.Status.SUS))
-         this.say("Spieler-Aktivität " + cx + "," + cz + " (Block " + now.blockX() + ", " + now.blockZ() + ") Score " + fmt(now.score) + " - " + String.join(", ", now.reasons));
+         this.say(Lang.t("Spieler-Aktivität ") + cx + "," + cz + Lang.t(" (Block ") + now.blockX() + ", " + now.blockZ() + Lang.t(") Score ") + fmt(now.score) + " - " + String.join(", ", now.reasons));
    }
 
    public List<ChunkResult> suspects() {
@@ -580,74 +581,74 @@ public class BaseFinder extends Module {
          res.lastScanTick = this.tick;
          res.reasons.clear();
          if (storage > 0) {
-            res.reasons.add(storage + " Barrel (" + fmt(storage * this.wStorage.get()) + ")");
+            res.reasons.add(storage + Lang.t(" Barrel (") + fmt(storage * this.wStorage.get()) + ")");
          }
 
          if (chest > 0) {
-            res.reasons.add(chest + " Chest (Storage-Beitrag " + fmt(chestScore) + ")");
+            res.reasons.add(chest + Lang.t(" Chest (Storage-Beitrag ") + fmt(chestScore) + ")");
          }
 
          if (shulker > 0) {
-            res.reasons.add(shulker + " Shulker (" + fmt(shulker * this.wStorage.get() * 1.5) + ")");
+            res.reasons.add(shulker + Lang.t(" Shulker (") + fmt(shulker * this.wStorage.get() * 1.5) + ")");
          }
 
          if (hopper > 0) {
-            res.reasons.add(hopper + " Hopper (" + fmt(hopper * this.wHopper.get()) + ")");
+            res.reasons.add(hopper + Lang.t(" Hopper (") + fmt(hopper * this.wHopper.get()) + ")");
          }
 
          if (furnace > 0) {
-            res.reasons.add(furnace + " Furnace (" + fmt(furnace * this.wFurnace.get()) + ")");
+            res.reasons.add(furnace + Lang.t(" Furnace (") + fmt(furnace * this.wFurnace.get()) + ")");
          }
 
          if (redstone > 0) {
-            res.reasons.add(redstone + " Dispenser/Comparator/Crafter (" + fmt(redstone * this.wRedstone.get()) + ")");
+            res.reasons.add(redstone + Lang.t(" Dispenser/Comparator/Crafter (") + fmt(redstone * this.wRedstone.get()) + ")");
          }
 
          if (spawner > 0) {
-            res.reasons.add(spawner + " Mob-Spawner (" + fmt(spawner * this.wSpawner.get()) + ")");
+            res.reasons.add(spawner + Lang.t(" Mob-Spawner (") + fmt(spawner * this.wSpawner.get()) + ")");
          }
 
          if (cluster > 0.0) {
-            res.reasons.add("Lagerzone (" + maxCell + " in 4x4x4, +" + fmt(cluster) + ")");
+            res.reasons.add(Lang.t("Lagerzone (") + maxCell + Lang.t(" in 4x4x4, +") + fmt(cluster) + ")");
          }
 
          if (amethystClusters > 0) {
             res.reasons
                .add(
-                  "Amethyst-Cluster/Buds ("
+                  Lang.t("Amethyst-Cluster/Buds (")
                      + amethystClusters
                      + ", +"
                      + fmt(amethystScore)
-                     + (geodeSignature ? ", natürliche Geoden-Signatur abgewertet" : "")
+                     + (geodeSignature ? Lang.t(", natürliche Geoden-Signatur abgewertet") : "")
                      + ")"
                );
          }
 
          if (buddingAmethyst > 0) {
-            res.reasons.add("Budding Amethyst (" + buddingAmethyst + ")");
+            res.reasons.add(Lang.t("Budding Amethyst (") + buddingAmethyst + ")");
          }
 
          if (geodeSignature) {
-            res.reasons.add("Geoden-Merkmale erkannt (Calcit/Smooth Basalt/Amethystblock)");
+            res.reasons.add(Lang.t("Geoden-Merkmale erkannt (Calcit/Smooth Basalt/Amethystblock)"));
          }
 
          if (sculkScore > 0.0) {
-            res.reasons.add("Sculk-Cluster (" + sculk + ", +" + fmt(sculkScore) + ")");
+            res.reasons.add(Lang.t("Sculk-Cluster (") + sculk + ", +" + fmt(sculkScore) + ")");
          }
 
          if (tunnelScore > 0.0) {
-            res.reasons.add("Tunnelspuren (" + tunnelRuns + " Abschnitte, " + tunnelBlocks + " Bloecke, +" + fmt(tunnelScore) + ")");
+            res.reasons.add(Lang.t("Tunnelspuren (") + tunnelRuns + Lang.t(" Abschnitte, ") + tunnelBlocks + Lang.t(" Bloecke, +") + fmt(tunnelScore) + ")");
          }
 
-         if (rotatedDeepslateScore > 0.0) res.reasons.add("Rotated Deepslate (" + rotatedDeepslate + ", +" + fmt(rotatedDeepslateScore) + ")");
-         if (lightScore > 0.0) res.reasons.add("Ungewoehnliche Lichtquellen (" + lightSources + ", +" + fmt(lightScore) + ")");
-         if (redstonePatternScore > 0.0) res.reasons.add("Redstone-Muster (" + redstoneBlocks + ", +" + fmt(redstonePatternScore) + ")");
-         if (farmScore > 0.0) res.reasons.add("Farm-Struktur (" + farmBlocks + ", +" + fmt(farmScore) + ")");
-         if (buildPatternScore > 0.0) res.reasons.add("Gebautes Blockmuster (" + craftedBuildBlocks + " Baubloecke, max. " + maxBuildCell + " pro 4x4x4-Zelle, +" + fmt(buildPatternScore) + ")");
-         if (mobClusterScore > 0.0) res.reasons.add("Mob-Cluster (" + maxMobCell + " in 4x4x4, +" + fmt(mobClusterScore) + ")");
+         if (rotatedDeepslateScore > 0.0) res.reasons.add(Lang.t("Rotated Deepslate (") + rotatedDeepslate + ", +" + fmt(rotatedDeepslateScore) + ")");
+         if (lightScore > 0.0) res.reasons.add(Lang.t("Ungewoehnliche Lichtquellen (") + lightSources + ", +" + fmt(lightScore) + ")");
+         if (redstonePatternScore > 0.0) res.reasons.add(Lang.t("Redstone-Muster (") + redstoneBlocks + ", +" + fmt(redstonePatternScore) + ")");
+         if (farmScore > 0.0) res.reasons.add(Lang.t("Farm-Struktur (") + farmBlocks + ", +" + fmt(farmScore) + ")");
+         if (buildPatternScore > 0.0) res.reasons.add(Lang.t("Gebautes Blockmuster (") + craftedBuildBlocks + Lang.t(" Baubloecke, max. ") + maxBuildCell + Lang.t(" pro 4x4x4-Zelle, +") + fmt(buildPatternScore) + ")");
+         if (mobClusterScore > 0.0) res.reasons.add(Lang.t("Mob-Cluster (") + maxMobCell + Lang.t(" in 4x4x4, +") + fmt(mobClusterScore) + ")");
 
          if (softHintBonus > 0.0) {
-            res.reasons.add("Umfeld-Hinweise (gedeckelter Zusatzbonus +" + fmt(softHintBonus) + ")");
+            res.reasons.add(Lang.t("Umfeld-Hinweise (gedeckelter Zusatzbonus +") + fmt(softHintBonus) + ")");
          }
 
          if (score >= this.threshold.get() && storageSignal && signalKinds >= this.minSignals.getInt()) {
@@ -661,7 +662,7 @@ public class BaseFinder extends Module {
          } else if (prev != ChunkResult.Status.SUS && prev != ChunkResult.Status.GONE) {
             res.status = ChunkResult.Status.CLEAN;
             if (score >= this.threshold.get() && (!storageSignal || signalKinds < this.minSignals.getInt())) {
-               res.reasons.add("Hinweise vorhanden, aber kein bestaetigtes Storage-/Technik-Muster");
+               res.reasons.add(Lang.t("Hinweise vorhanden, aber kein bestaetigtes Storage-/Technik-Muster"));
             }
          } else {
             if (prev == ChunkResult.Status.SUS) {
@@ -699,11 +700,11 @@ public class BaseFinder extends Module {
       if (this.chat.get() && mc.field_1724 != null) {
          mc.field_1724.method_7353(
             class_2561.method_43470(
-               "[Nightfall] SUS-False-Positive "
+               Lang.t("[Nightfall] SUS-False-Positive ")
                   + res.cx + "," + res.cz
                   + " | " + res.lastFalsePositiveAnalysis
-                  + " | Score " + fmt(score)
-                  + " | Ausloeser: " + String.join(", ", reasons)
+                  + Lang.t(" | Score ") + fmt(score)
+                  + Lang.t(" | Ausloeser: ") + String.join(", ", reasons)
             ),
             false
          );
@@ -724,18 +725,18 @@ public class BaseFinder extends Module {
       int spawner
    ) {
       if (!storageSignal) {
-         return "Zu wenig echtes Storage-Signal";
+         return Lang.t("Zu wenig echtes Storage-Signal");
       }
       if (signalKinds < minSignals) {
-         return "Zu wenige unabhaengige Signalarten";
+         return Lang.t("Zu wenige unabhaengige Signalarten");
       }
       if (score < this.threshold.get()) {
-         return "Gesamtscore unter dem SUS-Schwellenwert";
+         return Lang.t("Gesamtscore unter dem SUS-Schwellenwert");
       }
       if (containerCount > 0 && chest + shulker + hopper + furnace + redstone + spawner == 0) {
-         return "Nur ein schwaches Umfeldsignal";
+         return Lang.t("Nur ein schwaches Umfeldsignal");
       }
-      return "SUS-Kriterium war bei der Erstbewertung erfuellt, wurde beim Folgescan aber nicht bestaetigt";
+      return Lang.t("SUS-Kriterium war bei der Erstbewertung erfuellt, wurde beim Folgescan aber nicht bestaetigt");
    }
 
    private String buildFalsePositiveDetail(
@@ -819,7 +820,7 @@ public class BaseFinder extends Module {
          this.fakes.configure(this.fakeCopies.getInt(), this.fakeSimilarity.get() / 100.0);
          this.fakes.tick(w, pcx, pcz, this.range.getInt(), this.tick);
          int copies = this.fakes.takeNewlyFound();
-         if (copies > 0 && this.chat.get()) this.say("Fake-Basis erkannt: derselbe Bau steht " + copies + " mal, ausgeblendet");
+         if (copies > 0 && this.chat.get()) this.say(Lang.t("Fake-Basis erkannt: derselbe Bau steht ") + copies + Lang.t(" mal, ausgeblendet"));
          if (this.fakes.takeChanged()) this.dirty = true;
       }
       if (this.announce.isEmpty()) return;
@@ -827,7 +828,7 @@ public class BaseFinder extends Module {
          if (on && this.fakes.rounds() < entry.getValue()) return false;
          ChunkResult r = this.results.get(entry.getKey());
          if (r != null && r.status == ChunkResult.Status.SUS && !this.isFakeChunk(r.cx, r.cz)) {
-            this.say("SUS Chunk " + r.cx + "," + r.cz + " (Block " + r.blockX() + ", " + r.blockZ() + ") Score " + fmt(r.score) + " - " + String.join(", ", r.reasons));
+            this.say(Lang.t("SUS Chunk ") + r.cx + "," + r.cz + Lang.t(" (Block ") + r.blockX() + ", " + r.blockZ() + Lang.t(") Score ") + fmt(r.score) + " - " + String.join(", ", r.reasons));
          }
          return true;
       });

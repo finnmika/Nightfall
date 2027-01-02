@@ -31,6 +31,40 @@ public final class Draw {
       if (x1 > x0 && y1 > y0) unit(ctx, (float)x0, (float)y0, (float)x1, (float)y1, argb);
    }
 
+   /** Ganzer Text in hoechstens room Pixeln: Ist er zu lang, wird die Schrift etwas kleiner. Gekuerzt wird nie. */
+   public static void fit(class_332 ctx, class_327 tr, String s, int x, int y, int room, int argb, boolean shadow) {
+      if (s == null || s.isEmpty() || room <= 2) return;
+      int width = tr.method_1727(s);
+      if (width <= room) {
+         ctx.method_51433(tr, s, x, y, argb, shadow);
+         return;
+      }
+      float scale = (float)room / width;
+      Matrix3x2fStack m = ctx.method_51448();
+      m.pushMatrix();
+      m.translate(x, y + 4.5F * (1.0F - scale));
+      m.scale(scale, scale);
+      ctx.method_51433(tr, s, 0, 0, argb, shadow);
+      m.popMatrix();
+   }
+
+   /** Bricht Text an Leerzeichen um. */
+   public static java.util.List<String> wrap(class_327 tr, String text, int room) {
+      java.util.List<String> lines = new java.util.ArrayList<>();
+      String line = "";
+      for (String word : text.split(" ")) {
+         String next = line.isEmpty() ? word : line + " " + word;
+         if (!line.isEmpty() && tr.method_1727(next) > room) {
+            lines.add(line);
+            line = word;
+         } else {
+            line = next;
+         }
+      }
+      if (!line.isEmpty()) lines.add(line);
+      return lines;
+   }
+
    /** Text auf echte Bildschirmpixel gelegt: scharf und trotzdem ohne sichtbares Springen. */
    public static void text(class_332 ctx, class_327 tr, String s, double x, double y, int argb) {
       double pixel = Math.max(1, net.minecraft.class_310.method_1551().method_22683().method_4495());

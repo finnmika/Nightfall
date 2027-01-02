@@ -5,6 +5,8 @@ import dev.nightfall.module.setting.BoolSetting;
 import dev.nightfall.module.setting.NumberSetting;
 import dev.nightfall.module.setting.StringSetting;
 import dev.nightfall.util.CombatUtil;
+import dev.nightfall.util.Draw;
+import dev.nightfall.util.Lang;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.class_1304;
@@ -65,7 +67,7 @@ public final class InvSee extends HudModule {
          class_1657 target = CombatUtil.nearestPlayer(this.targetRange.get());
          boolean menuOpen = this.showMenuData.get() && mc.field_1755 instanceof class_465;
          String menuTitle = "";
-         String menuStatus = !this.showMenuData.get() ? "Menue-Anzeige deaktiviert" : "Kein Server-Menue geoeffnet";
+         String menuStatus = !this.showMenuData.get() ? Lang.t("Menue-Anzeige deaktiviert") : Lang.t("Kein Server-Menue geoeffnet");
          List<class_1799> menuStacks = List.of();
          boolean menuMatches = false;
          if (menuOpen) {
@@ -81,7 +83,7 @@ public final class InvSee extends HudModule {
                }
                menuStatus = menuTitle;
             } else {
-               menuStatus = "Titel-Filter passt nicht";
+               menuStatus = Lang.t("Titel-Filter passt nicht");
             }
          }
 
@@ -112,11 +114,8 @@ public final class InvSee extends HudModule {
          if (target != null) {
             ctx.method_25294(0, 0, this.w, 77, -451931621);
             ctx.method_25294(0, 0, this.w, 2, -10099035);
-            String title = "INVSEE · " + target.method_5477().getString();
-            while (mc.field_1772.method_1727(title) > this.w - 14 && title.length() > 12) {
-               title = title.substring(0, title.length() - 2) + "…";
-            }
-            ctx.method_51433(mc.field_1772, title, 7, 7, -10099035, true);
+            String title = Lang.t("INVSEE · ") + target.method_5477().getString();
+            Draw.fit(ctx, mc.field_1772, title, 7, 7, this.w - 14, -10099035, true);
             int visibleCrystals = 0;
             for (class_1304 slot : SLOTS) {
                class_1799 equipped = target.method_6118(slot);
@@ -124,9 +123,9 @@ public final class InvSee extends HudModule {
                   visibleCrystals += equipped.method_7947();
                }
             }
-            String targetStatus = String.format(Locale.ROOT, "Nächster Spieler · %.1f Blöcke", target.method_5739(mc.field_1724));
-            ctx.method_51433(mc.field_1772, targetStatus, 7, 20, -4669227, false);
-            String crystalStatus = "CR sichtbar: " + visibleCrystals;
+            String targetStatus = String.format(Locale.ROOT, Lang.t("Nächster Spieler · %.1f Blöcke"), target.method_5739(mc.field_1724));
+            Draw.fit(ctx, mc.field_1772, targetStatus, 7, 20, this.w - 14, -4669227, false);
+            String crystalStatus = Lang.t("CR sichtbar: ") + visibleCrystals;
             ctx.method_51433(mc.field_1772, crystalStatus, 7, 31, -1518198, false);
 
             for (int i = 0; i < SLOTS.length; i++) {
@@ -157,17 +156,12 @@ public final class InvSee extends HudModule {
          if (hasMenuContent) {
             int top = target != null ? 77 : 4;
             ctx.method_25294(5, top, this.w - 5, top + 18, 1429092680);
-            String header = "SERVER-MENUE · " + menuTitle;
-
-            while (mc.field_1772.method_1727(header) > this.w - 16 && header.length() > 10) {
-               header = header.substring(0, header.length() - 2) + "…";
-            }
-
-            ctx.method_51433(mc.field_1772, header, 8, top + 5, -10099035, false);
+            String header = Lang.t("SERVER-MENUE · ") + menuTitle;
+            Draw.fit(ctx, mc.field_1772, header, 8, top + 5, this.w - 16, -10099035, false);
             {
-               String summary = "CR " + this.crystalCount + "  Elytra " + this.elytraCount + "  Mace " + this.maceCount + "  Totem " + this.totemCount;
-               ctx.method_51433(mc.field_1772, summary, 8, top + 19, -1518198, false);
-               ctx.method_51433(mc.field_1772, "Aktualisierung alle 5 s", 8, top + 31, -6444866, false);
+               String summary = Lang.t("CR ") + this.crystalCount + Lang.t("  Elytra ") + this.elytraCount + Lang.t("  Mace ") + this.maceCount + Lang.t("  Totem ") + this.totemCount;
+               Draw.fit(ctx, mc.field_1772, summary, 8, top + 19, this.w - 16, -1518198, false);
+               ctx.method_51433(mc.field_1772, Lang.t("Aktualisierung alle 5 s"), 8, top + 31, -6444866, false);
             }
 
             {
@@ -179,25 +173,21 @@ public final class InvSee extends HudModule {
                      int y = top + 46 + row * 12;
                      String line = ix + ": " + stack.method_7964().getString() + " x" + stack.method_7947();
 
-                     while (mc.field_1772.method_1727(line) > this.w - 16 && line.length() > 8) {
-                        line = line.substring(0, line.length() - 2) + "…";
-                     }
-
                      if ((row & 1) == 0) {
                         ctx.method_25294(7, y - 2, this.w - 7, y + 10, 807018286);
                      }
 
-                     ctx.method_51433(mc.field_1772, line, 9, y, -986377, false);
+                     Draw.fit(ctx, mc.field_1772, line, 9, y, this.w - 18, -986377, false);
                      row++;
                   }
                }
 
                if (menuStacks.isEmpty()) {
-                  ctx.method_51433(mc.field_1772, "Menue geoeffnet · keine Slots", 8, top + 46, -5196347, false);
+                  ctx.method_51433(mc.field_1772, Lang.t("Menue geoeffnet · keine Slots"), 8, top + 46, -5196347, false);
                } else if (row == 0) {
-                  ctx.method_51433(mc.field_1772, "Keine belegten Slots", 8, top + 46, -5196347, false);
+                  ctx.method_51433(mc.field_1772, Lang.t("Keine belegten Slots"), 8, top + 46, -5196347, false);
                } else if (menuStacks.stream().filter(stackx -> !stackx.method_7960()).count() > row) {
-                  ctx.method_51433(mc.field_1772, "… weitere Slots vorhanden", 8, top + 46 + row * 12, -5196347, false);
+                  ctx.method_51433(mc.field_1772, Lang.t("… weitere Slots vorhanden"), 8, top + 46 + row * 12, -5196347, false);
                }
             }
          }

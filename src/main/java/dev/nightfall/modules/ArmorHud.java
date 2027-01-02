@@ -2,6 +2,7 @@ package dev.nightfall.modules;
 
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.setting.BoolSetting;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import net.minecraft.class_1304;
 import net.minecraft.class_1799;
@@ -51,11 +52,11 @@ public final class ArmorHud extends HudModule {
                      ctx.method_51433(mc.field_1772, pct, x + (35 - mc.field_1772.method_1727(pct)) / 2, 28, color, false);
                   }
                } else {
-                  ctx.method_51433(mc.field_1772, "OK", x + 12, 28, Theme.TEXT_DIM, false);
+                  ctx.method_51433(mc.field_1772, Lang.t("OK"), x + 12, 28, Theme.TEXT_DIM, false);
                }
             } else {
                ctx.method_51433(mc.field_1772, "-", x + 14, 12, Theme.TEXT_DIM, false);
-               ctx.method_51433(mc.field_1772, "Leer", x + 6, 28, Theme.TEXT_DIM, false);
+               ctx.method_51433(mc.field_1772, Lang.t("Leer"), x + 6, 28, Theme.TEXT_DIM, false);
             }
          }
       }

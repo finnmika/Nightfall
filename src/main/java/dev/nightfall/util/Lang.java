@@ -120,6 +120,13 @@ public final class Lang {
       return own != null ? own : SETTINGS.get(key);
    }
 
+   /** Gibt es zu diesem Namen einen Text? */
+   public static boolean known(Module module, String key) {
+      if (find(module, key) != null) return true;
+      for (int dash = key.indexOf('-'); dash > 0; dash = key.indexOf('-', dash + 1)) if (SETTINGS.containsKey(key.substring(dash))) return true;
+      return false;
+   }
+
    public static String label(Module module, Setting<?> setting) {
       String key = setting.getName();
       Entry entry = find(module, key);

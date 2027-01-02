@@ -5,6 +5,7 @@ import dev.nightfall.module.Category;
 import dev.nightfall.module.HudModule;
 import dev.nightfall.module.Module;
 import dev.nightfall.module.ModuleManager;
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Theme;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,7 +80,7 @@ public final class ModuleList extends HudModule {
 
       ctx.method_25294(0, 0, this.w, HEADER_HEIGHT, Theme.HUD_PANEL);
       ctx.method_25294(this.w - 2, 0, this.w, HEADER_HEIGHT, Theme.ACCENT);
-      ctx.method_51433(mc.field_1772, "ACTIVE", 5, 4, Theme.TEXT_DIM, true);
+      ctx.method_51433(mc.field_1772, Lang.t("ACTIVE"), 5, 4, Theme.TEXT_DIM, true);
       String count = Integer.toString((int)ModuleManager.all().stream().filter(m -> m.isEnabled() && m.getCategory() != Category.HUD).count());
       int countWidth = mc.field_1772.method_1727(count);
       ctx.method_51433(mc.field_1772, count, this.w - countWidth - 6, 4, Theme.TEXT, true);

@@ -1,5 +1,6 @@
 package dev.nightfall.modules;
 
+import dev.nightfall.util.Lang;
 import dev.nightfall.util.Projection;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -263,8 +264,8 @@ public abstract class BlockEntityEsp extends EspBase {
       double distance = Math.sqrt(pos.method_40081(Projection.eyeX(), Projection.eyeY(), Projection.eyeZ()));
       java.util.List<String> lines = new java.util.ArrayList<>();
       java.util.List<class_1799> itemIcons = new java.util.ArrayList<>();
-      lines.add("Storage-Übersicht");
-      lines.add(count + " verbundene Blöcke");
+      lines.add(Lang.t("Storage-Übersicht"));
+      lines.add(count + Lang.t(" verbundene Blöcke"));
 
       String details = index < this.groupDetails.size() ? this.groupDetails.get(index) : "";
       java.util.Map<String, class_1799> blockIcons = index < this.groupBlockIcons.size()
@@ -289,18 +290,18 @@ public abstract class BlockEntityEsp extends EspBase {
          }
       }
 
-      lines.add("Inhalt:");
+      lines.add(Lang.t("Inhalt:"));
       int inventoryStartLine = lines.size();
       if (contents.isEmpty()) {
-         lines.add("Keine Items / Inventar nicht lesbar");
+         lines.add(Lang.t("Keine Items / Inventar nicht lesbar"));
       } else {
          for (java.util.Map.Entry<String, Integer> entry : contents.entrySet()) {
             lines.add(entry.getKey() + " x" + entry.getValue());
             itemIcons.add(iconStacks.get(entry.getKey()));
          }
       }
-      lines.add("Position: " + pos.method_10263() + " " + pos.method_10264() + " " + pos.method_10260());
-      lines.add("Entfernung: " + String.format(java.util.Locale.ROOT, "%.1f", distance) + " m");
+      lines.add(Lang.t("Position: ") + pos.method_10263() + " " + pos.method_10264() + " " + pos.method_10260());
+      lines.add(Lang.t("Entfernung: ") + String.format(java.util.Locale.ROOT, "%.1f", distance) + " m");
 
       int width = 0;
       for (String line : lines) width = Math.max(width, mc.field_1772.method_1727(line));

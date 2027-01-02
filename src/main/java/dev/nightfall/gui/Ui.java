@@ -9,6 +9,9 @@ import net.minecraft.class_332;
 
 /** Zeichenhelfer fuer alle Fenster des Clients: Schrift, runde Flaechen, Schalter und Leisten. */
 public final class Ui {
+   /** Nur fuer den Spieltest: erfaehrt von jedem Text und wie stark er verkleinert werden musste. */
+   public static java.util.function.BiConsumer<String, Float> probe;
+
    private Ui() {
    }
 
@@ -89,6 +92,7 @@ public final class Ui {
    static void line(class_332 ctx, String value, int x, int centerY, int room, float scale, int color, int align) {
       if (room <= 2 || value.isEmpty()) return;
       float used = fitted(value, room, scale);
+      if (probe != null) probe.accept(value, used / scale);
       int width = width(value, used);
       float at = align == 0 ? x : align == 1 ? x + (room - width) / 2.0F : x + room - width;
       label(ctx, value, at, centerY - 4.0F * used, used, color);

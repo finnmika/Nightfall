@@ -579,7 +579,7 @@ public final class SpielTest implements FabricClientGameTest {
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
          context.waitTicks(20);
          // Direkt tippen: muss ohne Klick in der Suche landen.
-         for (int key : new int[]{84, 65, 80}) context.getInput().pressKey(key);
+         context.getInput().typeChars("tap");
          context.waitTicks(3);
          shot("menue-suche");
          context.runOnClient(mc -> mc.method_1507(new NightfallGuiScreen()));
@@ -1075,7 +1075,7 @@ public final class SpielTest implements FabricClientGameTest {
       this.game.runOnClient(mc -> {
          int w = mc.field_1755.field_22789, h = mc.field_1755.field_22790;
          dev.nightfall.modules.GUITheme g = ModuleManager.get(dev.nightfall.modules.GUITheme.class);
-         float s = Math.min(w / 560.0F, h / 315.0F) * (g.menuTheme() == null ? 1.0F : g.menuScale());
+         float s = Math.min(w / 560.0F, h / 315.0F) * g.menuScale();
          mc.field_1755.method_25402(new net.minecraft.class_11909((w - 560 * s) / 2 + x * s, (h - 315 * s) / 2 + y * s, new net.minecraft.class_11910(0, 0)), false);
       });
       this.game.waitTicks(3);
@@ -1183,10 +1183,14 @@ public final class SpielTest implements FabricClientGameTest {
 
    /** Bild als Text ins Protokoll, denn Dateien kommen hier nicht an. */
    static void picture(ClientGameTestContext game, String name) {
+      picture(game, name, 640);
+   }
+
+   static void picture(ClientGameTestContext game, String name, int width) {
       try {
          Path file = game.takeScreenshot(name);
          BufferedImage big = ImageIO.read(file.toFile());
-         BufferedImage small = new BufferedImage(640, 640 * big.getHeight() / big.getWidth(), BufferedImage.TYPE_INT_RGB);
+         BufferedImage small = new BufferedImage(width, width * big.getHeight() / big.getWidth(), BufferedImage.TYPE_INT_RGB);
          Graphics2D g = small.createGraphics();
          g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
          g.drawImage(big, 0, 0, small.getWidth(), small.getHeight(), null);
