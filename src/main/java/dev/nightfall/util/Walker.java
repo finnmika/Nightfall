@@ -25,6 +25,11 @@ public final class Walker {
 
    /** low: lieber um einen Block herum als darauf. Oben stuende man frei in jeder Explosion. */
    public void go(double x, double y, double z, boolean sprint, boolean low) {
+      this.go(x, y, z, sprint, low, false);
+   }
+
+   /** hop: beim Rennen springen, so kommt man schneller voran. */
+   public void go(double x, double y, double z, boolean sprint, boolean low, boolean hop) {
       class_746 me = MC.field_1724;
       this.ticks++;
       double gx = x, gz = z;
@@ -58,7 +63,7 @@ public final class Walker {
       this.keys.set(o.field_1913, left > 0.38);
       this.keys.set(o.field_1849, left < -0.38);
       this.keys.set(o.field_1867, sprint);
-      this.keys.set(o.field_1903, me.method_5799() || me.method_24828() && (up || me.field_5976));
+      this.keys.set(o.field_1903, me.method_5799() || me.method_24828() && (up || me.field_5976 || hop && me.method_5624() && ahead > 0.9));
    }
 
    private double away(class_746 me, class_2338 node) {

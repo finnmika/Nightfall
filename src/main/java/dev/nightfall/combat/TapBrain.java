@@ -137,6 +137,9 @@ public final class TapBrain {
 
       void walk(double x, double z, boolean sprint);
 
+      /** Beim Hinlaufen springen, das ist schneller. */
+      void hop();
+
       void stay();
    }
 
@@ -186,13 +189,11 @@ public final class TapBrain {
    private static final double CLOSE = 1.9;
    /** Was ein Tick Warten kostet. Ein Pop ist 10 wert. */
    private static final double TICK = 0.28;
-   public static double RESTLESS = 0.6;
+   public static double RESTLESS = 0.8;
    /** Fuer einen Plan, der weniger wert ist, kommt das aufgeladene Schwert nicht aus der Hand. */
    public static double LEAST = 0.0;
    /** Im Nahkampf zaehlt jeder Tick vor dem Schlag: Wer wartet, wird selbst getroffen. */
    public static double HURRY = 1.0;
-   public static double TRADE = 5.0;
-   public static int DUEL = 30;
    public static boolean FIRST = true;
    /** Steht der Platz noch ausser Reichweite, kommt im Nahkampf oft ein Schlag dazwischen. */
    public static double REACHING = 0.0;
@@ -203,6 +204,7 @@ public final class TapBrain {
    private int time;
    private int pops;
    private int idle;
+   private int weak;
    /** Worauf ich gerade schaue und seit wie vielen Ticks. */
    private Object aim;
    private int aimTicks;
@@ -515,14 +517,6 @@ public final class TapBrain {
       }).orElse(null);
    }
 
-   /**
-    * Er schlaegt selbst dauernd zu. Dann bringt es nichts, gleichzeitig zu schlagen: Wir fliegen beide weg. Besser kurz nach
-    * seinem Treffer kontern, denn dann ist er fuer zwoelf Ticks nicht dran.
-    */
-   private boolean duel() {
-      return this.v.sinceHurt < DUEL;
-   }
-
    /** In so vielen der naechsten Ticks koennte er mich treffen. Nach einem Schlag braucht auch er zwoelf Ticks. */
    private int exposed(int ticks) {
       return Math.max(0, Math.min(ticks, ticks - (12 - this.v.sinceHurt)));
@@ -551,8 +545,8 @@ public final class TapBrain {
          double before;
          if (o.hit >= 0 && k > o.hit) before = k - o.hit < 10 ? hitDamage : 0.0;
          else before = this.v.immune - this.v.ping - k > 10 || this.sinceDamage + k < 10 ? this.counted : 0.0;
-         // Mehr als bei freier Sicht geht nicht. Lohnt es sich damit nicht, spart das die vielen Sichtlinien.
-         double most = armor.left(Armor.raw(far, 1.0), before), limit = value(most, need, k);
+         // Lohnt es sich selbst im besten Fall nicht, spart das die vielen Sichtlinien.
+         double most = armor.left(Armor.raw(far, Field.ceiling(b.y, b.tall, cy)), before), limit = value(most, need, k);
          if (most < 1.5 || found && limit <= o.score || limit < this.bestSoFar - 5.0) continue;
          double damage = armor.damage(this.v.field, b, cx, cy, cz, before);
          double score = value(damage, need, k);
@@ -577,9 +571,11 @@ public final class TapBrain {
          o.self = own;
          o.score = score;
          o.pop = damage / need >= 1.03;
-
       }
       if (!found) return;
+      // Kann das hier den besten Ablauf noch schlagen? Was danach kommt, ist teuer zu rechnen.
+      boolean keeps = this.current != null && o.cell.equals(this.current.cell);
+      if (o.score - o.risk + (this.rules.side > 0 ? 1.5 : 0.0) + (keeps ? STICKY + 0.5 : 0.0) + 3.0 * TICK * 0.8 < this.bestSoFar) return;
       if (this.pops + (o.pop ? 1 : 0) < this.rules.pops) {
          // Nach dem Knall soll er in meiner Naehe bleiben, sonst ist es der letzte Kristall.
          boolean fresh = o.hit >= 0 && o.ignite > o.hit ? o.ignite - o.hit >= 10 : this.v.immune - this.v.ping - o.ignite <= 10;
@@ -591,7 +587,7 @@ public final class TapBrain {
       if (o.isNew && (this.current == null || !o.cell.equals(this.current.cell))) o.score -= 0.4 + 0.15 * Math.min(10, this.wasted);
       o.score += this.taste(o.cell, body[Math.min(o.ignite, 6)]);
       // Nicht dauernd umentscheiden.
-      if (this.current != null && o.cell.equals(this.current.cell)) o.score += STICKY + (o.hit >= 0 == this.current.hit >= 0 ? 0.5 : 0.0);
+      if (keeps) o.score += STICKY + (o.hit >= 0 == this.current.hit >= 0 ? 0.5 : 0.0);
       this.bestSoFar = Math.max(this.bestSoFar, o.score);
       this.options.add(o);
    }
@@ -806,7 +802,7 @@ public final class TapBrain {
       o.risk = tight ? 1.5 : 0.0;
       // Wer herumlaeuft, steht beim Schlag laengst woanders als das Obsidian. Nach einem Schlag fliegt er dagegen berechenbar.
       if (this.v.moving && (act == Act.BUILD || act == Act.PUT)) o.risk += RESTLESS * hit;
-      else if (this.v.hectic) o.risk += this.duel() ? this.v.sinceHurt + hit >= 11 ? TRADE : 0.0 : HURRY * this.exposed(hit);
+      else if (this.v.hectic) o.risk += HURRY * this.exposed(hit);
       this.judge(o, body, earliest, cx, cy, cz, blow(ground ? this.v.weaponDamage : this.v.axeDamage, charge));
    }
 
@@ -922,7 +918,7 @@ public final class TapBrain {
       this.collect();
       Option best = null;
       // Im Nahkampf gewinnt, wer zuerst trifft: Er ist gleich wieder dran, mein Schlag ist voll und er steht in Reichweite.
-      if (FIRST && this.v.hectic && !this.duel() && this.exposed(2) > 0 && this.soon(Act.HIT, "enemy") == 0 && this.v.held == Item.WEAPON && this.sprintHit(0) == 0) {
+      if (FIRST && this.v.hectic && this.exposed(2) > 0 && this.soon(Act.HIT, "enemy") == 0 && this.v.held == Item.WEAPON && this.sprintHit(0) == 0) {
          for (Option o : this.options) if (o.first == Act.HIT && o.sprint && o.hit == 0 && (best == null || o.score > best.score)) best = o;
          Option now = null;
          for (Option o : this.options) if (o.first == Act.IGNITE && o.ignite == 0 && o.score > 0.0 && (now == null || o.score > now.score)) now = o;
@@ -964,7 +960,7 @@ public final class TapBrain {
       this.sinceShield++;
       if (this.pops >= this.rules.pops) return this.end("geschafft");
       if (this.time > this.rules.longest) return this.end("zu lange");
-      if (this.awaited != null && ++this.awaitedTicks > 8 + view.ping * 2) this.awaited = null;
+      if (this.awaited != null && ++this.awaitedTicks > 5 + view.ping + view.ping / 2) this.awaited = null;
       if (this.awaited != null) {
          for (Crystal c : view.crystals) {
             if (this.gone.contains(c.id) || Math.abs(c.x - this.awaited.cx()) + Math.abs(c.z - this.awaited.cz()) + Math.abs(c.y - this.awaited.cy()) > 0.6) continue;
@@ -980,10 +976,13 @@ public final class TapBrain {
       if (best == null) {
          this.idle++;
          this.current = null;
+         // Jeder Kristall kostet mich etwa zwei Leben. Reicht es dafuer nicht mehr, bekommt der Spieler die Kontrolle zurueck.
+         this.weak = view.myHealth - 2.5 < this.rules.keep ? this.weak + 1 : 0;
+         if (this.weak > 25) return this.end("zu wenig Leben");
          this.wander();
          return true;
       }
-      this.idle = 0;
+      this.idle = this.weak = 0;
       this.current = best;
       this.move(best);
       switch (best.first) {
@@ -1083,22 +1082,31 @@ public final class TapBrain {
 
    /** Im Nahkampf: mit vollem Schlag ran, sonst ausser Reichweite bleiben, bis er geladen ist. */
    private void dance(Body b) {
+      if (this.chase(b)) return;
       if (!DANCE || !this.v.hectic || this.v.held != Item.WEAPON) {
          this.goNear(b.x, b.z, 2.5);
          return;
       }
       int load = this.loaded();
-      if (this.duel() && this.exposed(2) > 0) {
-         // Voll geladen lasse ich ihn zuerst schlagen und kontere. Sonst halte ich Abstand.
-         if (load <= 7) this.goNear(b.x, b.z, 2.7);
-         else this.back(b);
-      } else if (load <= 3) {
+      if (load <= 3) {
          double far = Math.hypot(b.x - this.v.me.x, b.z - this.v.me.z);
          if (far > 1.0) this.h.walk(b.x, b.z, true);
          else this.h.stay();
-      } else if (this.exposed(load) > 2) this.back(b);
+      } else if (this.v.sinceHurt < 80 && this.exposed(load) > 2) this.back(b);
       else this.goNear(b.x, b.z, 2.5);
    }
+
+   /** Er ist weit weg oder laeuft weg: hinterher, so schnell es geht. */
+   private boolean chase(Body b) {
+      double dx = this.free[0].x - this.v.me.x, dz = this.free[0].z - this.v.me.z, far = Math.max(0.01, Math.hypot(dx, dz));
+      double away = ((this.free[4].x - this.free[0].x) * dx + (this.free[4].z - this.free[0].z) * dz) / far / 4.0;
+      if (far < 4.6 && (away < 0.05 || far < 2.0)) return false;
+      this.h.walk(b.x, b.z, true);
+      if (far > 4.6 && HOP) this.h.hop();
+      return true;
+   }
+
+   public static boolean HOP = true;
 
    private void back(Body b) {
       double dx = this.v.me.x - b.x, dz = this.v.me.z - b.z, far = Math.max(0.01, Math.hypot(dx, dz));

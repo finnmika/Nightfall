@@ -91,11 +91,15 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    /** Wohin ich in diesem Tick laufen soll. */
    private class_243 way;
    private boolean sprintWay;
+   private boolean hop;
    private boolean stand;
    /** Was im vorigen Tick angeschaut wurde. */
    private Cell lookedCell;
    private class_3965 lookedHit;
    private int lastHurt = -100;
+   /** Sein letzter Treffer an mir und mein letzter Kristall. */
+   private int lastHit = -1;
+   private int lastIgnite = -100;
    /** Aufladung des Schlags, so wie der Server sie zaehlt. */
    private net.minecraft.class_1792 lastItem;
    private int lastTicks;
@@ -237,6 +241,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.weaponSlot = this.weaponSlot();
       this.ticks = 0;
       this.started = -1;
+      this.lastHurt = -100;
+      this.lastHit = -1;
+      this.lastIgnite = -100;
       this.normalHit = false;
       this.liftFails = 0;
       this.liftCheck = -1;
@@ -373,6 +380,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.sample(view, this.brain.time() + 1);
       this.watchLift();
       this.way = null;
+      this.hop = false;
       this.stand = false;
       this.digging = false;
       boolean running = this.brain.tick(view, this);
@@ -381,11 +389,12 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       this.lastPlan = plan;
       if (this.started < 0 && (this.brain.hits() > 0 || this.brain.ignitions() > 0)) this.started = this.ticks;
       if (!running) {
-         this.stop(this.brain.pops() + Lang.t(" Totems geknackt"));
+         boolean weak = this.brain.note().equals("zu wenig Leben");
+         this.stop(weak ? Lang.t("Abgebrochen: Du hast zu wenig Leben für noch einen Kristall", "Stopped: you have too little health for another crystal") : this.brain.pops() + Lang.t(" Totems geknackt"));
          return;
       }
       if (this.walk.get()) {
-         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay && !this.resprint, true);
+         if (this.way != null) this.walker.go(this.way.field_1352, this.target.method_23318(), this.way.field_1350, this.sprintWay && !this.resprint, true, this.hop);
          else this.walker.hold();
       }
       if (this.started >= 0 && this.brain.idle() > this.patience.get() * 20.0 || this.ticks - Math.max(0, this.started) > 600) {
@@ -436,7 +445,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    private void approach(class_746 me) {
       this.hold(Item.WEAPON);
       Aim.look(Aim.center(this.target));
-      if (this.walk.get()) this.walker.go(this.target.method_23317(), this.target.method_23318(), this.target.method_23321(), true);
+      if (this.walk.get()) this.walker.go(this.target.method_23317(), this.target.method_23318(), this.target.method_23321(), true, false, true);
       if (this.brain.time() > 0) {
          // Was bis hierher gemerkt war, stimmt nicht mehr, wenn er wieder nah ist.
          TapBrain old = this.brain;
@@ -534,6 +543,9 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
       v.shield = this.target.method_6039() && facing(this.target, me);
       // Werde ich getroffen oder rennt er, zaehlt jeder Tick.
       if (me.field_6235 > 8) this.lastHurt = this.ticks;
+      // Nach dem eigenen Kristall werde ich auch rot, das war aber nicht er.
+      if (me.field_6235 == 10 && this.ticks - this.lastIgnite > v.ping + 3) this.lastHit = this.ticks;
+      v.sinceHurt = this.lastHit < 0 ? 999 : this.ticks - this.lastHit + v.ping + 1;
       double speed = Math.hypot(this.target.method_23317() - this.target.field_6014, this.target.method_23321() - this.target.field_5969);
       this.calm = speed > 0.09 && this.target.method_24828() ? 0 : this.calm + 1;
       v.moving = this.calm < 20;
@@ -725,6 +737,7 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    public boolean ignite(Crystal crystal) {
       class_1297 entity = mc.field_1687.method_8469(crystal.id());
       if (entity == null || entity.method_31481()) return false;
+      this.lastIgnite = this.ticks;
       Aim.attack(entity);
       return true;
    }
@@ -768,6 +781,11 @@ abstract class TapCombo extends Module implements TapBrain.Hands {
    @Override
    public void stay() {
       this.way = null;
+   }
+
+   @Override
+   public void hop() {
+      this.hop = true;
    }
 
    // ------------------------------------------------------------------ Anzeige

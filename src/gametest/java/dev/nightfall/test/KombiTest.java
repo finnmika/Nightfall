@@ -23,7 +23,7 @@ public final class KombiTest implements FabricClientGameTest {
 
    private ClientGameTestContext game;
    /** So viele Ticks pro Kampf genau mitschreiben. */
-   private static final int SPUR = 90;
+   private static final int SPUR = 130;
    private static final int RUNDEN = 1;
    private final java.util.Set<String> faelle = java.util.Set.of();
 
@@ -51,6 +51,10 @@ public final class KombiTest implements FabricClientGameTest {
             new Fall("steht", "stone", "dia p4", "steht", 1, 2, "schlag"),
             new Fall("seitlich", "stone", "netherit p4", "seitlich", 1, 1, "schlag"),
             new Fall("greift an", "stone", "netherit p4", "greift an", 0, 1, "schlag"),
+            new Fall("greift an wie ein Mensch", "stone", "netherit p4", "greift an", 1, 1, "mensch"),
+            new Fall("greift an wie ein Mensch", "grass_block", "netherit bp", "greift an", 2, 2, "mensch"),
+            new Fall("gemischt wie ein Mensch", "stone", "netherit p4", "gemischt", 1, 2, "mensch"),
+            new Fall("gemischt wie ein Mensch", "grass_block", "dia p4", "gemischt", 3, 1, "mensch"),
             new Fall("greift an", "grass_block", "netherit p4", "greift an", 2, 1, "schlag"),
             new Fall("gemischt", "grass_block", "netherit bp", "gemischt", 1, 1, "schlag"),
             new Fall("springt", "stone", "netherit p4", "springt", 1, 1, "schlag"),
@@ -218,6 +222,8 @@ public final class KombiTest implements FabricClientGameTest {
       world.getServer().runOnServer(server -> {
          foe.act = "steht";
          foe.ping = f.seinPing;
+         foe.mensch = f.modus.equals("mensch");
+         foe.treffer = 0;
          foe.enemy = server.method_3760().method_14571().stream().filter(p -> p != foe).findFirst().orElse(null);
          foe.place(fx, fy, fz);
          foe.method_6033(20.0F);
@@ -270,11 +276,18 @@ public final class KombiTest implements FabricClientGameTest {
       String summary = context.computeOnClient(mc -> combo(type).summary());
       int goal = two ? 2 : 3;
       boolean ok = foe.pops >= goal;
-      say(String.format(Locale.ROOT, "KOMBI %s %s (%s, %s, Ping %d/%d): %s, %d Klicks, %d Pops bei %s, %d Ticks, mein Leben %.1f -> mindestens %.1f%s, Start %s", ok ? "GUT " : "NEIN", f.name, f.boden, f.ruestung + ", " + f.act, f.ping, f.seinPing,
-         two ? "D-Tap" : "Triple-Tap", clicks, foe.pops, foe.popTicks, used, startHealth, least, least <= 0.0F ? " TOT" : "", begin.length() > 90 ? begin.substring(0, 90) : begin));
+      double own = 0.0, worst = 0.0;
+      var found = java.util.regex.Pattern.compile("ZUENDEN erwartet [0-9.]+ von [0-9.]+, ich ([0-9.]+)").matcher(summary);
+      while (found.find()) {
+         own += Double.parseDouble(found.group(1));
+         worst = Math.max(worst, Double.parseDouble(found.group(1)));
+      }
+      say(String.format(Locale.ROOT, "KOMBI %s %s (%s, %s, Ping %d/%d): %s, %d Klicks, %d Pops bei %s, %d Ticks, mein Leben %.1f -> mindestens %.1f%s, eigene Kristalle zusammen %.1f, hoechstens %.1f, er traf %d mal, Start %s", ok ? "GUT " : "NEIN", f.name, f.boden, f.ruestung + ", " + f.act, f.ping, f.seinPing,
+         two ? "D-Tap" : "Triple-Tap", clicks, foe.pops, foe.popTicks, used, startHealth, least, least <= 0.0F ? " TOT" : "", own, worst, foe.treffer, begin.length() > 90 ? begin.substring(0, 90) : begin));
       say("   " + summary);
       context.runOnClient(mc -> dev.nightfall.combat.TapBrain.trace = null);
-      for (String line : lines) say(line);
+      // Die genaue Mitschrift nur, wenn es nicht geklappt hat.
+      if (!ok) for (String line : lines) say(line);
       context.runOnClient(mc -> ModuleManager.get(type).setEnabled(false));
       if (least <= 0.0F) {
          context.waitTicks(25);

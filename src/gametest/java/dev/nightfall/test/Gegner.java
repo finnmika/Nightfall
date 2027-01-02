@@ -116,6 +116,10 @@ final class Gegner extends class_3222 {
    final List<Integer> popTicks = new ArrayList<>();
    int clock;
    class_3222 enemy;
+   /** true: reagiert wie ein Mensch, sieht mich etwas verspaetet und trifft nicht immer. false: schlaegt zu wie ein Automat. */
+   boolean mensch;
+   int treffer;
+   private final java.util.ArrayDeque<class_243> gesehen = new java.util.ArrayDeque<>();
 
    private Gegner(MinecraftServer server, class_3218 world, GameProfile profile) {
       super(server, world, profile, class_8791.method_53821());
@@ -201,7 +205,10 @@ final class Gegner extends class_3222 {
       }
       double px = 0.0, pz = 0.0;
       if (this.enemy != null) {
-         double dx = this.enemy.method_23317() - this.method_23317(), dz = this.enemy.method_23321() - this.method_23321(), far = Math.max(0.01, Math.hypot(dx, dz));
+         this.gesehen.addLast(new class_243(this.enemy.method_23317(), this.enemy.method_23318(), this.enemy.method_23321()));
+         while (this.gesehen.size() > (this.mensch ? this.ping / 2 + 3 : 1)) this.gesehen.removeFirst();
+         class_243 ich = this.gesehen.peekFirst();
+         double dx = ich.field_1352 - this.method_23317(), dz = ich.field_1350 - this.method_23321(), far = Math.max(0.01, Math.hypot(dx, dz));
          float yaw = (float)Math.toDegrees(Math.atan2(-dx, dz));
          this.method_36456(yaw);
          this.method_5847(yaw);
@@ -231,10 +238,15 @@ final class Gegner extends class_3222 {
             px /= length;
             pz /= length;
          }
-         if ((this.act.equals("greift an") || this.act.equals("gemischt")) && --this.cooldown <= 0 && far < 3.3 && Math.abs(this.enemy.method_23318() - this.method_23318()) < 2.0) {
+         if ((this.act.equals("greift an") || this.act.equals("gemischt")) && --this.cooldown <= 0 && far < 3.3 && Math.abs(ich.field_1351 - this.method_23318()) < 2.0
+            && (!this.mensch || this.random.nextInt(2) == 0)) {
             this.cooldown = 12 + this.random.nextInt(6);
-            this.method_5728(true);
-            this.method_7324(this.enemy);
+            double echt = Math.hypot(this.enemy.method_23317() - this.method_23317(), this.enemy.method_23321() - this.method_23321());
+            if (!this.mensch || this.random.nextInt(100) >= 15 && echt < 4.2) {
+               this.treffer++;
+               this.method_5728(true);
+               this.method_7324(this.enemy);
+            }
          }
          if (this.jumps && this.ground) this.vy = 0.42;
       }

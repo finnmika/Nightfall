@@ -51,6 +51,9 @@ public final class Tracker {
    private int lastStep = Integer.MIN_VALUE / 2;
    private double walkX;
    private double walkZ;
+   /** Wohin er zuletzt gelaufen ist. Im Flug haelt er die Tasten meistens weiter und lenkt damit etwas. */
+   private double steerX;
+   private double steerZ;
    private List<Wave> waves = new ArrayList<>();
    /** Echte Spieler bewegt ihr eigenes Spiel, der Server rechnet nur daneben mit. */
    private boolean player;
@@ -126,7 +129,7 @@ public final class Tracker {
       boolean stood = b.stands;
       double y = b.y;
       boolean walks = b.ground && (this.walkX != 0.0 || this.walkZ != 0.0);
-      b.step(f, walks ? this.walkX - b.vx : 0.0, walks ? this.walkZ - b.vz : 0.0);
+      b.step(f, walks ? this.walkX - b.vx : b.ground ? 0.0 : this.steerX, walks ? this.walkZ - b.vz : b.ground ? 0.0 : this.steerZ);
       if (!this.player) {
          b.stands = b.ground;
          return;
@@ -152,12 +155,21 @@ public final class Tracker {
       b.stands = s.ground;
    }
 
+   public static double STEER = 0.022;
+
+   private void steer(double vx, double vz) {
+      double speed = Math.hypot(vx, vz);
+      this.steerX = this.player && speed > 0.07 ? vx / speed * STEER : 0.0;
+      this.steerZ = this.player && speed > 0.07 ? vz / speed * STEER : 0.0;
+   }
+
    /** Am Anfang gibt es erst eine Position. Wie schnell er ist, zeigt dann das Bild. */
    public void motion(double vx, double vy, double vz) {
       if (this.body == null) return;
       if (this.body.ground) {
          this.walkX = vx;
          this.walkZ = vz;
+         this.steer(vx, vz);
       } else {
          this.body.vy = (vy - 0.08) * 0.98;
          this.body.sy = this.body.vy;
@@ -237,10 +249,11 @@ public final class Tracker {
       if (same) {
          b.vx = b.vz = 0.0;
          b.vy = b.sy = -0.0784;
-         this.walkX = this.walkZ = 0.0;
+         this.walkX = this.walkZ = this.steerX = this.steerZ = 0.0;
       } else if (ground && !flew) {
          this.walkX = dx;
          this.walkZ = dz;
+         this.steer(dx, dz);
          b.vx = dx;
          b.vz = dz;
          b.vy = b.sy = -0.0784;

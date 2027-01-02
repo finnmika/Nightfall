@@ -96,18 +96,71 @@ public final class Field {
       return true;
    }
 
+   private final double[] walls = new double[3 * 48];
+
    /** Wie viel von diesem Koerper die Explosion sieht, 0 bis 1. Rechnet genau wie Minecraft. */
    public double exposure(double cx, double cy, double cz, double x, double y, double z, double width, double tall) {
-      double d = 1.0 / (width * 2.0 + 1.0), e = 1.0 / (tall * 2.0 + 1.0);
+      double d = 1.0 / (width * 2.0 + 1.0), e = 1.0 / (tall * 2.0 + 1.0), r = width / 2.0;
       double side = (1.0 - Math.floor(1.0 / d) * d) / 2.0;
+      // Erst alle Bloecke zwischen Kristall und Koerper suchen. Meistens sind es nur ein oder zwei, dann geht der Rest schnell.
+      int lx = floor(Math.min(cx, x - r)), hx = floor(Math.max(cx, x + r + side)), ly = floor(Math.min(cy, y)), hy = floor(Math.max(cy, y + tall)),
+         lz = floor(Math.min(cz, z - r)), hz = floor(Math.max(cz, z + r + side)), n = 0;
+      for (int j = ly; j <= hy && n <= 48; j++) for (int k = lz; k <= hz && n <= 48; k++) for (int i = lx; i <= hx; i++) {
+         if (!this.solid(i, j, k)) continue;
+         if (n < 48) {
+            this.walls[n * 3] = i;
+            this.walls[n * 3 + 1] = j;
+            this.walls[n * 3 + 2] = k;
+         }
+         if (++n > 48) break;
+      }
+      if (n == 0) return 1.0;
       int seen = 0, all = 0;
       for (double k = 0.0; k <= 1.0; k += d) {
          for (double l = 0.0; l <= 1.0; l += e) {
             for (double m = 0.0; m <= 1.0; m += d) {
-               if (this.clear(x - width / 2.0 + k * width + side, y + l * tall, z - width / 2.0 + m * width + side, cx, cy, cz)) seen++;
+               double ax = x - r + k * width + side, ay = y + l * tall, az = z - r + m * width + side;
+               if (n > 48 ? this.clear(ax, ay, az, cx, cy, cz) : this.open(n, ax, ay, az, cx - ax, cy - ay, cz - az)) seen++;
                all++;
             }
          }
+      }
+      return (double)seen / all;
+   }
+
+   /** Geht diese Linie an allen gemerkten Bloecken vorbei? */
+   private boolean open(int n, double ax, double ay, double az, double dx, double dy, double dz) {
+      for (int i = 0; i < n * 3; i += 3) {
+         double from = 0.0, to = 1.0 - 1.0E-6, low = this.walls[i] - ax;
+         if (dx > 1.0E-12 || dx < -1.0E-12) {
+            double a = low / dx, b = (low + 1.0) / dx;
+            from = Math.max(from, a < b ? a : b);
+            to = Math.min(to, a < b ? b : a);
+         } else if (low > 0.0 || low + 1.0 <= 0.0) continue;
+         low = this.walls[i + 1] - ay;
+         if (dy > 1.0E-12 || dy < -1.0E-12) {
+            double a = low / dy, b = (low + 1.0) / dy;
+            from = Math.max(from, a < b ? a : b);
+            to = Math.min(to, a < b ? b : a);
+         } else if (low > 0.0 || low + 1.0 <= 0.0) continue;
+         low = this.walls[i + 2] - az;
+         if (dz > 1.0E-12 || dz < -1.0E-12) {
+            double a = low / dz, b = (low + 1.0) / dz;
+            from = Math.max(from, a < b ? a : b);
+            to = Math.min(to, a < b ? b : a);
+         } else if (low > 0.0 || low + 1.0 <= 0.0) continue;
+         if (to - from > 1.0E-9) return false;
+      }
+      return true;
+   }
+
+   /** Mehr als diesen Anteil sieht die Explosion nie: Alles unterhalb des Kristalls verdeckt der Block, auf dem er steht. */
+   public static double ceiling(double feet, double tall, double cy) {
+      double e = 1.0 / (tall * 2.0 + 1.0);
+      int seen = 0, all = 0;
+      for (double l = 0.0; l <= 1.0; l += e) {
+         if (feet + l * tall >= cy - 1.0E-9) seen++;
+         all++;
       }
       return (double)seen / all;
    }
