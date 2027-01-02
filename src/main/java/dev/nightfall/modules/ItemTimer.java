@@ -69,7 +69,6 @@ public final class ItemTimer extends Module {
 
          if (showName.get()) {
             String name = item.method_6983().method_7964().getString();
-            if (name.length() > 18) name = name.substring(0, 17) + "…";
             String label = item.method_6983().method_7947() + "x " + name;
             int nw = text.method_1727(label);
             Draw.text(ctx, text, label, x - nw / 2.0, y + 13 * s, 0xFFC8CDDC);

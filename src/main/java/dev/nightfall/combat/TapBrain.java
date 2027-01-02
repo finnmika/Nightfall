@@ -1008,16 +1008,17 @@ public final class TapBrain {
       // Zwei Sekunden lang haette mich jeder Kristall zu viel gekostet: Das wird so nichts.
       this.blocked = this.options.isEmpty() && this.tooHard < 100.0 ? this.blocked + 1 : 0;
       if (this.blocked > 40) return this.end("zu gefaehrlich");
+      // Jeder Kristall kostet mich etwa zwei Leben. Reicht es dafuer nicht mehr, bekommt der Spieler die Kontrolle zurueck und kann essen.
+      boolean crystal = best != null && !best.name.equals("Schlag") && best.first != Act.DIG;
+      this.weak = !crystal && view.myHealth - 2.5 < this.rules.keep ? this.weak + 1 : 0;
+      if (this.weak > 12) return this.end("zu wenig Leben");
       if (best == null) {
          this.idle++;
          this.current = null;
-         // Jeder Kristall kostet mich etwa zwei Leben. Reicht es dafuer nicht mehr, bekommt der Spieler die Kontrolle zurueck.
-         this.weak = view.myHealth - 2.5 < this.rules.keep ? this.weak + 1 : 0;
-         if (this.weak > 25) return this.end("zu wenig Leben");
          this.wander();
          return true;
       }
-      this.idle = this.weak = 0;
+      this.idle = 0;
       this.current = best;
       this.move(best);
       switch (best.first) {
